@@ -205,7 +205,7 @@ input::-ms-clear {
     width: 100%;
     max-width: 360px;
     min-height: 878px;
-    padding: 0 24px 32px;
+    padding: 0 10px 32px;
     background-color: #F8FAFC;
 }
 
@@ -242,15 +242,15 @@ input::-ms-clear {
 }
 
 .register-container .logo-image {
-    width: 180px;
-    height: 69px;
+    width: 200px;
+    height: 77px;
     object-fit: contain;
 }
 
 /* Heading */
 
 .register-heading {
-    margin-top: 16px;
+    margin-top: -20px;
     margin-bottom: 32px;
     text-align: center;
 }
@@ -258,7 +258,7 @@ input::-ms-clear {
 .register-heading h1 {
     margin: 0;
     color: #1E293B;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 700;
     line-height: 30px;
 }
@@ -276,7 +276,7 @@ input::-ms-clear {
 .register-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 5px;
     width: 100%;
 }
 
@@ -349,6 +349,21 @@ input::-ms-clear {
 .register-form input[type="date"] {
     padding-right: 8px;
     color: #64748B;
+}
+
+/* Gender placeholder */
+.register-form select:invalid {
+    color: #64748B;
+}
+
+/* Selected gender */
+.register-form select:valid {
+    color: #1E293B;
+}
+
+/* Date of Birth */
+.register-form input[type="date"]:valid {
+    color: #1E293B;
 }
 
 /* Password Fields */
@@ -459,35 +474,20 @@ input::-ms-clear {
 
 /* Responsive */
 
-@media (max-width: 400px) {
+@media (max-width: 480px) {
     .register-page {
-        padding: 0;
-    }
-
-    .register-container {
-        max-width: 100%;
-        border-radius: 0;
+        padding-left: 5%;
+        padding-right: 5%;
     }
 }
 
-@media (max-width: 340px) {
-    .register-container {
-        padding-right: 16px;
+@media (max-width: 360px) {
+    .register-page {
         padding-left: 16px;
+        padding-right: 16px;
     }
 
     .register-form .form-row {
         gap: 8px;
-    }
-
-    .register-form .form-row .form-group {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .register-form .form-row input,
-    .register-form .form-row select {
-        font-size: 12px;
-        padding-left: 8px;
     }
 }
