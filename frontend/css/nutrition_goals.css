@@ -1,0 +1,439 @@
+
+/* ========================================
+   Nutrition Goals Page
+======================================== */
+
+.nutrition-goals-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 40px 24px 35px;
+
+    background-color: #F8FAFC;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   Back Button
+======================================== */
+
+.nutrition-goals-page .back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    color: #0F766E;
+    background-color: #FFFFFF;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.nutrition-goals-page .back-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+
+/* ========================================
+   Page Heading
+======================================== */
+
+.nutrition-goals-header {
+    margin: 0 0 18px;
+    text-align: center;
+}
+
+.nutrition-goals-header .page-title {
+    margin: 0;
+
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.step-indicator {
+    margin: 4px 0 0;
+
+    color: #0F766E;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.page-description {
+    margin: 8px 0 0;
+
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+
+/* ========================================
+   Main Content
+======================================== */
+
+.nutrition-goals-content {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    flex: 1;
+}
+
+.preference-section {
+    width: 100%;
+}
+
+.section-title {
+    display: block;
+
+    margin: 0 0 8px;
+
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+
+/* ========================================
+   Main Goal
+======================================== */
+
+.goal-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.goal-card {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 54px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.goal-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.goal-card:has(input:checked) {
+    background-color: #CCFBF8;
+    border-color: #0F766E;
+
+    color: #0F766E;
+    font-weight: 600;
+}
+
+
+
+/* ========================================
+   Weight and Height Information
+======================================== */
+
+.body-info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.weight-section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.weight-field,
+.height-field {
+    min-width: 0;
+}
+
+.weight-field .section-title,
+.height-field .section-title {
+    margin-bottom: 8px;
+}
+
+.weight-input-wrapper,
+.height-input-wrapper {
+    width: 100%;
+    height: 52px;
+}
+
+.weight-input-wrapper input,
+.height-input-wrapper input {
+    width: 100%;
+    height: 52px;
+
+    padding: 0 14px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+
+    outline: none;
+}
+
+.weight-input-wrapper input::placeholder,
+.height-input-wrapper input::placeholder {
+    color: #64748B;
+}
+
+.weight-input-wrapper input:focus,
+.height-input-wrapper input:focus {
+    border-color: #0F766E;
+}
+
+
+
+/* ========================================
+   Activity Level
+======================================== */
+
+.activity-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+}
+
+.activity-card {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 50px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.activity-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.activity-card:has(input:checked) {
+    background-color: #CCFBF8;
+    border-color: #0F766E;
+
+    color: #0F766E;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   Profile Information Note
+======================================== */
+
+.profile-info-note {
+    width: 100%;
+    min-height: 82px;
+
+    padding: 14px 16px;
+
+    background-color: #CCFBF8;
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+}
+
+.profile-info-note h2 {
+    margin: 0 0 6px;
+
+    color: #0F766E;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.profile-info-note p {
+    margin: 0;
+
+    color: #1E293B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+
+/* ========================================
+   Next Step Description
+======================================== */
+
+.next-step-description {
+    margin: 24px 0 0;
+
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    text-align: center;
+}
+
+
+/* ========================================
+   Calculate Goals Button
+======================================== */
+
+.calculate-goals-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 48px;
+    flex-shrink: 0;
+
+    margin-top: 24px;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.calculate-goals-button:hover {
+    background-color: #115E59;
+}
+
+
+/* ========================================
+   Responsive Adjustments
+======================================== */
+
+@media (max-width: 340px) {
+    .nutrition-goals-page {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .goal-options {
+        gap: 6px;
+    }
+
+    .goal-card {
+        font-size: 11px;
+    }
+
+    .weight-section {
+        gap: 10px;
+    }
+
+    .activity-options {
+        column-gap: 12px;
+    }
+}
+
+/* Validation */
+.weight-field.has-error input,
+.height-field.has-error input {
+    border-color: #DC2626;
+}
+
+.goal-options.has-error,
+.activity-options.has-error {
+    margin-bottom: 0;
+}
+
+.error-message {
+    display: none;
+    margin-top: 6px;
+    color: #DC2626;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.error-message.show {
+    display: block;
+}
+
+/* Toast notification */
+.toast-message {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translate(-50%, 20px);
+    padding: 12px 18px;
+    border-radius: 8px;
+    background-color: #1E293B;
+    color: #FFFFFF;
+    font-size: 13px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+    z-index: 1000;
+    white-space: nowrap;
+}
+
+.toast-message.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.weight-input-wrapper input:read-only {
+    background-color: #F1F5F9;
+    color: #64748B;
+    cursor: not-allowed;
+}
