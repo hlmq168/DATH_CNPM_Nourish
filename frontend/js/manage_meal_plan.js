@@ -143,7 +143,7 @@ function createMealPlanCard(plan) {
     const statusClass = getStatusClass(plan.status);
 
     return `
-        <a href="meal-plan-details.html?id=${encodeURIComponent(plan.id)}"
+        <a href="manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}"
            class="meal-plan-card ${cardClass}">
 
             <div class="meal-plan-header">
