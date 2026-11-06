@@ -1,0 +1,532 @@
+
+/* ========================================
+   Dietary Preferences Page
+======================================== */
+
+.dietary-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 40px 24px 24px;
+
+    background-color: #F8FAFC;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+/* ========================================
+   Back Button
+======================================== */
+
+.dietary-page .back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    color: #0F766E;
+    background-color: #FFFFFF;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    text-decoration: none;
+}
+
+.dietary-page .back-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ========================================
+   Page Heading
+======================================== */
+
+.dietary-page .page-title {
+    margin: 11px 0 26px;
+
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+    text-align: center;
+}
+
+/* ========================================
+   Main Content
+======================================== */
+
+.dietary-content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    flex: 1;
+}
+
+.preference-section {
+    width: 100%;
+}
+
+.section-title {
+    margin: 0 0 8px;
+
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+/* ========================================
+   Diet Type
+======================================== */
+
+.diet-type-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.diet-type-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 56px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 500;
+
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.diet-type-card input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.diet-type-card:has(input:checked) {
+    background-color: #CCFBF8;
+    border-color: #0F766E;
+    color: #0F766E;
+    font-weight: 600;
+}
+
+/* ========================================
+   Allergies and Food Restrictions
+======================================== */
+
+.allergy-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 8px;
+    column-gap: 0;
+}
+
+.allergy-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    min-height: 22px;
+
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 400;
+
+    cursor: pointer;
+}
+
+.allergy-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.custom-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+}
+
+.allergy-option input:checked + .custom-checkbox {
+    background-color: #0F766E;
+    border-color: #0F766E;
+}
+
+.allergy-option input:checked + .custom-checkbox::after {
+    content: "✓";
+
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.section-helper {
+    margin: 8px 0 0;
+
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+/* ========================================
+   Foods You Dislike
+======================================== */
+
+.food-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    height: 52px;
+
+    padding: 0 14px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+}
+
+.food-search svg {
+    flex-shrink: 0;
+    color: #64748B;
+}
+
+.food-search input {
+    width: 100%;
+    height: 100%;
+
+    padding: 0;
+
+    color: #1E293B;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.food-search input::placeholder {
+    color: #64748B;
+}
+
+.selected-foods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 10px;
+}
+
+.preference-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    min-height: 34px;
+    padding: 0 8px 0 12px;
+
+    color: #0F766E;
+    background-color: #CCFBF8;
+    border: 1px solid #0F766E;
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.preference-chip button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 18px;
+    height: 18px;
+    padding: 0;
+
+    color: #0F766E;
+    background: transparent;
+    border: none;
+
+    cursor: pointer;
+}
+
+/* ========================================
+   Preferred Cuisines
+======================================== */
+
+.cuisine-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cuisine-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 36px;
+    padding: 0 12px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.cuisine-chip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cuisine-chip:has(input:checked) {
+    color: #0F766E;
+    background-color: #CCFBF8;
+    border-color: #0F766E;
+}
+
+.other-cuisine-input {
+    width: 100%;
+    height: 52px;
+
+    margin-top: 10px;
+    padding: 0 14px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+
+    outline: none;
+}
+
+.other-cuisine-input::placeholder {
+    color: #64748B;
+}
+
+.food-search:focus-within,
+.other-cuisine-input:focus {
+    border-color: #0F766E;
+}
+
+/* ========================================
+   Done Button
+======================================== */
+
+.done-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 48px;
+    flex-shrink: 0;
+
+    margin-top: 48px;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.done-button:hover {
+    background-color: #115E59;
+}
+
+/* ========================================
+   Responsive Adjustments
+======================================== */
+
+@media (max-width: 340px) {
+    .dietary-page {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .diet-type-options {
+        gap: 6px;
+    }
+
+    .diet-type-card {
+        font-size: 12px;
+    }
+
+    .allergy-options {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+
+/* ========================================
+   Food Search Results
+======================================== */
+
+.dislike-section {
+    position: relative;
+}
+
+.food-search-results {
+    display: none;
+    position: absolute;
+    top: 88px;
+    left: 0;
+    right: 0;
+
+    max-height: 160px;
+    overflow-y: auto;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    z-index: 10;
+}
+
+.food-search-results.show {
+    display: block;
+}
+
+.food-search-result {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: none;
+
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.food-search-result:hover {
+    background-color: #F1F5F9;
+}
+
+.no-search-results {
+    padding: 12px 14px;
+
+    color: #64748B;
+    font-size: 13px;
+}
+
+/* ========================================
+   Success Toast
+======================================== */
+
+.toast-notification {
+    position: fixed;
+    left: 50%;
+    bottom: 100px;
+    transform: translate(-50%, 20px);
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 16px;
+
+    color: #166534;
+    background-color: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease,
+        visibility 0.25s ease;
+
+    z-index: 1000;
+}
+
+.toast-notification.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+
+    color: #16A34A;
+}
+
+@media (max-width: 360px) {
+    .toast-notification {
+        bottom: 24px;
+        font-size: 13px;
+    }
+}
