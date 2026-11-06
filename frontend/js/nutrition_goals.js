@@ -2,6 +2,9 @@
 document.addEventListener("DOMContentLoaded", () => {
     const calculateButton = document.querySelector(".calculate-goals-button");
 
+    // Only initialize Stage 1 logic on the Stage 1 page.
+    if (!calculateButton) return;
+
     const currentWeightInput = document.getElementById("currentWeight");
     const targetWeightInput = document.getElementById("targetWeight");
     const heightInput = document.getElementById("height");
@@ -275,6 +278,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 detail: nutritionGoalsData
             })
         );
+        // Navigate to Stage 2.
+        window.location.href = "nutrition_goals_stage2.html";
     });
 
     // -----------------------------
@@ -307,5 +312,30 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         });
     });
-    handleGoalChange()
+    handleGoalChange();
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+    initializeNutritionGoalsStage2();
+});
+
+function initializeNutritionGoalsStage2() {
+    const recommendationCard = document.getElementById("recommendationCard");
+
+    // Only execute this function on Stage 2.
+    if (!recommendationCard) return;
+
+    const savedData = sessionStorage.getItem("nutritionGoalsStage1");
+
+    if (!savedData) {
+        console.warn("Stage 1 data not found.");
+        window.location.href = "nutrition-goals.html";
+        return;
+    }
+
+    const nutritionGoalsData = JSON.parse(savedData);
+
+    console.log("Nutrition Goals - Stage 2:", nutritionGoalsData);
+
+    // Stage 2 can use this data to calculate recommendations later.
+}
