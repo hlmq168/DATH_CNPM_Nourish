@@ -317,12 +317,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("DOMContentLoaded", () => {
     initializeNutritionGoalsStage2();
+    initializeNutritionGoalsStage4();
 });
+
+// ========================================
+// Stage 2: Recommended Goals
+// ========================================
 
 function initializeNutritionGoalsStage2() {
     const recommendationCard = document.getElementById("recommendationCard");
 
-    // Only execute this function on Stage 2.
+    // Only execute on Stage 2.
     if (!recommendationCard) return;
 
     const savedData = sessionStorage.getItem("nutritionGoalsStage1");
@@ -337,5 +342,76 @@ function initializeNutritionGoalsStage2() {
 
     console.log("Nutrition Goals - Stage 2:", nutritionGoalsData);
 
-    // Stage 2 can use this data to calculate recommendations later.
+    // ------------------------------------
+    // Use Recommended Goals button
+    // ------------------------------------
+
+    const useRecommendedGoalsButton = document.getElementById(
+        "useRecommendedGoalsButton"
+    );
+
+    if (!useRecommendedGoalsButton) {
+        console.error("Use Recommended Goals button not found.");
+        return;
+    }
+
+    useRecommendedGoalsButton.addEventListener("click", () => {
+        const dailyCalories = document.getElementById("dailyCaloriesValue");
+        const protein = document.getElementById("proteinValue");
+        const carbohydrates = document.getElementById("carbohydratesValue");
+        const fat = document.getElementById("fatValue");
+
+        if (!dailyCalories || !protein || !carbohydrates || !fat) {
+            console.error("Recommendation values could not be found.");
+            return;
+        }
+
+        // Collect recommended nutrition values.
+        const recommendedGoals = {
+            dailyCalories: dailyCalories.textContent.trim(),
+            protein: protein.textContent.trim(),
+            carbohydrates: carbohydrates.textContent.trim(),
+            fat: fat.textContent.trim()
+        };
+
+        // Store selected goals temporarily.
+        sessionStorage.setItem(
+            "savedNutritionGoals",
+            JSON.stringify(recommendedGoals)
+        );
+
+        console.log("Selected Recommended Goals:", recommendedGoals);
+
+        // Navigate to Stage 4.
+        window.location.href = "nutrition_goals_stage4.html";
+    });
+}
+
+// ========================================
+// Stage 4: Confirmation
+// ========================================
+
+function initializeNutritionGoalsStage4() {
+    const dailyCaloriesElement = document.getElementById("dailyCaloriesValue");
+
+    // Only execute on Stage 4.
+    if (!dailyCaloriesElement) return;
+
+    const savedGoals = sessionStorage.getItem("savedNutritionGoals");
+
+    if (!savedGoals) {
+        console.warn("No saved nutrition goals found.");
+        return;
+    }
+
+    const goals = JSON.parse(savedGoals);
+
+    // Display selected nutrition goals.
+    dailyCaloriesElement.textContent = goals.dailyCalories;
+
+    document.getElementById("proteinValue").textContent = goals.protein;
+    document.getElementById("carbohydratesValue").textContent = goals.carbohydrates;
+    document.getElementById("fatValue").textContent = goals.fat;
+
+    console.log("Nutrition Goals - Stage 4:", goals);
 }
