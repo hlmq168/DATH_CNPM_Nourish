@@ -1,0 +1,409 @@
+
+/* ================================
+   PERSONAL INFORMATION PAGE
+================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #F8FAFC;
+}
+
+.personal-info-page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 40px 20px 24px;
+
+    background-color: #F8FAFC;
+}
+
+/* ================================
+   BACK BUTTON
+================================ */
+
+.back-button {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-color: #FFFFFF;
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    text-decoration: none;
+    color: #0F766E;
+}
+
+.back-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ================================
+   PAGE HEADING
+================================ */
+
+.page-title {
+    margin: 10px 0 0;
+
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+
+    text-align: center;
+}
+
+/* ================================
+   PROFILE AVATAR
+================================ */
+
+.avatar-section {
+    display: flex;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.avatar-wrapper {
+    position: relative;
+    width: 76px;
+    height: 72px;
+}
+
+.profile-avatar {
+    width: 72px;
+    height: 72px;
+
+    display: block;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.avatar-edit-button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+
+    width: 28px;
+    height: 28px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+}
+
+.avatar-edit-button img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+/* ================================
+   FORM
+================================ */
+
+.personal-info-form {
+    display: flex;
+    flex-direction: column;
+
+    margin-top: 22px;
+}
+
+/* ================================
+   VALIDATION
+================================ */
+
+.personal-info-form .error-message {
+    display: none;
+    color: #DC2626;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+}
+
+.personal-info-form .form-group.has-error .error-message,
+.personal-info-form .error-message.show {
+    display: block;
+}
+
+.personal-info-form .form-group.has-error input,
+.personal-info-form .form-group.has-error select {
+    border-color: #DC2626;
+}
+
+.form-group {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 10px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 4px;
+
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    height: 52px;
+    padding: 0 12px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #0F766E;
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.1);
+}
+
+/* ================================
+   GENDER AND DATE OF BIRTH
+================================ */
+
+.form-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.gender-group {
+    flex: 0 0 46%;
+    min-width: 0;
+}
+
+.dob-group {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Native dropdown */
+
+.gender-group select {
+    width: 100%;
+    height: 52px;
+    padding: 0 32px 0 14px;
+
+    color: #1E293B;
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+
+    cursor: pointer;
+    outline: none;
+}   
+
+/* Native date picker */
+
+.date-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.date-wrapper input[type="date"] {
+    width: 100%;
+    height: 52px;
+    padding: 0 8px 0 14px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+
+    color: #1E293B;
+    cursor: pointer;
+}
+
+/* Keep browser-native calendar icon aligned */
+
+.date-wrapper input[type="date"]::-webkit-calendar-picker-indicator {
+    margin: 0;
+    padding: 4px;
+    cursor: pointer;
+}
+
+
+/* ================================
+   HELPER TEXT
+================================ */
+
+.form-helper {
+    margin: 0;
+
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+/* ================================
+   SAVE BUTTON
+================================ */
+
+.save-button {
+    width: 100%;
+    height: 48px;
+    flex-shrink: 0;
+
+    margin-top: auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.save-button:hover {
+    background-color: #115E59;
+}
+
+.save-button:active {
+    transform: scale(0.99);
+}
+
+/* ================================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 320px) {
+    .personal-info-page {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .gender-group {
+        flex-basis: 44%;
+    }
+
+    .form-row {
+        gap: 8px;
+    }
+
+    .page-title {
+        font-size: 20px;
+    }
+}
+
+/* ================================
+   SUCCESS TOAST NOTIFICATION
+================================ */
+
+.toast-notification {
+    position: fixed;
+    left: 50%;
+    bottom: 100px;
+    transform: translate(-50%, 20px);
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 16px;
+
+    color: #166534;
+    background-color: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease,
+        visibility 0.25s ease;
+
+    z-index: 1000;
+}
+
+.toast-notification.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+.toast-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #16A34A;
+}
+
+@media (max-width: 360px) {
+    .toast-notification {
+        bottom: 24px;
+        font-size: 13px;
+    }
+}

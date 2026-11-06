@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Information | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/personal_information.css">
+</head>
+
+<body>
+    <main class="personal-info-page">
+
+        <!-- Back Button -->
+        <a href="profile.html" class="back-button" aria-label="Back to profile">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                width="22" height="22" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+        </a>
+
+        <!-- Page Heading -->
+        <h1 class="page-title">Personal information</h1>
+
+        <!-- Profile Avatar -->
+        <div class="avatar-section">
+            <div class="avatar-wrapper">
+                <img
+                    src="../../../assets/icon/profile_avatar.svg"
+                    alt="Profile avatar"
+                    class="profile-avatar"
+                >
+
+                <label for="avatarUpload" class="avatar-edit-button">
+                    <img
+                        src="../../../assets/icon/edit_circle.svg"
+                        alt="Change profile picture"
+                    >
+                </label>
+
+                <input
+                    type="file"
+                    id="avatarUpload"
+                    accept="image/*"
+                    hidden
+                >
+            </div>
+        </div>
+
+        <!-- Personal Information Form -->
+        <form
+            class="personal-info-form"
+            id="personalInfoForm"
+            novalidate
+        >
+
+            <!-- Full Name -->
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+
+                <input
+                    type="text"
+                    id="fullName"
+                    name="fullName"
+                    value="Abcde"
+                    autocomplete="name"
+                >
+
+                <small class="error-message" id="full-name-error"></small>
+            </div>
+
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    value="abcd1234"
+                    autocomplete="username"
+                >
+
+                <small class="error-message" id="username-error"></small>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email">Email</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="example@gmail.com"
+                    autocomplete="email"
+                >
+
+                <small class="error-message" id="email-error"></small>
+            </div>
+
+            <!-- Gender and Date of Birth -->
+            <div class="form-row">
+
+                <!-- Gender -->
+                <div class="form-group gender-group">
+                    <label for="gender">Gender</label>
+
+                    <select id="gender" name="gender">
+                        <option value="male" selected>Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                    </select>
+
+                    <small class="error-message" id="gender-error"></small>
+                </div>
+
+                <!-- Date of Birth -->
+                <div class="form-group dob-group">
+                    <label for="dateOfBirth">Date of Birth</label>
+
+                    <div class="date-wrapper">
+                        <input
+                            type="date"
+                            id="dateOfBirth"
+                            name="dateOfBirth"
+                            value="2000-11-11"
+                        >
+                    </div>
+
+                    <small class="error-message" id="date-of-birth-error"></small>
+                </div>
+
+            </div>
+
+            <!-- Helper Text -->
+            <p class="form-helper">
+                Update your personal details used by the application.
+            </p>
+
+        </form>
+
+        <!-- Save Button - Outside Form -->
+        <button
+            type="submit"
+            form="personalInfoForm"
+            class="save-button"
+        >
+            Save changes
+        </button>
+
+        <!-- Success Notification -->
+        <div class="toast-notification" id="successToast" role="status" aria-live="polite">
+        <div class="toast-icon">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"/>
+            </svg>
+        </div>
+
+    <span>Changes validated successfully!</span>
+</div>
+
+    </main>
+
+    <script src="../../../js/personal_information.js"></script>
+</body>
+</html>
