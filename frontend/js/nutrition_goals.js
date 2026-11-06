@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
     const calculateButton = document.querySelector(".calculate-goals-button");
 
@@ -13,7 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const activityOptions = document.querySelector(".activity-options");
 
     if (
-        !calculateButton ||
         !currentWeightInput ||
         !targetWeightInput ||
         !heightInput ||
@@ -29,7 +27,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // -----------------------------
 
     function showError(element, message) {
-        const parent = element.closest(".weight-field, .height-field") ||
+        const parent =
+            element.closest(".weight-field, .height-field") ||
             element.closest(".preference-section");
 
         if (!parent) return;
@@ -49,7 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function clearError(element) {
-        const parent = element.closest(".weight-field, .height-field") ||
+        const parent =
+            element.closest(".weight-field, .height-field") ||
             element.closest(".preference-section");
 
         if (!parent) return;
@@ -86,7 +86,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // -----------------------------
 
     function getSelectedValue(name) {
-        return document.querySelector(`input[name="${name}"]:checked`)?.value || null;
+        return (
+            document.querySelector(`input[name="${name}"]:checked`)?.value ||
+            null
+        );
     }
 
     function validateRadioGroup(container, name, message) {
@@ -170,7 +173,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Target weight must be lower than current weight."
                 );
                 isValid = false;
-            } else if (mainGoal === "gain" && targetWeight <= currentWeight) {
+            } else if (
+                mainGoal === "gain" &&
+                targetWeight <= currentWeight
+            ) {
                 showError(
                     targetWeightInput,
                     "Target weight must be higher than current weight."
@@ -264,6 +270,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const nutritionGoalsData = collectFormData();
 
+        // Clear data from any previous nutrition-goals flow.
+        sessionStorage.removeItem("recommendedNutritionGoals");
+        sessionStorage.removeItem("savedNutritionGoals");
+
         // Store Stage 1 data temporarily for Stage 2.
         sessionStorage.setItem(
             "nutritionGoalsStage1",
@@ -278,6 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 detail: nutritionGoalsData
             })
         );
+
         // Navigate to Stage 2.
         window.location.href = "nutrition_goals_stage2.html";
     });
@@ -312,11 +323,13 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         });
     });
+
     handleGoalChange();
 });
 
 document.addEventListener("DOMContentLoaded", () => {
     initializeNutritionGoalsStage2();
+    initializeNutritionGoalsStage3();
     initializeNutritionGoalsStage4();
 });
 
@@ -330,6 +343,21 @@ function initializeNutritionGoalsStage2() {
     // Only execute on Stage 2.
     if (!recommendationCard) return;
 
+    const dailyCaloriesElement = document.getElementById("dailyCaloriesValue");
+    const proteinElement = document.getElementById("proteinValue");
+    const carbohydratesElement = document.getElementById("carbohydratesValue");
+    const fatElement = document.getElementById("fatValue");
+
+    if (
+        !dailyCaloriesElement ||
+        !proteinElement ||
+        !carbohydratesElement ||
+        !fatElement
+    ) {
+        console.error("One or more recommendation value elements are missing.");
+        return;
+    }
+
     const savedData = sessionStorage.getItem("nutritionGoalsStage1");
 
     if (!savedData) {
@@ -338,53 +366,353 @@ function initializeNutritionGoalsStage2() {
         return;
     }
 
-    const nutritionGoalsData = JSON.parse(savedData);
+    try {
+        console.log(
+            "Nutrition Goals - Stage 2:",
+            JSON.parse(savedData)
+        );
+    } catch (error) {
+        console.error("Unable to read Stage 1 data:", error);
+        return;
+    }
 
-    console.log("Nutrition Goals - Stage 2:", nutritionGoalsData);
+    // Read the original recommendations from the page only once.
+    // After this, sessionStorage is the source of truth for Stage 2.
+    function readRecommendationsFromPage() {
+        const goals = {
+            dailyCalories: Number(
+                dailyCaloriesElement.textContent.replace(/,/g, "").trim()
+            ),
+            protein: Number(proteinElement.textContent.trim()),
+            carbohydrates: Number(carbohydratesElement.textContent.trim()),
+            fat: Number(fatElement.textContent.trim())
+        };
+
+        if (
+            Object.values(goals).some(
+                (value) => !Number.isFinite(value) || value <= 0
+            )
+        ) {
+            console.error(
+                "The recommended values in the Stage 2 page are invalid.",
+                goals
+            );
+            return null;
+        }
+
+        return goals;
+    }
+
+    function getOriginalRecommendations() {
+        const storedRecommendations = sessionStorage.getItem(
+            "recommendedNutritionGoals"
+        );
+
+        if (storedRecommendations) {
+            try {
+                const goals = JSON.parse(storedRecommendations);
+
+                if (
+                    goals &&
+                    ["dailyCalories", "protein", "carbohydrates", "fat"].every(
+                        (key) =>
+                            Number.isFinite(Number(goals[key])) &&
+                            Number(goals[key]) > 0
+                    )
+                ) {
+                    return {
+                        dailyCalories: Number(goals.dailyCalories),
+                        protein: Number(goals.protein),
+                        carbohydrates: Number(goals.carbohydrates),
+                        fat: Number(goals.fat)
+                    };
+                }
+            } catch (error) {
+                console.error(
+                    "Unable to parse the stored recommended goals:",
+                    error
+                );
+            }
+        }
+
+        // First visit to Stage 2: capture the original values from its HTML.
+        const originalGoals = readRecommendationsFromPage();
+
+        if (!originalGoals) return null;
+
+        sessionStorage.setItem(
+            "recommendedNutritionGoals",
+            JSON.stringify(originalGoals)
+        );
+
+        return originalGoals;
+    }
+
+    function renderOriginalRecommendations() {
+        const goals = getOriginalRecommendations();
+
+        if (!goals) return;
+
+        dailyCaloriesElement.textContent =
+            goals.dailyCalories.toLocaleString("en-US");
+        proteinElement.textContent = goals.protein;
+        carbohydratesElement.textContent = goals.carbohydrates;
+        fatElement.textContent = goals.fat;
+    }
+
+    // Render on initial page load.
+    renderOriginalRecommendations();
+
+    // Also restore the original recommendations when returning through
+    // browser history / the back-forward cache.
+    window.addEventListener("pageshow", renderOriginalRecommendations);
+
+    // Always collect from the immutable recommendation object,
+    // never from savedNutritionGoals or the editable Stage 3 fields.
+    function collectRecommendedGoals() {
+        return getOriginalRecommendations();
+    }
 
     // ------------------------------------
-    // Use Recommended Goals button
+    // Use Recommended Goals
     // ------------------------------------
 
     const useRecommendedGoalsButton = document.getElementById(
         "useRecommendedGoalsButton"
     );
 
-    if (!useRecommendedGoalsButton) {
-        console.error("Use Recommended Goals button not found.");
+    if (useRecommendedGoalsButton) {
+        useRecommendedGoalsButton.addEventListener("click", () => {
+            const recommendedGoals = collectRecommendedGoals();
+
+            if (!recommendedGoals) return;
+
+            // The user's final goals are the recommended values.
+            sessionStorage.setItem(
+                "savedNutritionGoals",
+                JSON.stringify(recommendedGoals)
+            );
+
+            console.log("Selected Recommended Goals:", recommendedGoals);
+
+            window.location.href = "nutrition_goals_stage4.html";
+        });
+    }
+
+    // ------------------------------------
+    // Customize Goals
+    // ------------------------------------
+
+    const customizeGoalsButton = document.getElementById(
+        "customizeGoalsButton"
+    );
+
+    if (customizeGoalsButton) {
+        customizeGoalsButton.addEventListener("click", () => {
+            const recommendedGoals = collectRecommendedGoals();
+
+            if (!recommendedGoals) return;
+
+            // Ensure the original recommendations remain stored separately.
+            // Do not write customized values to this key.
+            sessionStorage.setItem(
+                "recommendedNutritionGoals",
+                JSON.stringify(recommendedGoals)
+            );
+
+            console.log(
+                "Original recommendations sent to Stage 3:",
+                recommendedGoals
+            );
+
+            window.location.href = "nutrition_goals_stage3.html";
+        });
+    }
+}
+
+// ========================================
+// Stage 3: Customize Goals
+// ========================================
+
+function initializeNutritionGoalsStage3() {
+    const form = document.getElementById("customizeGoalsForm");
+    const saveButton = document.getElementById("saveGoalsButton");
+
+    // Only execute on Stage 3.
+    if (!form || !saveButton) return;
+
+    const fields = [
+        {
+            id: "dailyCaloriesInput",
+            errorId: "dailyCaloriesError",
+            key: "dailyCalories",
+            label: "Daily calories"
+        },
+        {
+            id: "proteinInput",
+            errorId: "proteinError",
+            key: "protein",
+            label: "Protein"
+        },
+        {
+            id: "carbohydratesInput",
+            errorId: "carbohydratesError",
+            key: "carbohydrates",
+            label: "Carbohydrates"
+        },
+        {
+            id: "fatInput",
+            errorId: "fatError",
+            key: "fat",
+            label: "Fat"
+        }
+    ];
+
+    // Load original recommendations from Stage 2.
+    const savedRecommendations = sessionStorage.getItem(
+        "recommendedNutritionGoals"
+    );
+
+    if (!savedRecommendations) {
+        console.warn("Recommended nutrition goals not found.");
         return;
     }
 
-    useRecommendedGoalsButton.addEventListener("click", () => {
-        const dailyCalories = document.getElementById("dailyCaloriesValue");
-        const protein = document.getElementById("proteinValue");
-        const carbohydrates = document.getElementById("carbohydratesValue");
-        const fat = document.getElementById("fatValue");
+    let recommendations;
 
-        if (!dailyCalories || !protein || !carbohydrates || !fat) {
-            console.error("Recommendation values could not be found.");
-            return;
+    try {
+        recommendations = JSON.parse(savedRecommendations);
+    } catch (error) {
+        console.error("Unable to read recommended goals:", error);
+        return;
+    }
+
+    // Populate the four input fields.
+    fields.forEach((field) => {
+        const input = document.getElementById(field.id);
+
+        if (input && recommendations[field.key] !== undefined) {
+            input.value = recommendations[field.key];
         }
+    });
 
-        // Collect recommended nutrition values.
-        const recommendedGoals = {
-            dailyCalories: dailyCalories.textContent.trim(),
-            protein: protein.textContent.trim(),
-            carbohydrates: carbohydrates.textContent.trim(),
-            fat: fat.textContent.trim()
+    console.log("Nutrition Goals - Stage 3:", recommendations);
+
+    // Clear errors when users edit fields.
+    fields.forEach((field) => {
+        const input = document.getElementById(field.id);
+
+        if (input) {
+            input.addEventListener("input", () => {
+                clearStage3Error(input, field.errorId);
+            });
+        }
+    });
+
+    // Save customized goals.
+    saveButton.addEventListener("click", (event) => {
+        event.preventDefault();
+
+        if (!validateStage3Goals(fields)) return;
+
+        const customizedGoals = {
+            dailyCalories: Number(
+                document.getElementById("dailyCaloriesInput").value
+            ),
+            protein: Number(
+                document.getElementById("proteinInput").value
+            ),
+            carbohydrates: Number(
+                document.getElementById("carbohydratesInput").value
+            ),
+            fat: Number(
+                document.getElementById("fatInput").value
+            )
         };
 
-        // Store selected goals temporarily.
+        // Save only the final customized values.
+        // Keep recommendedNutritionGoals unchanged.
         sessionStorage.setItem(
             "savedNutritionGoals",
-            JSON.stringify(recommendedGoals)
+            JSON.stringify(customizedGoals)
         );
 
-        console.log("Selected Recommended Goals:", recommendedGoals);
+        console.log("Customized Nutrition Goals:", customizedGoals);
 
-        // Navigate to Stage 4.
         window.location.href = "nutrition_goals_stage4.html";
     });
+}
+
+// ========================================
+// Stage 3: Validation
+// ========================================
+
+function validateStage3Goals(fields) {
+    let isValid = true;
+    let firstInvalidInput = null;
+
+    fields.forEach((field) => {
+        const input = document.getElementById(field.id);
+        const errorElement = document.getElementById(field.errorId);
+
+        const value = Number(input.value);
+        const rawValue = input.value.trim();
+
+        let message = "";
+
+        if (rawValue === "") {
+            message = `${field.label} is required.`;
+        } else if (!Number.isFinite(value)) {
+            message = `Please enter a valid ${field.label.toLowerCase()}.`;
+        } else if (
+            value < Number(input.min) ||
+            value > Number(input.max)
+        ) {
+            message = `${field.label} must be between ${input.min} and ${input.max}.`;
+        } else if (input.validity.stepMismatch) {
+            message = `${field.label} must be a whole number.`;
+        }
+
+        if (message) {
+            input.closest(".customize-field")?.classList.add("has-error");
+            input.setAttribute("aria-invalid", "true");
+
+            if (errorElement) {
+                errorElement.textContent = message;
+                errorElement.classList.add("show");
+            }
+
+            isValid = false;
+
+            if (!firstInvalidInput) {
+                firstInvalidInput = input;
+            }
+        } else {
+            clearStage3Error(input, field.errorId);
+        }
+    });
+
+    if (firstInvalidInput) {
+        firstInvalidInput.focus();
+    }
+
+    return isValid;
+}
+
+// ========================================
+// Stage 3: Clear Validation Errors
+// ========================================
+
+function clearStage3Error(input, errorId) {
+    input.closest(".customize-field")?.classList.remove("has-error");
+    input.removeAttribute("aria-invalid");
+
+    const errorElement = document.getElementById(errorId);
+
+    if (errorElement) {
+        errorElement.textContent = "";
+        errorElement.classList.remove("show");
+    }
 }
 
 // ========================================
@@ -404,13 +732,22 @@ function initializeNutritionGoalsStage4() {
         return;
     }
 
-    const goals = JSON.parse(savedGoals);
+    let goals;
+
+    try {
+        goals = JSON.parse(savedGoals);
+    } catch (error) {
+        console.error("Unable to read saved nutrition goals:", error);
+        return;
+    }
 
     // Display selected nutrition goals.
-    dailyCaloriesElement.textContent = goals.dailyCalories;
+    dailyCaloriesElement.textContent =
+        Number(goals.dailyCalories).toLocaleString("en-US");
 
     document.getElementById("proteinValue").textContent = goals.protein;
-    document.getElementById("carbohydratesValue").textContent = goals.carbohydrates;
+    document.getElementById("carbohydratesValue").textContent =
+        goals.carbohydrates;
     document.getElementById("fatValue").textContent = goals.fat;
 
     console.log("Nutrition Goals - Stage 4:", goals);

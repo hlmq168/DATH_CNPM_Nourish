@@ -1,0 +1,308 @@
+
+/* ========================================
+   Nutrition Goals - Stage 3 Customize
+======================================== */
+
+.nutrition-customize-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 40px 24px 35px;
+
+    background-color: #F8FAFC;
+    box-sizing: border-box;
+}
+
+/* ========================================
+   Back Button
+======================================== */
+
+.nutrition-customize-page .back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    color: #0F766E;
+    background-color: #FFFFFF;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.nutrition-customize-page .back-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ========================================
+   Main Content
+======================================== */
+
+.customize-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+}
+
+/* ========================================
+   Header
+======================================== */
+
+.customize-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+    margin-top: 0;
+
+    text-align: center;
+}
+
+.customize-header h1 {
+    width: 100%;
+
+    margin: 0;
+
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.customize-header p {
+    max-width: 312px;
+
+    margin: 6px 0 0;
+
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+/* ========================================
+   Customize Fields
+======================================== */
+
+#customizeGoalsForm {
+    width: 100%;
+    margin-top: 22px;
+}
+
+.customize-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    width: 100%;
+}
+
+.customize-field {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-width: 0;
+}
+
+.customize-field label {
+    margin-bottom: 4px;
+
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+/* ========================================
+   Input Wrapper
+======================================== */
+
+.customize-input-wrapper {
+    display: flex;
+    align-items: center;
+
+    width: 100%;
+    height: 52px;
+
+    padding: 0 14px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.customize-input-wrapper:focus-within {
+    border-color: #0F766E;
+}
+
+.customize-input-wrapper input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+
+    padding: 0;
+
+    color: #1E293B;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+/* Remove number input spinners */
+
+.customize-input-wrapper input::-webkit-inner-spin-button,
+.customize-input-wrapper input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.customize-input-wrapper input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.input-unit {
+    flex-shrink: 0;
+
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+/* ========================================
+   Validation Error
+======================================== */
+
+.customize-field.has-error .customize-input-wrapper {
+    border-color: #DC2626;
+}
+
+.error-message {
+    display: none;
+
+    margin: 4px 0 0;
+
+    color: #DC2626;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.error-message.show {
+    display: block;
+}
+
+/* ========================================
+   Customize Note
+======================================== */
+
+.customize-note {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-height: 87px;
+
+    margin-top: 10px;
+    padding: 10px 15px;
+
+    background-color: #CCFBF8;
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+}
+
+.customize-note h2 {
+    margin: 0;
+
+    color: #0F766E;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.customize-note p {
+    margin: 5px 0 0;
+
+    color: #1E293B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 15px;
+}
+
+/* ========================================
+   Footer
+======================================== */
+
+.customize-footer {
+    width: 100%;
+    margin-top: auto;
+}
+
+.save-goals-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 48px;
+
+    padding: 0;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.save-goals-button:hover {
+    background-color: #115E59;
+}
+
+.save-goals-button:focus-visible,
+.back-button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 3px;
+}
+
+/* ========================================
+   Responsive Adjustment
+======================================== */
+
+@media (max-width: 340px) {
+    .nutrition-customize-page {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}
