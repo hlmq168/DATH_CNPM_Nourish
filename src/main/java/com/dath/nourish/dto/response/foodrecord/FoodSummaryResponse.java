@@ -1,5 +1,5 @@
 package com.dath.nourish.dto.response.foodrecord;
 
-public class FoodSummaryResponse {
-    
+/** The food of a record. {@code id} is null for manually entered foods. */
+public record FoodSummaryResponse(Long id, String name) {
 }
