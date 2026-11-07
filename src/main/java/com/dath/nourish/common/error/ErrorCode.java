@@ -14,8 +14,13 @@ public enum ErrorCode {
     FOOD_NOT_FOUND(HttpStatus.NOT_FOUND, "Food was not found."),
     MEAL_PLAN_NOT_FOUND(HttpStatus.NOT_FOUND, "Meal plan was not found."),
     FOOD_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "Food record was not found."),
+    NUTRITION_GOAL_NOT_FOUND(HttpStatus.NOT_FOUND, "Nutrition goals have not been set."),
+    PLANNED_MEAL_NOT_FOUND(HttpStatus.NOT_FOUND, "Planned meal was not found."),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email is already registered."),
     NUTRITION_GOAL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Nutrition goals already exist for this user."),
+    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "The requested date range is invalid."),
+    INVALID_NUTRITION_GOAL(HttpStatus.UNPROCESSABLE_CONTENT, "Nutrition goals are inconsistent."),
+    NUTRITION_INFO_UNAVAILABLE(HttpStatus.UNPROCESSABLE_CONTENT, "Nutritional information could not be determined."),
     MEAL_PLAN_CONSTRAINT_VIOLATION(HttpStatus.UNPROCESSABLE_CONTENT, "Meal plan does not satisfy user requirements."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong.");
 

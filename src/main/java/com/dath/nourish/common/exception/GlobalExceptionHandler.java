@@ -14,6 +14,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -51,6 +52,14 @@ public class GlobalExceptionHandler {
         List<ValidationErrorDetail> details = ex.getConstraintViolations().stream()
                 .map(v -> new ValidationErrorDetail(v.getPropertyPath().toString(), v.getMessage()))
                 .toList();
+        return respond(ErrorCode.VALIDATION_ERROR, req, details);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        // e.g. ?date=abc or /api/food-records/xyz
+        List<ValidationErrorDetail> details = List.of(
+                new ValidationErrorDetail(ex.getName(), "Invalid value '" + ex.getValue() + "'."));
         return respond(ErrorCode.VALIDATION_ERROR, req, details);
     }
 
