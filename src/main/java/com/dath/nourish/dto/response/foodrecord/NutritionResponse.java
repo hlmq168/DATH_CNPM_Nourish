@@ -1,5 +1,10 @@
 package com.dath.nourish.dto.response.foodrecord;
 
-public class NutritionResponse {
-    
+import java.math.BigDecimal;
+
+public record NutritionResponse(
+        BigDecimal calories,
+        BigDecimal proteinGrams,
+        BigDecimal carbohydrateGrams,
+        BigDecimal fatGrams) {
 }
