@@ -194,6 +194,18 @@ function loadExistingMealPlan() {
         .map(food => Number(food.id) || 0);
 
     nextFoodId = Math.max(0, ...existingIds) + 1;
+
+    // Sync calorie goal with user's real goal from database
+    if (window.nutritionGoalApi) {
+        nutritionGoalApi.getGoal()
+            .then(goal => {
+                if (goal && currentMealPlan) {
+                    currentMealPlan.calorieGoal = Number(goal.dailyCalories || currentMealPlan.calorieGoal);
+                    renderPlanSummary();
+                }
+            })
+            .catch(() => {});
+    }
 }
 
 

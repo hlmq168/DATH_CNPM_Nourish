@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nutrition Info Not Found | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/home_record_meal_manual.css">
+</head>
+
+<body>
+    <div class="manual-record-page">
+
+        <main class="manual-record-content">
+
+            <header class="manual-record-header">
+                <a href="home_record_meal.html" class="back-button"
+                   id="backButton" aria-label="Go back">
+                    <span class="back-chevron"></span>
+                </a>
+            </header>
+
+            <h1 class="page-title">Record a Meal</h1>
+
+            <!-- Original search query -->
+            <div class="food-search-box">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"
+                            stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M16 16L21 21" stroke="currentColor"
+                          stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+
+                <input type="text" id="foodNameInput"
+                       aria-label="Food name"
+                       placeholder="Enter food name">
+
+                <button type="button" id="clearFoodNameButton"
+                        aria-label="Clear food name">&times;</button>
+            </div>
+
+            <!-- Warning -->
+            <section class="nutrition-warning">
+                <div class="warning-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 3L22 20H2L12 3Z"
+                              stroke="currentColor" stroke-width="1.8"
+                              stroke-linejoin="round"/>
+                        <path d="M12 9V13" stroke="currentColor"
+                              stroke-width="1.8" stroke-linecap="round"/>
+                        <circle cx="12" cy="17" r="1"
+                                fill="currentColor"/>
+                    </svg>
+                </div>
+
+                <div class="warning-information">
+                    <h2>Nutrition info not found</h2>
+                    <p>
+                        We couldn't determine the nutrition of this food.
+                        Pick a similar food or enter the values yourself.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Similar foods -->
+            <section class="similar-food-section">
+                <h2 class="section-label">SIMILAR FOODS</h2>
+
+                <div id="similarFoodsContainer" class="similar-food-list">
+                    <p class="similar-food-message">
+                        Finding similar foods...
+                    </p>
+                </div>
+            </section>
+
+            <!-- Manual nutrition -->
+            <form id="manualNutritionForm" novalidate>
+
+                <h2 class="section-label manual-section-label">
+                    OR ENTER NUTRITION MANUALLY
+                </h2>
+
+                <div class="nutrition-input-grid">
+
+                    <div class="form-field">
+                        <label for="caloriesInput">Calories (kcal)</label>
+                        <input type="number" id="caloriesInput"
+                               placeholder="e.g. 300"
+                               min="0" step="any" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="proteinInput">Protein (g)</label>
+                        <input type="number" id="proteinInput"
+                               placeholder="e.g. 20"
+                               min="0" step="any" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="carbsInput">Carbs (g)</label>
+                        <input type="number" id="carbsInput"
+                               placeholder="e.g. 30"
+                               min="0" step="any" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="fatInput">Fat (g)</label>
+                        <input type="number" id="fatInput"
+                               placeholder="e.g. 8"
+                               min="0" step="any" required>
+                    </div>
+
+                </div>
+
+                <p class="manual-record-message" id="manualRecordMessage"
+                   role="status" hidden></p>
+
+            </form>
+
+        </main>
+
+        <footer class="manual-record-footer">
+            <button type="submit" form="manualNutritionForm"
+                    class="save-record-button" id="saveRecordButton">
+                Save record
+            </button>
+        </footer>
+
+    </div>
+
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/home_record_meal_manual.js"></script>
+</body>
+</html>

@@ -89,15 +89,70 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        loginForm.addEventListener("submit", (event) => {
+        const generalError = document.getElementById("login-general-error");
+        const submitButton = document.getElementById("login-submit-button") || loginForm.querySelector(".auth-button");
+
+        loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
+
+            if (generalError) {
+                generalError.textContent = "";
+                generalError.classList.remove("show");
+            }
 
             const isEmailValid = validateEmail();
             const isPasswordValid = validatePassword();
 
             if (!isEmailValid || !isPasswordValid) return;
 
-            console.log("Login form validation passed.");
+            const originalBtnText = submitButton ? submitButton.textContent : "Log In";
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "Logging in...";
+            }
+
+            try {
+                await authApi.login({
+                    email: emailInput.value.trim(),
+                    password: passwordInput.value
+                });
+
+                // Check whether user already has goals
+                try {
+                    const goal = await nutritionGoalApi.getGoal();
+                    if (goal) {
+                        window.location.href = "../profile/profile.html";
+                        return;
+                    }
+                } catch (goalError) {
+                    if (goalError && goalError.status === 404) {
+                        window.location.href = "../profile/nutrition_goals.html";
+                        return;
+                    }
+                    console.error("Failed to retrieve nutrition goal:", goalError);
+                    if (goalError) {
+                        generalError.textContent =
+                            "Login succeeded, but we couldn't retrieve your nutrition goal. Please try again.";
+                        generalError.classList.add("show");
+                    }
+                    return;
+                }
+
+                window.location.href = "../profile/profile.html";
+            } catch (err) {
+                console.error("Login failed:", err);
+                if (generalError) {
+                    generalError.textContent = err.message || "Invalid email or password.";
+                    generalError.classList.add("show");
+                } else {
+                    showError(passwordInput, passwordError, err.message || "Invalid email or password.");
+                }
+            } finally {
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalBtnText;
+                }
+            }
         });
     }
 
@@ -175,8 +230,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             let isValid = true;
 
-            if (!fields.fullName.value.trim()) {
+            const fullName = fields.fullName.value.trim();
+
+            if (!fullName) {
                 showError("fullName", "Please enter your full name.");
+                isValid = false;
+            } else if (fullName.length > 100) {
+                showError("fullName", "Full name must not exceed 100 characters.");
                 isValid = false;
             }
 
@@ -194,6 +254,9 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (!emailPattern.test(email)) {
                 showError("email", "Please enter a valid email address.");
                 isValid = false;
+            } else if (email.length > 255) {
+                showError("email", "Email must not exceed 255 characters.");
+                isValid = false;
             }
 
             if (!fields.gender.value) {
@@ -201,18 +264,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 isValid = false;
             }
 
-            const dob = fields.dateOfBirth.value;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const selectedDate = new Date(`${dob}T00:00:00`);
 
             if (!dob) {
                 showError("dateOfBirth", "Please select your date of birth.");
                 isValid = false;
-            } else if (dob > new Date().toISOString().split("T")[0]) {
+            } else if (selectedDate > today) {
                 showError("dateOfBirth", "Date of birth cannot be in the future.");
                 isValid = false;
             }
 
-            if (!fields.password.value) {
+            const password = fields.password.value;
+
+            if (!password) {
                 showError("password", "Please enter a password.");
+                isValid = false;
+            } else if (password.length < 8 || password.length > 72) {
+                showError("password", "Password must be between 8 and 72 characters.");
                 isValid = false;
             }
 
@@ -273,36 +344,41 @@ document.addEventListener("DOMContentLoaded", () => {
             submitButton.textContent = "Creating Account...";
 
             const registrationData = {
-                fullName: fields.fullName.value.trim(),
-                username: fields.username.value.trim(),
+                name: fields.fullName.value.trim(),
                 email: fields.email.value.trim(),
-                gender: fields.gender.value,
-                dateOfBirth: fields.dateOfBirth.value,
                 password: fields.password.value
             };
 
             try {
-                const response = await fetch("/api/auth/register", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(registrationData)
-                });
+                await authApi.register(registrationData);
+                alert("Your account has been created successfully! Please log in.");
+                window.location.href = "login.html";
+            } catch (error) {
+                console.error("Registration error:", error);
 
-                const result = await response.json().catch(() => ({}));
+                let errorMessage = "Registration failed. Please try again.";
 
-                if (!response.ok) {
-                    throw new Error(
-                        result.message || result.error || "Registration failed."
-                    );
+                if (error.code === "EMAIL_ALREADY_EXISTS") {
+                    errorMessage = "This email is already registered. Please use another email.";
+                } else if (error.code === "VALIDATION_ERROR" && Array.isArray(error.details)) {
+                    const validationMessages = error.details
+                        .map(detail => detail.message)
+                        .filter(Boolean);
+
+                    if (validationMessages.length > 0) {
+                        errorMessage = validationMessages.join("\n");
+                    } else {
+                        errorMessage = error.message || errorMessage;
+                    }
+                } else if (error.code === "NETWORK_ERROR") {
+                    errorMessage = "Cannot connect to the server. Please try again later.";
+                } else if (error.code === "INTERNAL_ERROR") {
+                    errorMessage = "A server error occurred. Please try again later.";
+                } else if (error.message) {
+                    errorMessage = error.message;
                 }
 
-                alert("Your account has been created successfully!");
-                window.location.href = "login.html";
-
-            } catch (error) {
-                alert(error.message || "Unable to connect to the server.");
+                alert(errorMessage);
             } finally {
                 submitButton.disabled = false;
                 submitButton.textContent = "Create Account";

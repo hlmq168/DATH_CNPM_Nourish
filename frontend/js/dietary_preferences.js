@@ -160,137 +160,150 @@ document.addEventListener("DOMContentLoaded", () => {
     // Food Search
     // ========================================
 
-    function renderSearchResults(query) {
-        searchResults.innerHTML = "";
+        async function renderSearchResults(query) {
+            searchResults.innerHTML = "";
 
-        const normalizedQuery = query.trim().toLowerCase();
+            const normalizedQuery = query.trim().toLowerCase();
 
-        if (!normalizedQuery) {
-            searchResults.classList.remove("show");
-            return;
-        }
-
-        const selectedFoods = getSelectedFoods();
-
-        const matchedFoods = availableFoods.filter((food) => {
-            const matchesQuery = food.toLowerCase().includes(
-                normalizedQuery
-            );
-
-            const alreadySelected = selectedFoods.some(
-                (selectedFood) =>
-                    selectedFood.toLowerCase() === food.toLowerCase()
-            );
-
-            return matchesQuery && !alreadySelected;
-        });
-
-        if (matchedFoods.length === 0) {
-            const emptyMessage = document.createElement("div");
-            emptyMessage.className = "no-search-results";
-            emptyMessage.textContent = "No matching foods found.";
-
-            searchResults.appendChild(emptyMessage);
-            searchResults.classList.add("show");
-            return;
-        }
-
-        matchedFoods.forEach((food) => {
-            const resultButton = document.createElement("button");
-
-            resultButton.type = "button";
-            resultButton.className = "food-search-result";
-            resultButton.textContent = food;
-
-            resultButton.addEventListener("click", () => {
-                addFood(food);
-
-                foodSearch.value = "";
-                searchResults.innerHTML = "";
+            if (!normalizedQuery) {
                 searchResults.classList.remove("show");
-            });
+                return;
+            }
 
-            searchResults.appendChild(resultButton);
-        });
+            const selectedFoods = getSelectedFoods();
+            let foodPool = [...availableFoods];
 
-        searchResults.classList.add("show");
-    }
+                if (window.foodApi) {
+                    try {
+                        const apiRes = await foodApi.searchFoods(normalizedQuery, 0, 15);
+                        if (apiRes && apiRes.items) {
+                            const apiNames = apiRes.items.map(f => f.name || f.foodName);
+                            foodPool = Array.from(new Set([...apiNames, ...foodPool]));
+                        }
+                    } catch (err) {
+                        // fall back to availableFoods
+                    }
+                }
+
+                const matchedFoods = foodPool.filter((food) => {
+                    const matchesQuery = food.toLowerCase().includes(
+                        normalizedQuery
+                    );
+
+                    const alreadySelected = selectedFoods.some(
+                        (selectedFood) =>
+                            selectedFood.toLowerCase() === food.toLowerCase()
+                    );
+
+                    return matchesQuery && !alreadySelected;
+                });
+
+                if (matchedFoods.length === 0) {
+                    const emptyMessage = document.createElement("div");
+                    emptyMessage.className = "no-search-results";
+                    emptyMessage.textContent = "No matching foods found.";
+
+                    searchResults.appendChild(emptyMessage);
+                    searchResults.classList.add("show");
+                    return;
+                }
+
+                matchedFoods.forEach((food) => {
+                    const resultButton = document.createElement("button");
+
+                    resultButton.type = "button";
+                    resultButton.className = "food-search-result";
+                    resultButton.textContent = food;
+
+                    resultButton.addEventListener("click", () => {
+                        addFood(food);
+
+                        foodSearch.value = "";
+                        searchResults.innerHTML = "";
+                        searchResults.classList.remove("show");
+                    });
+
+                    searchResults.appendChild(resultButton);
+                });
+
+                searchResults.classList.add("show");
+            }
 
     foodSearch.addEventListener("input", () => {
-        renderSearchResults(foodSearch.value);
-    });
+                renderSearchResults(foodSearch.value);
+            });
 
-    // Close suggestions when clicking outside the search area.
-    document.addEventListener("click", (event) => {
-        const clickedInsideSearch =
-            foodSearch.contains(event.target) ||
-            searchResults.contains(event.target);
+            // Close suggestions when clicking outside the search area.
+            document.addEventListener("click", (event) => {
+                const clickedInsideSearch =
+                    foodSearch.contains(event.target) ||
+                    searchResults.contains(event.target);
 
-        if (!clickedInsideSearch) {
-            searchResults.classList.remove("show");
-        }
-    });
+                if (!clickedInsideSearch) {
+                    searchResults.classList.remove("show");
+                }
+            });
 
-    // ========================================
-    // Collect Preferences
-    // ========================================
+            // ========================================
+            // Collect Preferences
+            // ========================================
 
-    function collectPreferences() {
-        const selectedDiet = document.querySelector(
-            'input[name="dietType"]:checked'
-        );
+            function collectPreferences() {
+                const selectedDiet = document.querySelector(
+                    'input[name="dietType"]:checked'
+                );
 
-        const selectedAllergies = Array.from(
-            document.querySelectorAll(
-                'input[name="allergies"]:checked'
-            )
-        ).map((checkbox) => checkbox.value);
+                const selectedAllergies = Array.from(
+                    document.querySelectorAll(
+                        'input[name="allergies"]:checked'
+                    )
+                ).map((checkbox) => checkbox.value);
 
-        const preferredCuisines = Array.from(
-            document.querySelectorAll(
-                'input[name="cuisines"]:checked'
-            )
-        ).map((checkbox) => checkbox.value);
+                const preferredCuisines = Array.from(
+                    document.querySelectorAll(
+                        'input[name="cuisines"]:checked'
+                    )
+                ).map((checkbox) => checkbox.value);
 
-        return {
-            dietType: selectedDiet ? selectedDiet.value : null,
-            allergies: selectedAllergies,
-            dislikedFoods: getSelectedFoods(),
-            preferredCuisines: preferredCuisines,
-            otherCuisine: otherCuisineInput.value.trim()
-        };
-    }
+                return {
+                    dietType: selectedDiet ? selectedDiet.value : null,
+                    allergies: selectedAllergies,
+                    dislikedFoods: getSelectedFoods(),
+                    preferredCuisines: preferredCuisines,
+                    otherCuisine: otherCuisineInput.value.trim()
+                };
+            }
 
-    // ========================================
-    // Notification
-    // ========================================
+            // ========================================
+            // Notification
+            // ========================================
 
-    let toastTimeout;
+            let toastTimeout;
 
-    function showToast(message) {
-        toastMessage.textContent = message;
+            function showToast(message) {
+                toastMessage.textContent = message;
 
-        successToast.classList.add("show");
+                successToast.classList.add("show");
 
-        clearTimeout(toastTimeout);
+                clearTimeout(toastTimeout);
 
-        toastTimeout = setTimeout(() => {
-            successToast.classList.remove("show");
-        }, 3000);
-    }
+                toastTimeout = setTimeout(() => {
+                    successToast.classList.remove("show");
+                }, 3000);
+            }
 
-    // ========================================
-    // Done Button
-    // ========================================
+            // ========================================
+            // Done Button
+            // ========================================
 
-    doneButton.addEventListener("click", () => {
-        const dietaryPreferences = collectPreferences();
+            doneButton.addEventListener("click", () => {
+                const dietaryPreferences = collectPreferences();
 
-        console.log("Dietary preferences:", dietaryPreferences);
+                console.log("Dietary preferences:", dietaryPreferences);
 
-        showToast("Preferences collected. Saving is not connected yet.");
+                showToast("Preferences collected. Saving is not connected yet.");
 
-        // TODO: Send dietaryPreferences to the backend API.
-    });
+                // TODO: Send dietaryPreferences to the backend API.
+            });
 
-});
+        });

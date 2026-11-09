@@ -1,0 +1,989 @@
+// ==========================================
+// HOME - EDIT FOOD RECORD (UC-08)
+// ==========================================
+
+
+// ==========================================
+// DOM ELEMENTS
+// ==========================================
+
+const backButton =
+    document.getElementById("backButton");
+
+const recordSubtitle =
+    document.getElementById("recordSubtitle");
+
+const mealTypeButtons =
+    document.querySelectorAll(".meal-type-chip");
+
+const foodName =
+    document.getElementById("foodName");
+
+const foodNutrition =
+    document.getElementById("foodNutrition");
+
+const swapFoodButton =
+    document.getElementById("swapFoodButton");
+
+const foodSearchPanel =
+    document.getElementById("foodSearchPanel");
+
+const foodSearchInput =
+    document.getElementById("foodSearchInput");
+
+const foodSearchMessage =
+    document.getElementById("foodSearchMessage");
+
+const foodSearchResults =
+    document.getElementById("foodSearchResults");
+
+const portionValue =
+    document.getElementById("portionValue");
+
+const decreasePortionButton =
+    document.getElementById("decreasePortionButton");
+
+const increasePortionButton =
+    document.getElementById("increasePortionButton");
+
+const consumedDateInput =
+    document.getElementById("consumedDate");
+
+const consumedTimeInput =
+    document.getElementById("consumedTime");
+
+const calculatedCalories =
+    document.getElementById("calculatedCalories");
+
+const calculatedProtein =
+    document.getElementById("calculatedProtein");
+
+const calculatedCarbs =
+    document.getElementById("calculatedCarbs");
+
+const calculatedFat =
+    document.getElementById("calculatedFat");
+
+const nutritionDifference =
+    document.getElementById("nutritionDifference");
+
+const editRecordMessage =
+    document.getElementById("editRecordMessage");
+
+const saveChangesButton =
+    document.getElementById("saveChangesButton");
+
+const deleteRecordButton =
+    document.getElementById("deleteRecordButton");
+
+const deleteConfirmation =
+    document.getElementById("deleteConfirmation");
+
+const cancelDeleteButton =
+    document.getElementById("cancelDeleteButton");
+
+const confirmDeleteButton =
+    document.getElementById("confirmDeleteButton");
+
+
+// ==========================================
+// PAGE STATE
+// ==========================================
+
+const params = new URLSearchParams(window.location.search);
+
+const recordId = params.get("recordId");
+
+let currentRecord = null;
+
+let selectedMealType = "DINNER";
+
+let selectedFood = null;
+
+let originalFoodId = null;
+
+let selectedPortion = 1;
+
+let perServingNutrition = {
+    calories: 0,
+    proteinGrams: 0,
+    carbohydrateGrams: 0,
+    fatGrams: 0
+};
+
+let originalCalories = 0;
+
+let searchTimeout = null;
+
+let currentSearchRequest = 0;
+
+
+// ==========================================
+// HELPERS
+// ==========================================
+
+// ==========================================
+// SAVE BEFORE VERSION FOR COMPARISON
+// ==========================================
+
+function saveBeforeVersion(record) {
+    const snapshot = {
+        id: record.id,
+        mealType: record.mealType,
+
+        food: {
+            name:
+                record.food?.name ||
+                record.customFoodName ||
+                record.foodName ||
+                "Manual food entry"
+        },
+
+        servings: Number(record.servings) || 1,
+        consumedAt: record.consumedAt,
+
+        nutrition: {
+            calories: Number(record.nutrition?.calories) || 0,
+            proteinGrams: Number(record.nutrition?.proteinGrams) || 0,
+            carbohydrateGrams:
+                Number(record.nutrition?.carbohydrateGrams) || 0,
+            fatGrams: Number(record.nutrition?.fatGrams) || 0
+        }
+    };
+
+    sessionStorage.setItem(
+        `nourish_record_before_${record.id}`,
+        JSON.stringify(snapshot)
+    );
+}
+
+function escapeHTML(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+function formatNumber(value) {
+
+    return Number(value || 0).toLocaleString("en-US", {
+        maximumFractionDigits: 1
+    });
+}
+
+
+function normalizeFoodResponse(response) {
+
+    if (Array.isArray(response)) {
+        return response;
+    }
+
+    if (Array.isArray(response?.items)) {
+        return response.items;
+    }
+
+    if (Array.isArray(response?.data)) {
+        return response.data;
+    }
+
+    return [];
+}
+
+
+function showMessage(message, type = "error") {
+
+    editRecordMessage.textContent = message;
+
+    editRecordMessage.className =
+        `edit-record-message ${type}`;
+
+    editRecordMessage.hidden = false;
+}
+
+
+function hideMessage() {
+
+    editRecordMessage.hidden = true;
+    editRecordMessage.textContent = "";
+}
+
+
+function showFoodSearchMessage(message) {
+
+    foodSearchMessage.textContent = message;
+    foodSearchMessage.hidden = false;
+}
+
+
+function hideFoodSearchMessage() {
+
+    foodSearchMessage.textContent = "";
+    foodSearchMessage.hidden = true;
+}
+
+
+function getMealTypeLabel(mealType) {
+
+    const value = String(mealType || "").toLowerCase();
+
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+
+function getLocalDateTimeParts(dateTime) {
+
+    if (!dateTime) {
+        return {
+            date: "",
+            time: ""
+        };
+    }
+
+    // Avoid timezone conversion when the backend
+    // returns a local LocalDateTime string.
+
+    const match = String(dateTime).match(
+        /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/
+    );
+
+    if (match) {
+        return {
+            date: match[1],
+            time: match[2]
+        };
+    }
+
+    const date = new Date(dateTime);
+
+    if (Number.isNaN(date.getTime())) {
+        return {
+            date: "",
+            time: ""
+        };
+    }
+
+    const pad = value => String(value).padStart(2, "0");
+
+    return {
+        date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+        time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
+    };
+}
+
+
+function formatRecordSubtitle(record) {
+
+    const date = new Date(record.consumedAt);
+
+    if (Number.isNaN(date.getTime())) {
+        return getMealTypeLabel(record.mealType);
+    }
+
+    const time = getLocalDateTimeParts(record.consumedAt).time;
+
+    const dateLabel = date.toLocaleDateString("en-US", {
+        weekday: "short",
+        day: "numeric",
+        month: "short"
+    });
+
+    return `${getMealTypeLabel(record.mealType)} · Logged ${time}, ${dateLabel}`;
+}
+
+
+// ==========================================
+// MEAL TYPE SELECTOR
+// ==========================================
+
+function updateMealType(mealType) {
+
+    selectedMealType = mealType;
+
+    mealTypeButtons.forEach(button => {
+
+        const isActive =
+            button.dataset.mealType === mealType;
+
+        button.classList.toggle("active", isActive);
+
+        button.setAttribute(
+            "aria-pressed",
+            String(isActive)
+        );
+
+    });
+}
+
+
+mealTypeButtons.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        updateMealType(button.dataset.mealType);
+
+    });
+
+});
+
+
+// ==========================================
+// NUTRITION CALCULATION
+// ==========================================
+
+function calculateNutrition() {
+
+    return {
+        calories:
+            perServingNutrition.calories * selectedPortion,
+
+        proteinGrams:
+            perServingNutrition.proteinGrams * selectedPortion,
+
+        carbohydrateGrams:
+            perServingNutrition.carbohydrateGrams * selectedPortion,
+
+        fatGrams:
+            perServingNutrition.fatGrams * selectedPortion
+    };
+}
+
+
+function renderNutrition() {
+
+    const nutrition = calculateNutrition();
+
+    calculatedCalories.textContent =
+        formatNumber(nutrition.calories);
+
+    calculatedProtein.textContent =
+        `${formatNumber(nutrition.proteinGrams)} g`;
+
+    calculatedCarbs.textContent =
+        `${formatNumber(nutrition.carbohydrateGrams)} g`;
+
+    calculatedFat.textContent =
+        `${formatNumber(nutrition.fatGrams)} g`;
+
+
+    portionValue.textContent =
+        `${formatNumber(selectedPortion)} ${selectedPortion === 1 ? "serving" : "servings"}`;
+
+
+    decreasePortionButton.disabled =
+        selectedPortion <= 0.5;
+
+
+    // Compare the edited calories with the original record.
+
+    const difference =
+        nutrition.calories - originalCalories;
+
+    const absoluteDifference =
+        formatNumber(Math.abs(difference));
+
+    if (Math.abs(difference) < 0.01) {
+
+        nutritionDifference.textContent =
+            `Was ${formatNumber(originalCalories)} kcal · No calorie change`;
+
+    } else if (difference > 0) {
+
+        nutritionDifference.textContent =
+            `Was ${formatNumber(originalCalories)} kcal · +${absoluteDifference} kcal added to today's intake`;
+
+    } else {
+
+        nutritionDifference.textContent =
+            `Was ${formatNumber(originalCalories)} kcal · -${absoluteDifference} kcal from today's intake`;
+
+    }
+}
+
+
+// ==========================================
+// FOOD INFORMATION
+// ==========================================
+
+function renderFoodInformation() {
+
+    if (!selectedFood) {
+        return;
+    }
+
+    const calories =
+        perServingNutrition.calories;
+
+    const protein =
+        perServingNutrition.proteinGrams;
+
+    const carbs =
+        perServingNutrition.carbohydrateGrams;
+
+    const fat =
+        perServingNutrition.fatGrams;
+
+
+    foodName.textContent =
+        selectedFood.name || "Unnamed food";
+
+    foodNutrition.textContent =
+        `${formatNumber(calories)} kcal · P ${formatNumber(protein)}g · C ${formatNumber(carbs)}g · F ${formatNumber(fat)}g`;
+}
+
+
+function setPerServingNutrition(nutrition) {
+
+    perServingNutrition = {
+        calories: Number(nutrition.calories) || 0,
+
+        proteinGrams:
+            Number(nutrition.proteinGrams) || 0,
+
+        carbohydrateGrams:
+            Number(nutrition.carbohydrateGrams) || 0,
+
+        fatGrams:
+            Number(nutrition.fatGrams) || 0
+    };
+
+}
+
+
+// ==========================================
+// LOAD RECORD
+// ==========================================
+
+async function loadRecord() {
+
+    if (!recordId) {
+        throw new Error("Missing food record ID.");
+    }
+
+    saveChangesButton.disabled = true;
+    deleteRecordButton.disabled = true;
+
+    const record =
+        await foodRecordApi.getRecord(recordId);
+
+    if (!record) {
+        throw new Error("Food record could not be found.");
+    }
+
+    currentRecord = record;
+
+    selectedMealType =
+        String(record.mealType || "DINNER").toUpperCase();
+
+    selectedPortion =
+        Number(record.servings) || 1;
+
+    originalCalories =
+        Number(record.nutrition?.calories) || 0;
+
+
+    updateMealType(selectedMealType);
+
+
+    const dateTime =
+        getLocalDateTimeParts(record.consumedAt);
+
+    consumedDateInput.value = dateTime.date;
+    consumedTimeInput.value = dateTime.time;
+
+
+    // Load database food information when available.
+
+    if (record.food?.id) {
+
+        originalFoodId = record.food.id;
+
+        selectedFood =
+            await foodApi.getFood(record.food.id);
+
+        setPerServingNutrition(selectedFood);
+
+    } else {
+
+        // Manual food records store total nutrition.
+        // Derive the per-serving values for display.
+
+        originalFoodId = null;
+
+        const servings =
+            Number(record.servings) || 1;
+
+        selectedFood = {
+            id: null,
+            name:
+                record.customFoodName ||
+                record.foodName ||
+                record.food?.name ||
+                "Manual food entry"
+        };
+
+        setPerServingNutrition({
+            calories:
+                (Number(record.nutrition?.calories) || 0) / servings,
+
+            proteinGrams:
+                (Number(record.nutrition?.proteinGrams) || 0) / servings,
+
+            carbohydrateGrams:
+                (Number(record.nutrition?.carbohydrateGrams) || 0) / servings,
+
+            fatGrams:
+                (Number(record.nutrition?.fatGrams) || 0) / servings
+        });
+
+    }
+
+
+    recordSubtitle.textContent =
+        formatRecordSubtitle(record);
+
+    renderFoodInformation();
+
+    renderNutrition();
+
+    saveChangesButton.disabled = false;
+    deleteRecordButton.disabled = false;
+}
+
+
+// ==========================================
+// PORTION CONTROLS
+// ==========================================
+
+function changePortion(direction) {
+
+    const nextPortion =
+        selectedPortion + direction * 0.5;
+
+    selectedPortion = Math.max(
+        0.5,
+        Math.min(20, Number(nextPortion.toFixed(2)))
+    );
+
+    renderNutrition();
+}
+
+
+decreasePortionButton.addEventListener("click", () => {
+    changePortion(-1);
+});
+
+
+increasePortionButton.addEventListener("click", () => {
+    changePortion(1);
+});
+
+
+// ==========================================
+// FOOD SEARCH
+// ==========================================
+
+function renderFoodSearchResults(foods) {
+
+    foodSearchResults.innerHTML = "";
+
+    if (foods.length === 0) {
+
+        showFoodSearchMessage("No matching foods found.");
+
+        return;
+    }
+
+    hideFoodSearchMessage();
+
+    foodSearchResults.innerHTML = foods.map(food => {
+
+        const calories =
+            formatNumber(food.calories);
+
+        const protein =
+            formatNumber(food.proteinGrams);
+
+        const carbs =
+            formatNumber(food.carbohydrateGrams);
+
+        const fat =
+            formatNumber(food.fatGrams);
+
+
+        return `
+            <button
+                type="button"
+                class="food-search-result"
+                data-food-id="${escapeHTML(food.id)}"
+            >
+
+                <strong>${escapeHTML(food.name)}</strong>
+
+                <span>
+                    ${calories} kcal · P ${protein}g · C ${carbs}g · F ${fat}g
+                </span>
+
+            </button>
+        `;
+
+    }).join("");
+
+}
+
+
+async function searchFoods(query) {
+
+    const requestId =
+        ++currentSearchRequest;
+
+    try {
+
+        showFoodSearchMessage("Searching foods...");
+
+        foodSearchResults.innerHTML = "";
+
+        const response =
+            await foodApi.searchFoods(query, 0, 20);
+
+
+        // Ignore outdated requests.
+
+        if (requestId !== currentSearchRequest) {
+            return;
+        }
+
+
+        const foods =
+            normalizeFoodResponse(response);
+
+        renderFoodSearchResults(foods);
+
+    } catch (error) {
+
+        if (requestId !== currentSearchRequest) {
+            return;
+        }
+
+        console.error("Food search failed:", error);
+
+        showFoodSearchMessage(
+            error.message || "Unable to search foods."
+        );
+
+    }
+}
+
+
+swapFoodButton.addEventListener("click", () => {
+
+    foodSearchPanel.hidden =
+        !foodSearchPanel.hidden;
+
+    if (!foodSearchPanel.hidden) {
+        foodSearchInput.focus();
+    }
+
+});
+
+
+foodSearchInput.addEventListener("input", () => {
+
+    const query =
+        foodSearchInput.value.trim();
+
+    if (searchTimeout) {
+        clearTimeout(searchTimeout);
+    }
+
+    currentSearchRequest++;
+
+    if (query.length < 2) {
+
+        foodSearchResults.innerHTML = "";
+
+        if (query.length === 1) {
+            showFoodSearchMessage("Enter at least 2 characters.");
+        } else {
+            hideFoodSearchMessage();
+        }
+
+        return;
+    }
+
+    searchTimeout = setTimeout(() => {
+        searchFoods(query);
+    }, 300);
+
+});
+
+
+foodSearchResults.addEventListener("click", async event => {
+
+    const resultButton =
+        event.target.closest("[data-food-id]");
+
+    if (!resultButton) {
+        return;
+    }
+
+    try {
+
+        const food =
+            await foodApi.getFood(resultButton.dataset.foodId);
+
+        if (!food) {
+            throw new Error("Food details could not be loaded.");
+        }
+
+        selectedFood = food;
+
+        setPerServingNutrition(food);
+
+        foodSearchPanel.hidden = true;
+
+        foodSearchInput.value = "";
+
+        foodSearchResults.innerHTML = "";
+
+        hideFoodSearchMessage();
+
+        renderFoodInformation();
+
+        renderNutrition();
+
+    } catch (error) {
+
+        console.error("Failed to select food:", error);
+
+        showFoodSearchMessage(
+            error.message || "Unable to load selected food."
+        );
+
+    }
+
+});
+
+
+// ==========================================
+// UPDATE RECORD
+// ==========================================
+
+function createUpdateRequest() {
+
+    const date =
+        consumedDateInput.value;
+
+    const time =
+        consumedTimeInput.value;
+
+    if (!date || !time) {
+        throw new Error("Please select both date and time.");
+    }
+
+    if (selectedPortion <= 0) {
+        throw new Error("Portion must be greater than zero.");
+    }
+
+    const requestData = {
+
+        mealType: selectedMealType,
+
+        servings: Number(selectedPortion.toFixed(4)),
+
+        consumedAt: `${date}T${time}:00`
+
+    };
+
+
+    // Only send foodId when the user changes
+    // the original food to another database food.
+
+    if (
+        selectedFood?.id &&
+        String(selectedFood.id) !== String(originalFoodId)
+    ) {
+        requestData.foodId = selectedFood.id;
+    }
+
+
+    return requestData;
+}
+
+
+
+async function saveChanges() {
+
+    hideMessage();
+
+    let requestData;
+
+    try {
+
+        requestData = createUpdateRequest();
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+        return;
+    }
+
+    try {
+
+        saveChangesButton.disabled = true;
+        saveChangesButton.textContent = "Saving...";
+
+        // Capture the original record before updating.
+        saveBeforeVersion(currentRecord);
+
+        // Update the record only once.
+        await foodRecordApi.updateRecord(
+            recordId,
+            requestData
+        );
+
+        // Navigate to the Before vs After screen.
+        window.location.href =
+            `home_compare_meal.html?recordId=${encodeURIComponent(recordId)}`;
+
+    } catch (error) {
+
+        // Remove the snapshot if the update failed.
+        sessionStorage.removeItem(
+            `nourish_record_before_${recordId}`
+        );
+
+        console.error("Failed to update food record:", error);
+
+        showMessage(
+            error.message || "Unable to save changes. Please try again."
+        );
+
+        saveChangesButton.disabled = false;
+        saveChangesButton.textContent = "Save changes";
+    }
+}
+
+
+
+saveChangesButton.addEventListener("click", saveChanges);
+
+
+// ==========================================
+// DELETE RECORD
+// ==========================================
+
+deleteRecordButton.addEventListener("click", () => {
+
+    deleteConfirmation.hidden = false;
+
+});
+
+
+cancelDeleteButton.addEventListener("click", () => {
+
+    deleteConfirmation.hidden = true;
+
+});
+
+
+deleteConfirmation.addEventListener("click", event => {
+
+    if (event.target === deleteConfirmation) {
+        deleteConfirmation.hidden = true;
+    }
+
+});
+
+
+async function deleteRecord() {
+
+    try {
+
+        confirmDeleteButton.disabled = true;
+        confirmDeleteButton.textContent = "Deleting...";
+
+        await foodRecordApi.deleteRecord(recordId);
+
+        navigateHome(consumedDateInput.value);
+
+    } catch (error) {
+
+        console.error("Failed to delete food record:", error);
+
+        deleteConfirmation.hidden = true;
+
+        showMessage(
+            error.message || "Unable to delete this record."
+        );
+
+        confirmDeleteButton.disabled = false;
+        confirmDeleteButton.textContent = "Delete";
+
+    }
+
+}
+
+
+confirmDeleteButton.addEventListener("click", deleteRecord);
+
+
+// ==========================================
+// NAVIGATION
+// ==========================================
+
+backButton.addEventListener("click", () => {
+
+    const date = currentRecord
+        ? getLocalDateTimeParts(currentRecord.consumedAt).date
+        : "";
+
+    navigateHome(date);
+
+});
+
+
+// ==========================================
+// INITIALIZE
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", async () => {
+
+    try {
+
+        await loadRecord();
+
+    } catch (error) {
+
+        console.error("Failed to initialize edit record page:", error);
+
+        recordSubtitle.textContent = "Unable to load record";
+
+        showMessage(
+            error.message || "Unable to load this food record."
+        );
+
+        saveChangesButton.disabled = true;
+        deleteRecordButton.disabled = true;
+
+    }
+
+});
+
+function navigateHome(date = "") {
+
+    const params = new URLSearchParams();
+
+    if (date) {
+        params.set("date", date);
+    }
+
+    const query = params.toString();
+
+    window.location.href =
+        query ? `home.html?${query}` : "home.html";
+}

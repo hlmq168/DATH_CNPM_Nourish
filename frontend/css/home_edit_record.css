@@ -1,0 +1,802 @@
+/* ==========================================
+   GENERAL PAGE
+========================================== */
+
+.edit-record-page {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    max-width: 360px;
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+
+    background-color: #F8FAFC;
+    color: #1E293B;
+
+    font-family: 'Inter', sans-serif;
+
+    position: relative;
+}
+
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.edit-record-content {
+    width: 100%;
+
+    flex: 1;
+    margin-top: 30px;
+
+    padding: 8px 24px 12px;
+
+    overflow-y: auto;
+}
+
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.edit-record-header {
+    width: 100%;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+
+    margin-bottom: 12px;
+}
+
+.back-button {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+
+    cursor: pointer;
+}
+
+.chevron {
+    width: 9px;
+    height: 9px;
+
+    display: inline-block;
+
+    border-top: 2px solid #0F766E;
+    border-right: 2px solid #0F766E;
+}
+
+.chevron-left {
+    transform: rotate(-135deg);
+}
+
+
+/* ==========================================
+   PAGE TITLE
+========================================== */
+
+.edit-record-heading {
+    width: 100%;
+
+    margin-bottom: 12px;
+
+    text-align: center;
+}
+
+.edit-record-heading h1 {
+    margin: 0;
+
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+
+    color: #1E293B;
+}
+
+.edit-record-heading p {
+    margin: 4px 0 0;
+
+    font-size: 14px;
+    line-height: 20px;
+
+    color: #64748B;
+}
+
+
+/* ==========================================
+   MEAL TYPE SELECTOR
+========================================== */
+
+.meal-type-selector {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-bottom: 16px;
+}
+
+.meal-type-chip {
+    height: 34px;
+
+    padding: 8px 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+
+    background-color: #FFFFFF;
+
+    color: #1E293B;
+
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.meal-type-chip.active {
+    border-color: #0F766E;
+
+    background-color: #CCFBF1;
+
+    color: #115E59;
+
+    font-weight: 500;
+}
+
+
+/* ==========================================
+   SECTION LABEL
+========================================== */
+
+.section-label {
+    margin: 0 0 10px;
+
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+
+    letter-spacing: 0.66px;
+
+    color: #64748B;
+}
+
+
+/* ==========================================
+   FOOD INFORMATION
+========================================== */
+
+.food-edit-row {
+    width: 100%;
+
+    min-height: 60px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 10px;
+
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+}
+
+.food-thumbnail {
+    width: 32px;
+    height: 32px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 8px;
+
+    background-color: #CCFBF1;
+}
+
+.food-thumbnail img {
+    width: 18px;
+    height: 18px;
+
+    object-fit: contain;
+}
+
+.food-information {
+    flex: 1;
+    min-width: 0;
+}
+
+.food-name {
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+
+    color: #1E293B;
+
+    overflow-wrap: anywhere;
+}
+
+.food-nutrition {
+    margin: 2px 0 0;
+
+    font-size: 12px;
+    line-height: 16px;
+
+    color: #64748B;
+}
+
+.swap-food-button {
+    width: 36px;
+    height: 36px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 10px;
+
+    background-color: #CCFBF1;
+
+    color: #0F766E;
+
+    cursor: pointer;
+}
+
+.swap-icon {
+    font-size: 23px;
+    line-height: 1;
+}
+
+
+/* ==========================================
+   FOOD SEARCH
+========================================== */
+
+.food-search-panel {
+    margin-top: 10px;
+    padding: 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+}
+
+.food-search-panel[hidden] {
+    display: none;
+}
+
+.food-search-panel input {
+    width: 100%;
+    height: 42px;
+
+    padding: 0 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    outline: none;
+
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.food-search-panel input:focus {
+    border-color: #0F766E;
+}
+
+.food-search-message {
+    margin: 8px 0;
+
+    font-size: 12px;
+    color: #64748B;
+}
+
+.food-search-results {
+    max-height: 200px;
+
+    margin-top: 8px;
+
+    overflow-y: auto;
+}
+
+.food-search-result {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+
+    padding: 10px 4px;
+
+    border: none;
+    border-bottom: 1px solid #E2E8F0;
+
+    background-color: transparent;
+
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.food-search-result:last-child {
+    border-bottom: none;
+}
+
+.food-search-result:hover {
+    background-color: #F8FAFC;
+}
+
+.food-search-result strong {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1E293B;
+}
+
+.food-search-result span {
+    font-size: 11px;
+    color: #64748B;
+}
+
+
+/* ==========================================
+   PORTION
+========================================== */
+
+.portion-section {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 12px 0;
+}
+
+.portion-label {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+}
+
+.portion-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.portion-controls strong {
+    min-width: 88px;
+
+    text-align: center;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+}
+
+.portion-button {
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+
+    background-color: #FFFFFF;
+
+    color: #0F766E;
+
+    font-family: inherit;
+    font-size: 20px;
+
+    cursor: pointer;
+}
+
+.portion-button.increase {
+    border-color: transparent;
+    background-color: #CCFBF1;
+}
+
+.portion-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   DATE AND TIME
+========================================== */
+
+.datetime-section {
+    width: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    margin-bottom: 12px;
+}
+
+.form-field {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-field label {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+
+    color: #1E293B;
+}
+
+.form-field input {
+    width: 100%;
+    min-width: 0;
+    height: 52px;
+
+    padding: 0 10px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    background-color: #FFFFFF;
+
+    color: #1E293B;
+
+    font-family: inherit;
+    font-size: 13px;
+
+    outline: none;
+}
+
+.form-field input:focus {
+    border-color: #0F766E;
+}
+
+
+/* ==========================================
+   NUTRITION SUMMARY
+========================================== */
+
+.nutrition-card {
+    width: 100%;
+
+    padding: 14px 16px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 16px;
+
+    background-color: #FFFFFF;
+}
+
+.nutrition-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.nutrition-card-header h2 {
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+
+    color: #1E293B;
+}
+
+.updated-tag {
+    padding: 2px 8px;
+
+    border-radius: 999px;
+
+    background-color: #CCFBF1;
+
+    color: #115E59;
+
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+}
+
+.nutrition-values {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.nutrition-item {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.nutrition-item strong {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+
+    color: #1E293B;
+
+    white-space: nowrap;
+}
+
+.nutrition-item span {
+    font-size: 12px;
+    line-height: 16px;
+
+    color: #64748B;
+}
+
+.nutrition-item.protein strong {
+    color: #0EA5E9;
+}
+
+.nutrition-item.carbs strong {
+    color: #F59E0B;
+}
+
+.nutrition-item.fat strong {
+    color: #8B5CF6;
+}
+
+.nutrition-difference {
+    margin: 10px 0 0;
+
+    text-align: center;
+
+    font-size: 12px;
+    line-height: 16px;
+
+    color: #64748B;
+}
+
+
+/* ==========================================
+   FEEDBACK
+========================================== */
+
+.edit-record-message {
+    margin: 10px 0 0;
+
+    font-size: 12px;
+    line-height: 18px;
+
+    color: #DC2626;
+}
+
+.edit-record-message.success {
+    color: #16A34A;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.edit-record-footer {
+    width: 100%;
+    max-width: 360px;
+
+    margin: 0 auto;
+
+    padding: 4px 24px 12px;
+
+    display: flex;
+    gap: 12px;
+
+    background-color: #F8FAFC;
+}
+
+.edit-record-footer button {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.delete-record-button {
+    border: 1px solid #DC2626;
+
+    background-color: #FFFFFF;
+
+    color: #DC2626;
+}
+
+.save-changes-button {
+    border: 1px solid #0F766E;
+
+    background-color: #0F766E;
+
+    color: #FFFFFF;
+}
+
+.edit-record-footer button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   DELETE CONFIRMATION
+========================================== */
+
+.confirmation-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+
+    background-color: rgba(15, 23, 42, 0.45);
+}
+
+.confirmation-overlay[hidden] {
+    display: none;
+}
+
+.confirmation-dialog {
+    width: 100%;
+    max-width: 312px;
+
+    padding: 24px;
+
+    border-radius: 16px;
+
+    background-color: #FFFFFF;
+
+    text-align: center;
+}
+
+.confirmation-icon {
+    width: 56px;
+    height: 56px;
+
+    margin: 0 auto 16px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background-color: #FEE2E2;
+
+    color: #DC2626;
+
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.confirmation-dialog h2 {
+    margin: 0;
+
+    font-size: 18px;
+    line-height: 24px;
+}
+
+.confirmation-dialog p {
+    margin: 8px 0 20px;
+
+    font-size: 13px;
+    line-height: 20px;
+
+    color: #64748B;
+}
+
+.confirmation-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.confirmation-actions button {
+    flex: 1;
+    height: 44px;
+
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.cancel-delete-button {
+    border: 1px solid #CBD5E1;
+    background-color: #FFFFFF;
+    color: #1E293B;
+}
+
+.confirm-delete-button {
+    border: 1px solid #DC2626;
+    background-color: #DC2626;
+    color: #FFFFFF;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 360px) {
+
+    .edit-record-content {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .edit-record-footer {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .meal-type-selector {
+        gap: 5px;
+    }
+
+    .meal-type-chip {
+        padding-right: 9px;
+        padding-left: 9px;
+    }
+
+    .portion-controls {
+        gap: 8px;
+    }
+
+}

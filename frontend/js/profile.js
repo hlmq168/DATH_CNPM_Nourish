@@ -1,5 +1,29 @@
-
 document.addEventListener("DOMContentLoaded", () => {
+    // Populate user profile info if logged in
+    if (!sessionService.isAuthenticated()) {
+        window.location.href = "../auth/login.html";
+        return;
+    }
+
+    if (window.sessionService) {
+        const user = sessionService.getUser();
+        if (user) {
+            const usernameEl = document.querySelector(".user-details h2");
+            const emailEl = document.querySelector(".user-details p");
+            const avatarEl = document.querySelector(".profile-avatar");
+
+            if (usernameEl && user.name) {
+                usernameEl.textContent = user.name;
+            }
+            if (emailEl && user.email) {
+                emailEl.textContent = user.email;
+            }
+            if (avatarEl && user.name) {
+                avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+            }
+        }
+    }
+
     const logoutButton = document.querySelector(".logout-button");
 
     if (logoutButton) {
@@ -7,9 +31,31 @@ document.addEventListener("DOMContentLoaded", () => {
             const confirmed = confirm("Are you sure you want to log out?");
 
             if (confirmed) {
-                // Connect this to your authentication logout flow.
-                console.log("Logout requested.");
+                if (window.authApi) {
+                    authApi.logout();
+                } else if (window.sessionService) {
+                    sessionService.clearAuth();
+                }
+                window.location.href = "../auth/login.html";
             }
         });
+    }
+
+    const nutritionGoalsLink = document.getElementById("nutritionGoalsLink");
+
+    if (nutritionGoalsLink) {
+        nutritionGoalApi.getGoal()
+            .then((goal) => {
+                if (goal) {
+                    nutritionGoalsLink.href = "nutrition_goals_stage2.html";
+                }
+            })
+            .catch((err) => {
+                if (err.status === 404) {
+                    nutritionGoalsLink.href = "nutrition_goals.html";
+                } else {
+                    console.error("Failed to check nutrition goals:", err);
+                }
+            });
     }
 });

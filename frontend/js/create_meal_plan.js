@@ -6,14 +6,14 @@
 
 // ==========================================
 // MOCK USER NUTRITION GOALS
-// Replace with API data later
+// Replaced dynamically by MySQL API data
 // ==========================================
 
 const userNutritionGoal = {
-    calories: 2150,
-    protein: 120,
-    carbs: 250,
-    fat: 70
+    calories: 0,
+    protein: 0,
+    carbs: 0,
+    fat: 0
 };
 
 
@@ -88,21 +88,58 @@ function getDateISO(date = new Date()) {
 // LOAD USER GOALS
 // ==========================================
 
+const goalSummaryElement = document.getElementById("goalSummary");
+const recommendedOptionDesc = document.querySelector(".recommended-option .option-description");
+
 function renderUserGoals() {
 
-    calorieGoalElement.textContent = formatNumber(
-        userNutritionGoal.calories
-    );
+    if (calorieGoalElement) {
+        calorieGoalElement.textContent = formatNumber(userNutritionGoal.calories);
+    }
 
-    proteinGoalElement.textContent =
-        `${userNutritionGoal.protein}g`;
+    if (proteinGoalElement) {
+        proteinGoalElement.textContent = `${userNutritionGoal.protein}g`;
+    }
 
-    carbsGoalElement.textContent =
-        `${userNutritionGoal.carbs}g`;
+    if (carbsGoalElement) {
+        carbsGoalElement.textContent = `${userNutritionGoal.carbs}g`;
+    }
 
-    fatGoalElement.textContent =
-        `${userNutritionGoal.fat}g`;
+    if (fatGoalElement) {
+        fatGoalElement.textContent = `${userNutritionGoal.fat}g`;
+    }
 
+    if (goalSummaryElement) {
+        goalSummaryElement.textContent =
+            `${formatNumber(userNutritionGoal.calories)} kcal · P ${userNutritionGoal.protein} g · C ${userNutritionGoal.carbs} g · F ${userNutritionGoal.fat} g`;
+    }
+
+    if (recommendedOptionDesc) {
+        recommendedOptionDesc.textContent =
+            `Rule-based meals generated from your ${formatNumber(userNutritionGoal.calories)} kcal goal and dietary preferences.`;
+    }
+
+}
+
+async function loadUserGoalsFromApi() {
+    if (window.nutritionGoalApi) {
+        try {
+            const goal = await nutritionGoalApi.getGoal();
+            console.log("[Nourish API] Successfully loaded goal from MySQL:", goal);
+            if (goal) {
+                userNutritionGoal.calories = Number(goal.dailyCalories || 0);
+                userNutritionGoal.protein = Number(goal.proteinGrams || 0);
+                userNutritionGoal.carbs = Number(goal.carbohydrateGrams || 0);
+                userNutritionGoal.fat = Number(goal.fatGrams || 0);
+                renderUserGoals();
+            }
+        } catch (err) {
+            console.warn("[Nourish API] Could not load goals from API:", err);
+            if (goalSummaryElement) {
+                goalSummaryElement.textContent = "No active nutrition goal found. Please set goals in Profile.";
+            }
+        }
+    }
 }
 
 
@@ -389,8 +426,9 @@ function continueToNextScreen() {
     }
 
     continueButton.disabled = true;
-    continueButton.querySelector("span").textContent =
-        "Creating plan...";
+    const btnSpan = continueButton.querySelector("span");
+    if (btnSpan) btnSpan.textContent = "Creating plan...";
+    else continueButton.textContent = "Creating plan...";
 
     try {
 
@@ -420,9 +458,9 @@ function continueToNextScreen() {
         );
 
         continueButton.disabled = false;
-
-        continueButton.querySelector("span").textContent =
-            "Continue";
+        const btnSpan = continueButton.querySelector("span");
+        if (btnSpan) btnSpan.textContent = "Continue";
+        else continueButton.textContent = "Continue";
 
         alert(
             "Unable to create your meal plan. Please try again."
@@ -462,14 +500,18 @@ continueButton.addEventListener(
 
 function initializeCreateMealPlanPage() {
 
-    renderUserGoals();
+    loadUserGoalsFromApi();
 
     selectCreationMethod("recommended");
 
 }
 
 
-document.addEventListener(
-    "DOMContentLoaded",
-    initializeCreateMealPlanPage
-);
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeCreateMealPlanPage
+    );
+} else {
+    initializeCreateMealPlanPage();
+}

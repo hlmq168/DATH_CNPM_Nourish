@@ -1,0 +1,991 @@
+/* ==========================================
+   GENERAL PAGE
+========================================== */
+
+.home-page {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+
+    background-color: #F8FAFC;
+    color: #1E293B;
+
+    font-family: 'Inter', sans-serif;
+
+    position: relative;
+    overflow: hidden;
+}
+
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.home-content {
+    width: 100%;
+    max-width: 360px;
+
+    margin: 0 auto;
+    margin-top: 30px;
+
+    flex: 1;
+    min-height: 0;
+
+    padding: 8px 24px 24px;
+
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+
+
+/* ==========================================
+   PAGE HEADER
+========================================== */
+
+.home-header {
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.home-header h1 {
+    margin: 0;
+
+    text-align: center;
+
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+
+    color: #1E293B;
+}
+
+
+/* ==========================================
+   DATE SELECTOR
+========================================== */
+
+.date-selector {
+    width: 100%;
+    height: 36px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 12px;
+}
+
+.date-arrow {
+    width: 36px;
+    height: 36px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+
+    background-color: #FFFFFF;
+
+    cursor: pointer;
+}
+
+.date-arrow:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.selected-date {
+    flex: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    min-width: 0;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    color: #1E293B;
+    white-space: nowrap;
+}
+
+
+/* Calendar icon */
+
+.calendar-icon {
+    width: 16px;
+    height: 16px;
+
+    position: relative;
+
+    display: inline-block;
+
+    border: 1.7px solid #0F766E;
+    border-radius: 3px;
+
+    flex-shrink: 0;
+}
+
+.calendar-icon::before {
+    content: "";
+
+    position: absolute;
+
+    top: 3px;
+    left: 0;
+
+    width: 100%;
+    height: 1px;
+
+    background-color: #0F766E;
+}
+
+.calendar-icon::after {
+    content: "";
+
+    position: absolute;
+
+    top: -4px;
+    left: 3px;
+
+    width: 6px;
+    height: 4px;
+
+    border-left: 1.5px solid #64748B;
+    border-right: 1.5px solid #64748B;
+}
+
+
+/* Chevron icons */
+
+.chevron {
+    width: 9px;
+    height: 9px;
+
+    display: inline-block;
+
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+}
+
+.chevron-left {
+    transform: rotate(-135deg);
+}
+
+.chevron-right {
+    transform: rotate(45deg);
+}
+
+
+/* ==========================================
+   WEEK STRIP
+========================================== */
+
+/* Weekly Date Selector */
+.week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    margin: 16px 0 20px;
+}
+
+.week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px 2px;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    background: transparent;
+    color: #64748B;
+    cursor: pointer;
+}
+
+.week-day-name {
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.week-day-number {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.week-day.active {
+    background: #CCFBF1;
+    border-color: #99F6E4;
+    color: #0F766E;
+}
+
+.week-day.active .week-day-name {
+    color: #0F766E;
+}
+
+
+/* ==========================================
+   NUTRITION SUMMARY
+========================================== */
+
+.nutrition-summary {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    padding: 14px 16px;
+
+    margin-bottom: 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 16px;
+
+    background-color: #FFFFFF;
+}
+
+
+/* ==========================================
+   CALORIE RING
+========================================== */
+
+.calorie-ring-container {
+    width: 96px;
+    height: 96px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.calorie-ring {
+    --calorie-progress: 0%;
+
+    width: 96px;
+    height: 96px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background:
+        conic-gradient(
+            #0F766E var(--calorie-progress),
+            #E2E8F0 var(--calorie-progress)
+        );
+
+    position: relative;
+}
+
+.calorie-ring::before {
+    content: "";
+
+    position: absolute;
+
+    width: 82px;
+    height: 82px;
+
+    border-radius: 50%;
+
+    background-color: #FFFFFF;
+}
+
+.calorie-ring-inner {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+}
+
+.calorie-ring-inner strong {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+
+    color: #1E293B;
+}
+
+.calorie-ring-inner span {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+
+    color: #64748B;
+    white-space: nowrap;
+}
+
+
+/* ==========================================
+   NUTRITION DETAILS
+========================================== */
+
+.nutrition-details {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+/* Calories left */
+
+.calories-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    min-height: 20px;
+}
+
+.flame-icon {
+    width: 16px;
+    height: 16px;
+
+    display: block;
+
+    flex-shrink: 0;
+}
+
+.calories-left strong {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+
+    color: #16A34A;
+    white-space: nowrap;
+}
+
+
+/* Macro progress */
+
+.macro-progress-item {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.macro-progress-header {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.macro-progress-header span {
+    color: #64748B;
+    font-weight: 400;
+}
+
+.macro-progress-header strong {
+    color: #1E293B;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.macro-progress-track {
+    width: 100%;
+    height: 4px;
+
+    overflow: hidden;
+
+    border-radius: 2px;
+
+    background-color: #E2E8F0;
+}
+
+.macro-progress-fill {
+    width: 0;
+    height: 100%;
+
+    border-radius: 2px;
+
+    transition: width 0.3s ease;
+}
+
+.protein-fill {
+    background-color: #0EA5E9;
+}
+
+.carbs-fill {
+    background-color: #F59E0B;
+}
+
+.fat-fill {
+    background-color: #8B5CF6;
+}
+
+
+/* ==========================================
+   MEALS SECTION
+========================================== */
+
+.meals-section {
+    width: 100%;
+}
+
+.meals-section-header {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    margin-bottom: 12px;
+}
+
+.meals-section-header h2 {
+    margin: 0;
+
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+
+    letter-spacing: 0.66px;
+
+    color: #64748B;
+}
+
+
+/* Active plan link */
+
+.active-plan-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    max-width: 170px;
+
+    text-decoration: none;
+
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+
+    color: #0F766E;
+}
+
+.active-plan-link span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.small-chevron {
+    width: 7px;
+    height: 7px;
+
+    flex-shrink: 0;
+}
+
+
+/* ==========================================
+   MEAL RECORD LIST
+========================================== */
+
+.meal-records {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+
+/* ==========================================
+   MEAL RECORD CARD
+========================================== */
+
+.meal-record-card {
+    width: 100%;
+    min-height: 74px;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 10px 12px;
+
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+}
+
+/* ==========================================
+   MEAL COMPLETION CHECKBOX
+========================================== */
+
+.record-completion-checkbox {
+    width: 22px;
+    height: 22px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: 1.5px solid #CBD5E1;
+    border-radius: 50%;
+
+    background-color: #FFFFFF;
+    color: #FFFFFF;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.record-completion-checkbox svg {
+    width: 15px;
+    height: 15px;
+}
+
+.record-completion-checkbox.checked {
+    background-color: #0F766E;
+    border-color: #0F766E;
+}
+
+.record-completion-checkbox:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 3px;
+}
+
+.meal-record-card.is-completed {
+    border-color: #99f6c4;
+}
+
+
+/* Status icon */
+
+.record-status-icon {
+    width: 22px;
+    height: 22px;
+
+    flex-shrink: 0;
+}
+
+.record-status-icon.completed {
+    color: #16A34A;
+}
+
+.record-status-icon.pending {
+    border: 1.5px solid #CBD5E1;
+    border-radius: 50%;
+}
+
+
+/* Record information */
+
+.record-information {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.record-meal-type {
+    margin: 0;
+
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 600;
+
+    color: #64748B;
+}
+
+.record-food-name {
+    margin: 0;
+
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 600;
+
+    color: #1E293B;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.record-description {
+    margin: 0;
+
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 400;
+
+    color: #64748B;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* ==========================================
+   RECORD STATUS / ACTION
+========================================== */
+
+.record-tag {
+    flex-shrink: 0;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 3px 8px;
+
+    border-radius: 6px;
+
+    background-color: #CCFBF1;
+    color: #0F766E;
+
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 500;
+}
+
+.record-action-button {
+    width: 32px;
+    height: 32px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: #F1F5F9;
+
+    cursor: pointer;
+}
+
+.record-action-button img {
+    width: 18px;
+    height: 18px;
+
+    display: block;
+}
+
+.record-action-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.record-compare-button {
+    background-color: #F1F5F9;
+    text-decoration: none;
+}
+
+
+/* ==========================================
+   LOADING / EMPTY / ERROR STATES
+========================================== */
+
+.home-loading,
+.home-empty-state,
+.home-error-state {
+    width: 100%;
+
+    padding: 28px 12px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    text-align: center;
+}
+
+.home-loading[hidden],
+.home-empty-state[hidden],
+.home-error-state[hidden] {
+    display: none;
+}
+
+.home-loading p,
+.home-empty-state p,
+.home-empty-state span,
+.home-error-state p {
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 18px;
+
+    color: #64748B;
+}
+
+.home-empty-state p {
+    font-weight: 600;
+    color: #1E293B;
+}
+
+.home-error-state p {
+    color: #DC2626;
+}
+
+.home-error-state button {
+    padding: 8px 16px;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: #0F766E;
+    color: #FFFFFF;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.loading-spinner {
+    width: 24px;
+    height: 24px;
+
+    border: 3px solid #CCFBF1;
+    border-top-color: #0F766E;
+
+    border-radius: 50%;
+
+    animation: home-spin 0.8s linear infinite;
+}
+
+@keyframes home-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* ==========================================
+   FLOATING ACTION BUTTON
+========================================== */
+
+.record-meal-fab {
+    width: 56px;
+    height: 56px;
+
+    position: fixed;
+
+    right: max(calc((100vw - 360px) / 2 + 24px), 24px);
+    bottom: 92px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background-color: #0F766E;
+
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+
+    text-decoration: none;
+
+    z-index: 10;
+}
+
+.fab-plus {
+    width: 20px;
+    height: 20px;
+
+    position: relative;
+}
+
+.fab-plus::before,
+.fab-plus::after {
+    content: "";
+
+    position: absolute;
+
+    top: 50%;
+    left: 50%;
+
+    background-color: #FFFFFF;
+
+    border-radius: 2px;
+
+    transform: translate(-50%, -50%);
+}
+
+.fab-plus::before {
+    width: 20px;
+    height: 2px;
+}
+
+.fab-plus::after {
+    width: 2px;
+    height: 20px;
+}
+
+
+/* ==========================================
+   BOTTOM NAVIGATION
+========================================== */
+
+.home-page .bottom-navigation {
+    width: 100%;
+    height: 72px;
+    min-height: 72px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+
+    border-top: 1px solid #E2E8F0;
+
+    background-color: #FFFFFF;
+
+    position: relative;
+    z-index: 20;
+}
+
+.home-page .nav-item {
+    flex: 1;
+
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    text-decoration: none;
+
+    color: #94A3B8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.home-page .nav-icon {
+    width: 22px;
+    height: 22px;
+
+    display: block;
+}
+
+.home-page .nav-item.active {
+    color: #0F766E;
+    font-weight: 600;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 360px) {
+
+    .home-content {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .week-day {
+        width: 38px;
+    }
+
+    .nutrition-summary {
+        gap: 12px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .calorie-ring-container,
+    .calorie-ring {
+        width: 88px;
+        height: 88px;
+    }
+
+    .calorie-ring::before {
+        width: 76px;
+        height: 76px;
+    }
+
+    .record-meal-fab {
+        right: 20px;
+    }
+
+}
+
+@media (min-width: 768px) {
+
+    .home-content {
+        max-width: 480px;
+        padding-top: 24px;
+    }
+
+    .home-header h1 {
+        font-size: 28px;
+    }
+
+    .record-meal-fab {
+        right: max(calc((100vw - 480px) / 2 + 24px), 24px);
+    }
+
+}
+
+.meal-record-card[data-record-id] {
+    cursor: pointer;
+}
+
+.meal-record-card[data-record-id]:hover {
+    background-color: #F1F5F9;
+}
+
+.meal-record-card[data-record-id]:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 2px;
+}

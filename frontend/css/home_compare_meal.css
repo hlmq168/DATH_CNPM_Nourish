@@ -1,0 +1,448 @@
+/* ==========================================
+   GENERAL PAGE
+========================================== */
+
+.compare-page {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    max-width: 360px;
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+
+    background-color: #F8FAFC;
+    color: #1E293B;
+
+    font-family: 'Inter', sans-serif;
+}
+
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.compare-content {
+    width: 100%;
+    flex: 1;
+    margin-top: 30px;
+    padding: 8px 24px 16px;
+
+    overflow-y: auto;
+}
+
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.compare-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+
+    margin-bottom: 16px;
+}
+
+.back-button {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+
+    cursor: pointer;
+}
+
+.back-chevron {
+    width: 10px;
+    height: 10px;
+
+    border-left: 2px solid #0F766E;
+    border-bottom: 2px solid #0F766E;
+
+    transform: rotate(45deg);
+
+    margin-left: 4px;
+}
+
+
+/* ==========================================
+   PAGE TITLE
+========================================== */
+
+.compare-title-section {
+    width: 100%;
+    text-align: center;
+
+    margin-bottom: 16px;
+}
+
+.compare-title-section h1 {
+    margin: 0;
+
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+
+    color: #1E293B;
+}
+
+.compare-title-section p {
+    margin: 4px 0 0;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+
+    color: #64748B;
+}
+
+
+/* ==========================================
+   BEFORE / AFTER CARDS
+========================================== */
+
+.version-comparison {
+    width: 100%;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    margin-bottom: 16px;
+}
+
+.version-card {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    padding: 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+}
+
+.before-card {
+    border-color: #CBD5E1;
+}
+
+.after-card {
+    border-color: #0F766E;
+    background-color: #CCFBF1;
+}
+
+.version-label {
+    margin: 0;
+
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+
+    letter-spacing: 0.66px;
+
+    color: #64748B;
+}
+
+.after-card .version-label {
+    color: #115E59;
+}
+
+.version-food-name {
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+
+    color: #1E293B;
+
+    overflow-wrap: anywhere;
+}
+
+.version-calories {
+    margin: 0;
+
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+
+    color: #1E293B;
+}
+
+.version-servings {
+    margin: 0;
+
+    font-size: 11px;
+    line-height: 16px;
+
+    color: #64748B;
+}
+
+
+/* ==========================================
+   NUTRITION COMPARISON TABLE
+========================================== */
+
+.nutrition-comparison {
+    width: 100%;
+
+    padding: 4px 14px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 16px;
+
+    background-color: #FFFFFF;
+
+    margin-bottom: 16px;
+}
+
+.comparison-table-header,
+.comparison-row {
+    width: 100%;
+
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr 0.8fr;
+    align-items: center;
+    gap: 8px;
+}
+
+.comparison-table-header {
+    padding: 10px 0;
+
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+
+    letter-spacing: 0.4px;
+
+    color: #64748B;
+}
+
+.comparison-table-header span:not(:first-child),
+.comparison-row span:not(:first-child) {
+    text-align: right;
+}
+
+.comparison-row {
+    min-height: 41px;
+
+    padding: 10px 0;
+
+    border-top: 1px solid #E2E8F0;
+
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.nutrient-name {
+    font-weight: 400;
+    color: #1E293B;
+}
+
+.nutrient-value {
+    font-weight: 500;
+    color: #1E293B;
+    white-space: nowrap;
+}
+
+.nutrient-difference {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nutrient-difference.increased {
+    color: #D97706;
+}
+
+.nutrient-difference.decreased {
+    color: #0F766E;
+}
+
+.nutrient-difference.unchanged {
+    color: #64748B;
+}
+
+
+/* ==========================================
+   INSIGHT
+========================================== */
+
+.comparison-insight {
+    width: 100%;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    padding: 12px;
+
+    border: 1px solid #0F766E;
+    border-left: 4px solid #0F766E;
+    border-radius: 12px;
+
+    background-color: #CCFBF1;
+}
+
+.insight-icon {
+    width: 20px;
+    height: 20px;
+
+    flex-shrink: 0;
+
+    color: #0F766E;
+}
+
+.insight-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.insight-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.insight-title {
+    margin: 0 0 2px;
+
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+
+    color: #115E59;
+}
+
+.insight-description {
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+
+    color: #1E293B;
+}
+
+
+/* ==========================================
+   MESSAGE
+========================================== */
+
+.compare-message {
+    margin: 12px 0 0;
+
+    font-size: 12px;
+    line-height: 18px;
+
+    color: #B45309;
+    text-align: center;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.compare-footer {
+    width: 100%;
+    max-width: 360px;
+
+    margin: 0 auto;
+
+    display: flex;
+    gap: 12px;
+
+    padding: 8px 24px 12px;
+
+    background-color: #F8FAFC;
+}
+
+.primary-button,
+.secondary-button {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.primary-button {
+    border: 1px solid #0F766E;
+
+    background-color: #0F766E;
+    color: #FFFFFF;
+}
+
+.secondary-button {
+    border: 1px solid #0F766E;
+
+    background-color: #FFFFFF;
+    color: #0F766E;
+}
+
+.primary-button:hover {
+    background-color: #115E59;
+}
+
+.secondary-button:hover {
+    background-color: #F0FDFA;
+}
+
+button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 2px;
+}
+
+
+/* ==========================================
+   SMALL SCREENS
+========================================== */
+
+@media (max-width: 359px) {
+    .compare-content {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .compare-footer {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .version-comparison {
+        gap: 8px;
+    }
+
+    .version-card {
+        padding: 10px;
+    }
+
+    .comparison-table-header,
+    .comparison-row {
+        gap: 4px;
+    }
+
+    .comparison-row {
+        font-size: 12px;
+    }
+}

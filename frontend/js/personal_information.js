@@ -25,6 +25,16 @@ document.addEventListener("DOMContentLoaded", () => {
             dateOfBirth: document.getElementById("date-of-birth-error")
         };
 
+        // Populate fields from current session if available
+        if (window.sessionService) {
+            const user = sessionService.getUser();
+            if (user) {
+                if (fields.fullName && user.name) fields.fullName.value = user.name;
+                if (fields.username && user.name) fields.username.value = user.name.toLowerCase().replace(/\s+/g, "_");
+                if (fields.email && user.email) fields.email.value = user.email;
+            }
+        }
+
         // Display an error
         function showError(fieldName, message) {
             const field = fields[fieldName];
@@ -205,6 +215,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             console.log("Personal information validation passed.");
             console.log(personalInfoData);
+
+            if (window.sessionService) {
+                const user = sessionService.getUser() || {};
+                user.name = personalInfoData.fullName;
+                user.email = personalInfoData.email;
+                sessionService.setAuth(sessionService.getToken(), user);
+            }
 
             showSuccessToast();
 

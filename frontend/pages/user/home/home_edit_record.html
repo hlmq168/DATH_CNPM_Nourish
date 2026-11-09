@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Edit Record | Nourish</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/home_edit_record.css">
+</head>
+
+<body>
+
+    <div class="edit-record-page">
+
+        <main class="edit-record-content">
+
+            <!-- Header -->
+            <header class="edit-record-header">
+
+                <button
+                    type="button"
+                    class="back-button"
+                    id="backButton"
+                    aria-label="Back to daily meals"
+                >
+                    <span class="chevron chevron-left"></span>
+                </button>
+
+            </header>
+
+
+            <!-- Page Title -->
+            <section class="edit-record-heading">
+
+                <h1>Edit Record</h1>
+
+                <p id="recordSubtitle">
+                    Loading record...
+                </p>
+
+            </section>
+
+
+            <!-- Meal Type -->
+            <section class="meal-type-selector" aria-label="Meal type">
+
+                <button type="button" class="meal-type-chip" data-meal-type="BREAKFAST">
+                    Breakfast
+                </button>
+
+                <button type="button" class="meal-type-chip" data-meal-type="LUNCH">
+                    Lunch
+                </button>
+
+                <button type="button" class="meal-type-chip" data-meal-type="DINNER">
+                    Dinner
+                </button>
+
+                <button type="button" class="meal-type-chip" data-meal-type="SNACK">
+                    Snack
+                </button>
+
+            </section>
+
+
+            <!-- Food -->
+            <section class="edit-record-section">
+
+                <h2 class="section-label">FOOD</h2>
+
+                <div class="food-edit-row">
+
+                    <div class="food-thumbnail">
+                        <img
+                            src="../../../assets/icon/utensils.svg"
+                            alt=""
+                        >
+                    </div>
+
+                    <div class="food-information">
+
+                        <p class="food-name" id="foodName">
+                            Loading food...
+                        </p>
+
+                        <p class="food-nutrition" id="foodNutrition">
+                            --
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="swap-food-button"
+                        id="swapFoodButton"
+                        aria-label="Change food"
+                        title="Change food"
+                    >
+                        <span class="swap-icon">⇄</span>
+                    </button>
+
+                </div>
+
+
+                <!-- Food Search -->
+                <div class="food-search-panel" id="foodSearchPanel" hidden>
+
+                    <input
+                        type="search"
+                        id="foodSearchInput"
+                        placeholder="Search for another food..."
+                        autocomplete="off"
+                    >
+
+                    <p class="food-search-message" id="foodSearchMessage" hidden></p>
+
+                    <div
+                        class="food-search-results"
+                        id="foodSearchResults"
+                    ></div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Portion -->
+            <section class="portion-section">
+
+                <span class="portion-label">Portion</span>
+
+                <div class="portion-controls">
+
+                    <button
+                        type="button"
+                        class="portion-button decrease"
+                        id="decreasePortionButton"
+                        aria-label="Decrease portion"
+                    >
+                        −
+                    </button>
+
+                    <strong id="portionValue">1 serving</strong>
+
+                    <button
+                        type="button"
+                        class="portion-button increase"
+                        id="increasePortionButton"
+                        aria-label="Increase portion"
+                    >
+                        +
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- Date and Time -->
+            <section class="datetime-section">
+
+                <div class="form-field">
+
+                    <label for="consumedDate">Date</label>
+
+                    <input
+                        type="date"
+                        id="consumedDate"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-field">
+
+                    <label for="consumedTime">Time</label>
+
+                    <input
+                        type="time"
+                        id="consumedTime"
+                        required
+                    >
+
+                </div>
+
+            </section>
+
+
+            <!-- Recalculated Nutrition -->
+            <section class="nutrition-card">
+
+                <div class="nutrition-card-header">
+
+                    <h2>Recalculated nutrition</h2>
+
+                    <span class="updated-tag">Updated</span>
+
+                </div>
+
+
+                <div class="nutrition-values">
+
+                    <div class="nutrition-item">
+
+                        <strong id="calculatedCalories">0</strong>
+
+                        <span>kcal</span>
+
+                    </div>
+
+
+                    <div class="nutrition-item protein">
+
+                        <strong id="calculatedProtein">0 g</strong>
+
+                        <span>Protein</span>
+
+                    </div>
+
+
+                    <div class="nutrition-item carbs">
+
+                        <strong id="calculatedCarbs">0 g</strong>
+
+                        <span>Carbs</span>
+
+                    </div>
+
+
+                    <div class="nutrition-item fat">
+
+                        <strong id="calculatedFat">0 g</strong>
+
+                        <span>Fat</span>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <p class="nutrition-difference" id="nutritionDifference"></p>
+
+
+            <!-- Feedback -->
+            <p
+                class="edit-record-message"
+                id="editRecordMessage"
+                role="status"
+                hidden
+            ></p>
+
+        </main>
+
+
+        <!-- Footer Actions -->
+        <footer class="edit-record-footer">
+
+            <button
+                type="button"
+                class="delete-record-button"
+                id="deleteRecordButton"
+            >
+                Delete record
+            </button>
+
+            <button
+                type="button"
+                class="save-changes-button"
+                id="saveChangesButton"
+            >
+                Save changes
+            </button>
+
+        </footer>
+
+
+        <!-- Delete Confirmation -->
+        <div
+            class="confirmation-overlay"
+            id="deleteConfirmation"
+            hidden
+        >
+
+            <div
+                class="confirmation-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="deleteDialogTitle"
+            >
+
+                <div class="confirmation-icon">!</div>
+
+                <h2 id="deleteDialogTitle">Delete this record?</h2>
+
+                <p>
+                    This meal record will be permanently removed.
+                    This action cannot be undone.
+                </p>
+
+                <div class="confirmation-actions">
+
+                    <button
+                        type="button"
+                        class="cancel-delete-button"
+                        id="cancelDeleteButton"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="button"
+                        class="confirm-delete-button"
+                        id="confirmDeleteButton"
+                    >
+                        Delete
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/home_edit_record.js"></script>
+
+</body>
+
+</html>

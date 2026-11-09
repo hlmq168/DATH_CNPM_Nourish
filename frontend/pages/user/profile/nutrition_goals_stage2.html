@@ -25,18 +25,16 @@
 
         <!-- Header -->
         <header class="nutrition-goals-stage2-header">
-            <h1>Recommended Goals</h1>
-            <p class="stage-indicator">Step 2 of 2</p>
+            <h1>Your Current Nutrition Goals</h1>
             <p class="stage-description">
-                Based on the information you provided, here are your
-                recommended daily targets.
+                Based on the information you provided, here are your daily targets.
             </p>
         </header>
 
         <!-- Recommended Goals -->
         <section class="recommendation-card" id="recommendationCard">
 
-            <h2>Recommended daily goals</h2>
+            <h2>Current daily goals</h2>
 
             <div class="recommendation-list">
 
@@ -44,7 +42,7 @@
                 <div class="recommendation-item">
                     <span class="recommendation-label">Daily calories</span>
                     <strong class="recommendation-value" id="dailyCaloriesValue">
-                        2,150
+                        
                     </strong>
                     <span class="recommendation-unit">kcal</span>
                 </div>
@@ -53,7 +51,7 @@
                 <div class="recommendation-item">
                     <span class="recommendation-label">Protein</span>
                     <strong class="recommendation-value" id="proteinValue">
-                        120
+                        
                     </strong>
                     <span class="recommendation-unit">g/day</span>
                 </div>
@@ -62,7 +60,7 @@
                 <div class="recommendation-item">
                     <span class="recommendation-label">Carbohydrates</span>
                     <strong class="recommendation-value" id="carbohydratesValue">
-                        250
+                        
                     </strong>
                     <span class="recommendation-unit">g/day</span>
                 </div>
@@ -71,7 +69,7 @@
                 <div class="recommendation-item">
                     <span class="recommendation-label">Fat</span>
                     <strong class="recommendation-value" id="fatValue">
-                        70
+                        
                     </strong>
                     <span class="recommendation-unit">g/day</span>
                 </div>
@@ -79,7 +77,7 @@
             </div>
 
             <p class="recommendation-note">
-                These are recommended goals, not absolute requirements.
+                These are your current goals, not absolute requirements.
             </p>
 
         </section>
@@ -93,23 +91,24 @@
                 type="button"
                 class="use-recommended-button"
                 id="useRecommendedGoalsButton">
-                Use Recommended Goals
+                Use Current Goals
             </button>
 
             <button
                 type="button"
                 class="customize-goals-button"
                 id="customizeGoalsButton">
-                Customize
+                Adjust My Goals
             </button>
 
             <p class="continue-helper">
-                Accepting uses these values directly. Customize opens editable targets.
+                Accepting uses these values directly. Adjust opens editable targets.
             </p>
 
         </section>
 
     </main>
+    <script src="../../../js/api.js"></script>
     <script src="../../../js/nutrition_goals.js"></script>
 </body>
 </html>

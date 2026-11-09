@@ -536,6 +536,20 @@ async function loadMealPlanDetails() {
             throw new Error("Meal plan not found");
         }
 
+        if (window.nutritionGoalApi) {
+            try {
+                const goal = await nutritionGoalApi.getGoal();
+                if (goal && currentMealPlan && currentMealPlan.nutrition) {
+                    currentMealPlan.nutrition.calorieGoal = Number(goal.dailyCalories || currentMealPlan.nutrition.calorieGoal);
+                    currentMealPlan.nutrition.protein.goal = Number(goal.proteinGrams || currentMealPlan.nutrition.protein.goal);
+                    currentMealPlan.nutrition.carbs.goal = Number(goal.carbohydrateGrams || currentMealPlan.nutrition.carbs.goal);
+                    currentMealPlan.nutrition.fat.goal = Number(goal.fatGrams || currentMealPlan.nutrition.fat.goal);
+                }
+            } catch (err) {
+                // Keep defaults if user goal is not set
+            }
+        }
+
         renderMealPlan(currentMealPlan);
 
         hideLoading();
