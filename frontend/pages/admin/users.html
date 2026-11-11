@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users | Nourish Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../css/global.css">
+    <link rel="stylesheet" href="../../css/admin.css">
+</head>
+
+<body data-admin-page="users">
+    <header class="admin-topbar">
+        <a href="users.html" class="admin-brand">Nourish</a>
+
+        <nav class="admin-tabs" aria-label="Admin sections">
+            <a href="users.html" class="admin-tab active">Users</a>
+            <a href="foods.html" class="admin-tab">Foods</a>
+        </nav>
+
+        <button type="button" class="admin-logout" id="logoutButton">Log out</button>
+    </header>
+
+    <main class="admin-main">
+
+        <!-- User list (UC-10) -->
+        <section class="admin-card" id="listView">
+            <div class="admin-card-header">
+                <h1>Users List</h1>
+
+                <input type="search" class="admin-search" id="searchInput"
+                       placeholder="Search by name or email..." aria-label="Search users">
+            </div>
+
+            <p class="admin-message" id="listMessage" hidden></p>
+
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- User detail -->
+        <section class="admin-card" id="detailView" hidden>
+            <button type="button" class="admin-back" id="backButton" aria-label="Back to users list">&lsaquo;</button>
+
+            <div class="admin-detail-header">
+                <h1 id="detailName">User</h1>
+                <span class="status-badge" id="detailStatus">Active</span>
+            </div>
+
+            <div class="admin-detail-grid">
+                <div class="admin-field">
+                    <span>User name</span>
+                    <strong id="detailUserName">-</strong>
+                </div>
+                <div class="admin-field">
+                    <span>Age</span>
+                    <strong id="detailAge">-</strong>
+                </div>
+                <div class="admin-field">
+                    <span>Email</span>
+                    <strong id="detailEmail">-</strong>
+                </div>
+                <div class="admin-field">
+                    <span>Gender</span>
+                    <strong id="detailGender">-</strong>
+                </div>
+                <div class="admin-field">
+                    <span>Role</span>
+                    <strong id="detailRole">-</strong>
+                </div>
+                <div class="admin-field">
+                    <span>Height / Weight</span>
+                    <strong id="detailBody">-</strong>
+                </div>
+            </div>
+
+            <p class="admin-message" id="detailMessage" hidden></p>
+
+            <div class="admin-actions">
+                <button type="button" class="admin-button" id="toggleStatusButton">Deactivate Account</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="../../js/api.js"></script>
+    <script src="../../js/admin.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,526 @@
+/* ==========================================
+   CREATE MEAL PLAN PAGE
+========================================== */
+
+.create-meal-plan-page {
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    background: #F8FAFC;
+    color: #1E293B;
+    font-family: "Inter", sans-serif;
+}
+
+
+/* ==========================================
+   BACK BUTTON
+========================================== */
+
+.back-section {
+    width: 100%;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+}
+
+.back-button {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    background-color: #FFFFFF;
+
+    text-decoration: none;
+}
+
+.back-arrow {
+    width: 10px;
+    height: 10px;
+
+    border-left: 2px solid #0F766E;
+    border-bottom: 2px solid #0F766E;
+
+    transform: rotate(45deg);
+
+    margin-left: 4px;
+}
+
+
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.create-meal-plan-content {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+
+    padding: 8px 24px 12px;
+
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.create-meal-plan-content::-webkit-scrollbar {
+    display: none;
+}
+
+
+/* ==========================================
+   PAGE HEADING
+========================================== */
+
+.page-heading {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    text-align: center;
+}
+
+.page-heading h1 {
+    width: 100%;
+    margin: 0;
+
+    color: #1E293B;
+
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 34px;
+}
+
+.page-heading p {
+    width: 100%;
+    margin: 0;
+
+    color: #64748B;
+
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+
+/* ==========================================
+   CREATION METHOD SECTION
+========================================== */
+
+.creation-method-section {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.creation-method-section h2 {
+    margin: 0;
+
+    color: #1E293B;
+
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+
+/* ==========================================
+   CREATION OPTION CARD
+========================================== */
+
+.creation-option {
+    width: 100%;
+    min-height: 0;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 14px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+
+    background: #FFFFFF;
+
+    font-family: inherit;
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.creation-option:hover {
+    border-color: #0F766E;
+}
+
+.creation-option:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 3px;
+}
+
+
+/* Selected card */
+
+.creation-option.selected {
+    padding: 13.5px;
+
+    border: 1.5px solid #0F766E;
+
+    background: #CCFBF1;
+}
+
+
+/* ==========================================
+   OPTION ICON
+========================================== */
+
+.option-icon-container {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+
+    background: #FFFFFF;
+}
+
+.recommended-option .option-icon-container {
+    border-color: #0F766E;
+}
+
+.option-icon {
+    width: 20px;
+    height: 20px;
+
+    object-fit: contain;
+}
+
+
+/* ==========================================
+   OPTION CONTENT
+========================================== */
+
+.option-content {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.option-tag {
+    display: none;
+
+    padding: 2px 8px;
+
+    border-radius: 999px;
+
+    background: #0F766E;
+    color: #FFFFFF;
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.66px;
+}
+
+.recommended-option.selected .option-tag {
+    display: inline-flex;
+}
+
+.option-title {
+    width: 100%;
+
+    color: #1E293B;
+
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.recommended-option.selected .option-title {
+    color: #115E59;
+}
+
+.option-description {
+    width: 100%;
+
+    color: #64748B;
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+}
+
+
+/* ==========================================
+   OPTION SELECTION INDICATOR
+========================================== */
+
+.option-selection {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid #CBD5E1;
+    border-radius: 50%;
+
+    background: transparent;
+}
+
+.creation-option.selected .option-selection {
+    border-color: #0F766E;
+    background: #0F766E;
+}
+
+/* Check mark */
+
+.creation-option.selected .option-selection::after {
+    content: "";
+
+    width: 5px;
+    height: 9px;
+
+    border-right: 2px solid #FFFFFF;
+    border-bottom: 2px solid #FFFFFF;
+
+    transform: rotate(45deg) translate(-1px, -1px);
+}
+
+
+/* ==========================================
+   SAVED GOALS INFORMATION
+========================================== */
+
+.goals-information {
+    width: 100%;
+
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    padding: 12px 12px 12px 14px;
+
+    border: 1px solid #0F766E;
+    border-left: 4px solid #0F766E;
+    border-radius: 12px;
+
+    background: #CCFBF1;
+}
+
+.information-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+
+    object-fit: contain;
+}
+
+.information-content {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.information-content h3 {
+    margin: 0;
+
+    color: #115E59;
+
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.nutrition-goals {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.nutrition-goals p {
+    margin: 0;
+
+    color: #1E293B;
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+}
+
+
+/* ==========================================
+   CONTINUE FOOTER
+========================================== */
+
+.create-meal-plan-footer {
+    width: 100%;
+    flex-shrink: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 4px 24px 12px;
+}
+
+.continue-button {
+    width: 100%;
+    height: 48px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 12px;
+
+    background: #0F766E;
+    color: #FFFFFF;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+
+    cursor: pointer;
+
+    transition: background-color 0.15s ease;
+}
+
+.continue-button:hover {
+    background: #115E59;
+}
+
+.continue-button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 3px;
+}
+
+.continue-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   BOTTOM NAVIGATION
+========================================== */
+
+.create-meal-plan-page .bottom-navigation {
+    width: 100vw;
+    height: 72px;
+
+    flex-shrink: 0;
+
+    /* Break out of the 360px page container */
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+
+    border-top: 1px solid #E2E8F0;
+
+    background-color: #FFFFFF;
+    box-sizing: border-box;
+}
+
+.create-meal-plan-page .nav-item {
+    flex: 1;
+
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+
+    text-decoration: none;
+
+    color: #94A3B8;
+
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.create-meal-plan-page .nav-icon {
+    width: 22px;
+    height: 22px;
+
+    display: block;
+}
+
+.create-meal-plan-page .nav-item.active {
+    color: #0F766E;
+    font-weight: 600;
+}
+
+/* ==========================================
+   RESPONSIVE ADJUSTMENTS
+========================================== */
+
+@media (max-width: 360px) {
+    .create-meal-plan-content {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .create-meal-plan-footer {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+}
+
+@media (max-height: 700px) {
+    .create-meal-plan-content {
+        overflow-y: auto;
+    }
+}

@@ -1,5 +1,8 @@
 package com.dath.nourish.dto.response.mealplan;
 
-public class MealAlternativesResponse {
-    
+import java.util.List;
+
+public record MealAlternativesResponse(
+        CurrentMealResponse currentMeal,
+        List<MealAlternativeResponse> alternatives) {
 }

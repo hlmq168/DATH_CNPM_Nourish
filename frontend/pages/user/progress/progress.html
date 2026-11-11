@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress | Nourish</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/progress.css">
+</head>
+
+<body>
+    <div class="progress-page">
+
+        <main class="progress-content">
+
+            <!-- ==========================================
+                 SUMMARY VIEW (UC-09)
+            =========================================== -->
+            <section class="progress-view" id="summaryView">
+
+                <header class="progress-header">
+                    <h1>Progress</h1>
+                    <p>Your weekly nutrition summary</p>
+                </header>
+
+                <label class="week-selector">
+                    <img src="../../../assets/icon/icon_calendar_green.svg" alt="" class="week-selector-icon">
+                    <select id="weekSelect" aria-label="Select a week"></select>
+                </label>
+
+                <div class="progress-state" id="progressLoading" hidden>
+                    <div class="loading-spinner"></div>
+                    <p>Loading your progress...</p>
+                </div>
+
+                <div class="progress-state error" id="progressError" hidden>
+                    <p id="progressErrorText">Unable to load your progress.</p>
+                    <button type="button" id="retryButton">Try again</button>
+                </div>
+
+                <div id="summaryContent" hidden>
+
+                    <div class="goal-score-card" id="goalScoreCard">
+                        <strong id="goalScore">0%</strong>
+                        <span id="goalScoreLabel">of your goals reached</span>
+                    </div>
+
+                    <p class="goal-score-note" id="goalScoreNote"></p>
+
+                    <section class="progress-card">
+                        <h2>Weekly Average</h2>
+                        <div id="weeklyAverage" class="average-list"></div>
+                    </section>
+
+                    <section class="progress-card">
+                        <h2>Daily intake</h2>
+                        <p class="card-helper">Select a day to see what you ate.</p>
+                        <div id="dailyList" class="daily-list"></div>
+                    </section>
+
+                    <button type="button" class="primary-action" id="viewChartButton">
+                        View Chart
+                        <span class="chevron chevron-right"></span>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ==========================================
+                 CHART VIEW
+            =========================================== -->
+            <section class="progress-view" id="chartView" hidden>
+
+                <header class="progress-header with-back">
+                    <button type="button" class="back-button" data-action="back" aria-label="Back to progress">
+                        <span class="chevron chevron-left"></span>
+                    </button>
+                    <h1>Chart</h1>
+                    <p>Your weekly energy intake</p>
+                    <p class="header-range" id="chartRange"></p>
+                </header>
+
+                <section class="progress-card">
+                    <h2>Energy Consumed (kcal)</h2>
+                    <p class="card-helper" id="chartRangeFull"></p>
+
+                    <div class="chart-scale" id="chartScale"></div>
+                    <div class="chart-bars" id="chartBars"></div>
+
+                    <p class="chart-legend">
+                        <span class="legend-line"></span>
+                        Daily calorie goal
+                    </p>
+                </section>
+            </section>
+
+
+            <!-- ==========================================
+                 DAY DETAIL VIEW
+            =========================================== -->
+            <section class="progress-view" id="detailView" hidden>
+
+                <header class="progress-header with-back">
+                    <button type="button" class="back-button" data-action="back" aria-label="Back to progress">
+                        <span class="chevron chevron-left"></span>
+                    </button>
+                    <h1>Detail</h1>
+                    <p id="detailSubtitle">Detail Nutrition</p>
+                    <p class="header-range" id="detailDate"></p>
+                </header>
+
+                <div class="progress-state" id="detailLoading" hidden>
+                    <div class="loading-spinner"></div>
+                    <p>Loading meals...</p>
+                </div>
+
+                <div id="detailContent"></div>
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-navigation">
+            <a href="../home/home.html" class="nav-item">
+                <img src="../../../assets/icon/home_nav_icon.svg" alt="" class="nav-icon">
+                <span>Home</span>
+            </a>
+
+            <a href="../meal_plan/manage_meal_plan.html" class="nav-item">
+                <img src="../../../assets/icon/meal_nav_icon.svg" alt="" class="nav-icon">
+                <span>Meal Plans</span>
+            </a>
+
+            <a href="progress.html" class="nav-item active">
+                <img src="../../../assets/icon/progress_nav_icon_green.svg" alt="" class="nav-icon">
+                <span>Progress</span>
+            </a>
+
+            <a href="../profile/profile.html" class="nav-item">
+                <img src="../../../assets/icon/user_nav_icon_gray.svg" alt="" class="nav-icon">
+                <span>Profile</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/progress.js"></script>
+</body>
+
+</html>

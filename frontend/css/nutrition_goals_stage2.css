@@ -1,0 +1,248 @@
+/* -----------------------------
+   Nutrition Goals - Stage 2
+----------------------------- */
+
+.nutrition-goals-stage2-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 40px 24px 35px;
+    background-color: #F8FAFC;
+}
+
+/* -----------------------------
+   Back Button
+----------------------------- */
+
+.nutrition-goals-stage2-page .back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+    background-color: #FFFFFF;
+    color: #0F766E;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* -----------------------------
+   Header
+----------------------------- */
+
+.nutrition-goals-stage2-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 2px;
+    text-align: center;
+}
+
+.nutrition-goals-stage2-header h1 {
+    width: 100%;
+    margin: 0;
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.stage-indicator {
+    margin: 4px 0 0;
+    color: #0F766E;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.stage-description {
+    margin: 10px 0 0;
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+/* -----------------------------
+   Recommendation Card
+----------------------------- */
+
+.recommendation-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 238px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    background-color: #FFFFFF;
+}
+
+.recommendation-card h2 {
+    margin: 0;
+    color: #1E293B;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+/* Recommendation List */
+
+.recommendation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 18px;
+}
+
+.recommendation-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    column-gap: 6px;
+    min-height: 22px;
+}
+
+.recommendation-label {
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.recommendation-value {
+    color: #1E293B;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: right;
+}
+
+.recommendation-unit {
+    min-width: 36px;
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: right;
+}
+
+.recommendation-note {
+    margin: auto 0 0;
+    padding-top: 12px;
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+/* -----------------------------
+   Continue Section
+----------------------------- */
+
+.continue-section {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-top: 24px;
+}
+
+.continue-section h2 {
+    margin: 0 0 14px;
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+/* Use Recommended Goals Button */
+
+.use-recommended-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 1px solid #0F766E;
+    border-radius: 8px;
+    background-color: #0F766E;
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.use-recommended-button:hover {
+    background-color: #115E59;
+}
+
+/* Customize Button */
+
+.customize-goals-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #0F766E;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.customize-goals-button:hover {
+    background-color: #F0FDFA;
+}
+
+/* Helper Text */
+
+.continue-helper {
+    margin: 10px 0 0;
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* -----------------------------
+   Responsive
+----------------------------- */
+
+@media (max-width: 340px) {
+    .nutrition-goals-stage2-page {
+        padding-right: 18px;
+        padding-left: 18px;
+    }
+
+    .recommendation-card {
+        padding: 14px;
+    }
+
+    .recommendation-label {
+        font-size: 12px;
+    }
+
+    .recommendation-value {
+        font-size: 16px;
+    }
+}

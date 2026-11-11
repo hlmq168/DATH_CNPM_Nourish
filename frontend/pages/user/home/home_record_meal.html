@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record a Meal | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/home_record_meal.css">
+</head>
+
+<body>
+    <div class="record-meal-page">
+
+        <main class="record-meal-content">
+
+            <!-- Back button -->
+            <div class="record-meal-header">
+                <a href="home.html" class="back-button" aria-label="Go back">
+                    <span class="back-chevron"></span>
+                </a>
+            </div>
+
+            <!-- Page title -->
+            <h1 class="page-title">Record a Meal</h1>
+
+            <!-- Meal type selector -->
+            <section class="meal-type-selector" aria-label="Meal type">
+                <button type="button" class="meal-type-chip" data-meal-type="BREAKFAST">
+                    Breakfast
+                </button>
+
+                <button type="button" class="meal-type-chip" data-meal-type="LUNCH">
+                    Lunch
+                </button>
+
+                <button type="button" class="meal-type-chip active" data-meal-type="DINNER">
+                    Dinner
+                </button>
+
+                <button type="button" class="meal-type-chip" data-meal-type="SNACK">
+                    Snack
+                </button>
+            </section>
+
+            <!-- Date and time -->
+            <section class="date-time-fields">
+
+                <div class="form-field">
+                    <label for="consumedDate">Date</label>
+
+                    <input
+                        type="date"
+                        id="consumedDate"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="consumedTime">Time</label>
+
+                    <input
+                        type="time"
+                        id="consumedTime"
+                        required
+                    >
+                </div>
+
+            </section>
+
+            <!-- Planned meal suggestion -->
+            <section class="planned-meal-card" id="plannedMealCard" hidden>
+
+                <div class="planned-meal-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                            d="M3 10H21C21 15.5 17.5 19 12 19C6.5 19 3 15.5 3 10Z"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linejoin="round"
+                        />
+                        <path
+                            d="M5 10C5 6.5 8 4 12 4C16 4 19 6.5 19 10"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                        />
+                    </svg>
+                </div>
+
+                <div class="planned-meal-information">
+                    <p class="planned-meal-label" id="plannedMealLabel">
+                        PLANNED DINNER
+                    </p>
+
+                    <p class="planned-meal-name" id="plannedMealName"></p>
+
+                    <p class="planned-meal-nutrition" id="plannedMealNutrition"></p>
+                </div>
+
+                <button type="button" class="use-planned-button" id="usePlannedButton">
+                    Use
+                </button>
+
+            </section>
+
+            <p class="alternative-label" id="alternativeLabel">
+                Or record another food
+            </p>
+
+            <!-- Food search -->
+            <section class="food-search-section">
+
+                <div class="food-search-box">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle
+                            cx="10.8"
+                            cy="10.8"
+                            r="6.8"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                        />
+                        <path
+                            d="M16 16L21 21"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+
+                    <input
+                        type="search"
+                        id="foodSearchInput"
+                        placeholder="Search foods..."
+                        autocomplete="off"
+                    >
+
+                    <button
+                        type="button"
+                        id="clearSearchButton"
+                        class="clear-search-button"
+                        aria-label="Clear search"
+                        hidden
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <!-- Search results -->
+                <div class="food-search-results" id="foodSearchResults" hidden>
+                </div>
+
+                <p class="search-message" id="searchMessage" hidden></p>
+
+            </section>
+
+            <!-- Selected food -->
+            <section class="selected-food-section" id="selectedFoodSection" hidden>
+
+                <article class="selected-food-card">
+
+                    <div class="food-icon">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path
+                                d="M3 4V10C3 11.7 4.3 13 6 13V21M6 4V9M9 4V9C9 11.2 7.7 13 6 13M15 4V21M15 4C18 6 20 9 20 12V13H15"
+                                stroke="currentColor"
+                                stroke-width="1.6"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                    </div>
+
+                    <div class="selected-food-information">
+                        <p class="selected-food-name" id="selectedFoodName"></p>
+                        <p class="selected-food-details" id="selectedFoodDetails"></p>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="remove-selected-food"
+                        id="removeSelectedFoodButton"
+                        aria-label="Remove selected food"
+                    >
+                        &times;
+                    </button>
+
+                </article>
+
+                <!-- Portion -->
+                <div class="portion-stepper">
+
+                    <span class="portion-label">Portion</span>
+
+                    <div class="portion-controls">
+
+                        <button
+                            type="button"
+                            class="portion-button"
+                            id="decreasePortionButton"
+                            aria-label="Decrease portion"
+                        >
+                            −
+                        </button>
+
+                        <span class="portion-value" id="portionValue">
+                            100 g
+                        </span>
+
+                        <button
+                            type="button"
+                            class="portion-button increase"
+                            id="increasePortionButton"
+                            aria-label="Increase portion"
+                        >
+                            +
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- Calculated nutrition -->
+                <section class="calculated-nutrition">
+
+                    <div class="nutrition-card-header">
+                        <h2>Calculated nutrition</h2>
+                        <span class="auto-tag">Auto</span>
+                    </div>
+
+                    <div class="calculated-nutrition-values">
+
+                        <div class="nutrition-value">
+                            <strong id="calculatedCalories">0</strong>
+                            <span>kcal</span>
+                        </div>
+
+                        <div class="nutrition-value">
+                            <strong id="calculatedProtein">0 g</strong>
+                            <span>Protein</span>
+                        </div>
+
+                        <div class="nutrition-value">
+                            <strong id="calculatedCarbs">0 g</strong>
+                            <span>Carbs</span>
+                        </div>
+
+                        <div class="nutrition-value">
+                            <strong id="calculatedFat">0 g</strong>
+                            <span>Fat</span>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+            <!-- Page messages -->
+            <p class="record-message" id="recordMessage" role="status" hidden></p>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="record-meal-footer">
+
+            <button
+                type="button"
+                class="record-submit-button"
+                id="recordMealButton"
+                disabled
+            >
+                Record Meal
+            </button>
+
+        </footer>
+
+    </div>
+
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/home_record_meal.js"></script>
+
+</body>
+</html>

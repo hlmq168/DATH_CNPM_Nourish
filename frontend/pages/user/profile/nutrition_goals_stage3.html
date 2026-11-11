@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customize Nutrition Goals | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/nutrition_goals_stage3.css">
+</head>
+
+<body>
+    <main class="nutrition-customize-page">
+
+        <!-- Back Button -->
+        <a href="nutrition_goals_stage2.html"
+           class="back-button"
+           aria-label="Back to recommended goals">
+
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="22"
+                 height="22"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+        </a>
+
+        <!-- Main Content -->
+        <div class="customize-content">
+
+            <header class="customize-header">
+                <h1>Adjust Goals</h1>
+
+                <p>
+                    Adjust your recommended targets to fit your needs.
+                </p>
+            </header>
+
+            <!-- Nutrition Goal Form -->
+            <form id="customizeGoalsForm" novalidate>
+
+                <div class="customize-fields">
+
+                    <!-- Daily Calories -->
+                    <div class="customize-field">
+                        <label for="dailyCaloriesInput">
+                            Daily calories
+                        </label>
+
+                        <div class="customize-input-wrapper">
+                            <input
+                                type="number"
+                                id="dailyCaloriesInput"
+                                name="dailyCalories"
+                                min="500"
+                                max="10000"
+                                step="1"
+                                required
+                            >
+
+                            <span class="input-unit">kcal</span>
+                        </div>
+
+                        <p class="error-message"
+                           id="dailyCaloriesError"></p>
+                    </div>
+
+                    <!-- Protein -->
+                    <div class="customize-field">
+                        <label for="proteinInput">
+                            Protein
+                        </label>
+
+                        <div class="customize-input-wrapper">
+                            <input
+                                type="number"
+                                id="proteinInput"
+                                name="protein"
+                                min="1"
+                                max="1000"
+                                step="1"
+                                required
+                            >
+
+                            <span class="input-unit">g/day</span>
+                        </div>
+
+                        <p class="error-message"
+                           id="proteinError"></p>
+                    </div>
+
+                    <!-- Carbohydrates -->
+                    <div class="customize-field">
+                        <label for="carbohydratesInput">
+                            Carbohydrates
+                        </label>
+
+                        <div class="customize-input-wrapper">
+                            <input
+                                type="number"
+                                id="carbohydratesInput"
+                                name="carbohydrates"
+                                min="1"
+                                max="2000"
+                                step="1"
+                                required
+                            >
+
+                            <span class="input-unit">g/day</span>
+                        </div>
+
+                        <p class="error-message"
+                           id="carbohydratesError"></p>
+                    </div>
+
+                    <!-- Fat -->
+                    <div class="customize-field">
+                        <label for="fatInput">
+                            Fat
+                        </label>
+
+                        <div class="customize-input-wrapper">
+                            <input
+                                type="number"
+                                id="fatInput"
+                                name="fat"
+                                min="1"
+                                max="1000"
+                                step="1"
+                                required
+                            >
+
+                            <span class="input-unit">g/day</span>
+                        </div>
+
+                        <p class="error-message"
+                           id="fatError"></p>
+                    </div>
+
+                </div>
+
+                <!-- Information Note -->
+                <section class="customize-note">
+
+                    <h2>
+                        Calculated values can be adjusted.
+                    </h2>
+
+                    <p>
+                        For example, your needs may differ with a
+                        physically demanding routine or frequent
+                        exercise.
+                    </p>
+
+                </section>
+
+            </form>
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="customize-footer">
+            <button
+                type="button"
+                class="save-goals-button"
+                id="saveGoalsButton"
+                form="customizeGoalsForm">
+                Save goals
+            </button>
+        </footer>
+
+    </main>
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/nutrition_goals.js"></script>
+</body>
+</html>

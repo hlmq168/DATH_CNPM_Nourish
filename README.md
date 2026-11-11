@@ -51,3 +51,31 @@ This deletes all local data.
 | `user1@nourish.com` | User |
 | `user2@nourish.com` | User |
 | `user3@nourish.com` | User (deactivated) |
+`user1` has a nutrition goal, dietary preferences, meal plans for yesterday and today and food records for the past 6 days. `user2` has no goal, to demo the first-time goal setup. Seed dates are relative to the day the database is first created, so drop and recreate the database to get a fresh week of data.
+
+## Frontend
+
+The `frontend` folder is packaged as static files, so with the app running open `http://localhost:8080` (it redirects to the login page). Administrators are sent to `pages/admin/users.html` after logging in.
+
+If the project folder path contains non-ASCII characters (e.g. Vietnamese), `mvnw spring-boot:run` may fail with `ClassNotFoundException`. Run `.\mvnw -DskipTests package` and then `java -jar target/nourish-0.0.1-SNAPSHOT.jar` instead.
+
+## API overview
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/auth/register`, `POST /api/auth/login` |
+| Profile (UC-03) | `GET/PATCH /api/users/me` |
+| Dietary preferences (UC-04) | `GET/PATCH /api/users/me/dietary-preferences` |
+| Nutrition goals (UC-05) | `GET/POST/PATCH /api/nutrition-goals`, `POST /api/nutrition-goals/recommendations` |
+| Meal plans (UC-06, UC-07) | `POST /api/meal-plans/recommendations`, `GET/POST /api/meal-plans`, `GET/PATCH/DELETE /api/meal-plans/{planId}`, `GET /api/meal-plans/{planId}/meals/{mealId}/alternatives`, `PATCH /api/meal-plans/{planId}/meals/{mealId}` |
+| Foods and records (UC-08) | `GET /api/foods`, `GET /api/foods/{foodId}`, `GET/POST /api/food-records`, `POST /api/food-records/manual`, `GET/PATCH/DELETE /api/food-records/{recordId}` |
+| Progress (UC-09) | `GET /api/nutrition/progress?from&to` |
+| Admin (UC-10, UC-11) | `GET /api/admin/users`, `GET /api/admin/users/{userId}`, `PATCH /api/admin/users/{userId}/status`, `GET/POST /api/admin/foods`, `GET/PATCH/DELETE /api/admin/foods/{foodId}` |
+
+### Business rules
+
+- **Recommended nutrition goals**: BMR with the Mifflin-St Jeor equation (age and gender from the profile), times the activity factor (1.2 / 1.55 / 1.725 / 1.9); -500 kcal to lose weight, +300 kcal to gain, never below 1200 kcal (women) or 1500 kcal (others). Protein 1.8 g/kg (lose, gain) or 1.4 g/kg (maintain), at most 30% of calories; fat 25% of calories; carbohydrate the rest. Nothing is saved until the user accepts or customises the values.
+- **Meal plan recommendations**: allergy and disliked foods are never used and preferred foods are favoured. Calories are split breakfast 25%, lunch 35%, snack 10%, dinner 30%; each slot gets the food and portion (0.5 to 2 servings) closest to its share and to the goal's protein ratio, then portions are adjusted until the day is within 5% of the target where possible.
+- **Saving a meal plan** is rejected with `422 MEAL_PLAN_CONSTRAINT_VIOLATION` if it contains an allergy or disliked food or exceeds the calorie target by more than 10%.
+- **One active plan per day**: a new plan for a date becomes its active plan (shown on Home); deleting it re-activates the newest remaining plan of that date. Food records linked to a deleted plan are kept.
+- **Admin**: accounts are deactivated rather than deleted (inactive users cannot log in, and admins cannot deactivate themselves); deleting a food deactivates it so existing records keep their values.

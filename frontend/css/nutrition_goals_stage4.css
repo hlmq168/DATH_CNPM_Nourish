@@ -1,0 +1,266 @@
+
+/* ========================================
+   Nutrition Goals - Stage 4 Confirmation
+======================================== */
+
+.nutrition-confirmation-page {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    max-width: 360px;
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    margin: 0 auto;
+    padding: 40px 24px 35px;
+
+    background-color: #F8FAFC;
+    box-sizing: border-box;
+}
+
+/* ========================================
+   Back Button
+======================================== */
+
+.nutrition-confirmation-page .back-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    color: #0F766E;
+    background-color: #FFFFFF;
+
+    border: 1px solid #0F766E;
+    border-radius: 12px;
+
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.nutrition-confirmation-page .back-button svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ========================================
+   Confirmation Content
+======================================== */
+
+.confirmation-content {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+}
+
+/* ========================================
+   Confirmation Introduction
+======================================== */
+
+.confirmation-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+}
+
+.confirmation-page-title {
+    width: 100%;
+
+    margin: 0;
+
+    color: #1E293B;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+    text-align: center;
+}
+
+/* ========================================
+   Success Icon
+======================================== */
+
+.success-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 64px;
+    height: 64px;
+
+    margin-top: 23px;
+
+    background-color: #16A34A;
+    border-radius: 50%;
+}
+
+.success-icon span {
+    display: block;
+
+    width: 18px;
+    height: 10px;
+
+    border-left: 4px solid #FFFFFF;
+    border-bottom: 4px solid #FFFFFF;
+
+    transform: rotate(-45deg);
+    margin-top: -4px;
+}
+
+/* ========================================
+   Success Message
+======================================== */
+
+.success-title {
+    margin: 26px 0 0;
+
+    color: #1E293B;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+    text-align: center;
+}
+
+.success-description {
+    max-width: 280px;
+
+    margin: 14px 0 0;
+
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* ========================================
+   Goal Summary Card
+======================================== */
+
+.goal-summary-card {
+    width: 100%;
+    height: 207px;
+
+    margin-top: 30px;
+    padding: 16px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+
+    box-sizing: border-box;
+}
+
+.goal-summary-title {
+    margin: 0;
+
+    color: #1E293B;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+/* ========================================
+   Goal Summary Rows
+======================================== */
+
+.goal-summary-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+
+    margin-top: 18px;
+}
+
+.goal-summary-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 75px 36px;
+    align-items: center;
+    column-gap: 4px;
+
+    min-height: 22px;
+}
+
+.goal-label {
+    color: #64748B;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.goal-value {
+    color: #1E293B;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: right;
+}
+
+.goal-unit {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: right;
+}
+
+/* ========================================
+   Footer and Done Button
+======================================== */
+
+.confirmation-footer {
+    width: 100%;
+    margin-top: auto;
+}
+
+.done-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 48px;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+
+    border: none;
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.done-button:hover {
+    background-color: #115E59;
+}
+
+.done-button:focus-visible,
+.back-button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 3px;
+}
+
+/* ========================================
+   Responsive Adjustment
+======================================== */
+
+@media (max-width: 340px) {
+    .nutrition-confirmation-page {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .goal-summary-row {
+        grid-template-columns: minmax(0, 1fr) 65px 36px;
+    }
+}

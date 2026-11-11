@@ -22,6 +22,9 @@ public enum ErrorCode {
     INVALID_NUTRITION_GOAL(HttpStatus.UNPROCESSABLE_CONTENT, "Nutrition goals are inconsistent."),
     NUTRITION_INFO_UNAVAILABLE(HttpStatus.UNPROCESSABLE_CONTENT, "Nutritional information could not be determined."),
     MEAL_PLAN_CONSTRAINT_VIOLATION(HttpStatus.UNPROCESSABLE_CONTENT, "Meal plan does not satisfy user requirements."),
+    PROFILE_INCOMPLETE(HttpStatus.UNPROCESSABLE_CONTENT, "Personal information is incomplete."),
+    NO_SUITABLE_FOODS(HttpStatus.UNPROCESSABLE_CONTENT, "No suitable foods are available for this meal plan."),
+    CANNOT_CHANGE_OWN_STATUS(HttpStatus.BAD_REQUEST, "Administrators cannot change the status of their own account."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong.");
 
     private final HttpStatus status;

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Create Meal Plan | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css" />
+    <link rel="stylesheet" href="../../../css/create_meal_plan.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+    <div class="create-meal-plan-page">
+        <!-- Back Button -->
+        <div class="back-section">
+            <a href="manage_meal_plan.html" class="back-button" aria-label="Back to meal plans">
+                <span class="back-arrow"></span>
+            </a>
+        </div>
+        <!-- Main Content -->
+        <main class="create-meal-plan-content">
+            <!-- Page Heading -->
+            <header class="page-heading">
+                <h1>Meal Plans</h1>
+
+                <p>Plan your meals around your nutrition goals.</p>
+            </header>
+
+            <!-- Creation Method -->
+            <section class="creation-method-section">
+                <h2>How would you like to create your plan?</h2>
+
+                <!-- Recommended Plan -->
+                <button type="button" class="creation-option recommended-option selected" data-method="recommended"
+                    aria-pressed="true">
+                    <span class="option-icon-container">
+                        <img src="../../../assets/icon/icon_sparkles.svg" alt="" class="option-icon" />
+                    </span>
+
+                    <span class="option-content">
+                        <span class="option-tag">Suggested</span>
+
+                        <span class="option-title"> Recommended plan </span>
+
+                        <span class="option-description">
+                            Rule-based meals generated from your daily nutrition goals and dietary
+                            preferences.
+                        </span>
+                    </span>
+
+                    <span class="option-selection" aria-hidden="true"></span>
+                </button>
+
+                <!-- Build Manually -->
+                <button type="button" class="creation-option manual-option" data-method="manual" aria-pressed="false">
+                    <span class="option-icon-container">
+                        <img src="../../../assets/icon/icon_clipboard.svg" alt="" class="option-icon" />
+                    </span>
+
+                    <span class="option-content">
+                        <span class="option-title"> Build manually </span>
+
+                        <span class="option-description">
+                            Pick meals from the food database and add them to each meal
+                            slot.
+                        </span>
+                    </span>
+
+                    <span class="option-selection" aria-hidden="true"></span>
+                </button>
+            </section>
+
+            <!-- Saved Goals and Preferences -->
+            <aside class="goals-information">
+                <img src="../../../assets/icon/icon_info.svg" alt="" class="information-icon" />
+
+                <div class="information-content">
+                    <h3>Using your saved goals &amp; preferences</h3>
+
+                    <div class="nutrition-goals" id="nutritionGoals">
+                        <p id="goalSummary">Loading daily targets from database...</p>
+
+                        <p id="dislikedFoods">Loading your preferences...</p>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Continue Button -->
+        <footer class="create-meal-plan-footer">
+            <button type="button" class="continue-button" id="continueButton">
+                Continue
+            </button>
+        </footer>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-navigation">
+
+            <!-- Home -->
+            <a href="../home/home.html" class="nav-item">
+                <img src="../../../assets/icon/home_nav_icon.svg" alt="" class="nav-icon">
+                <span>Home</span>
+            </a>
+
+            <!-- Meal Plans -->
+            <a href="manage_meal_plan.html" class="nav-item active">
+                <img src="../../../assets/icon/meal_nav_icon_green.svg" alt="" class="nav-icon">
+                <span>Meal Plans</span>
+            </a>
+
+            <!-- Progress -->
+            <a href="../progress/progress.html" class="nav-item">
+                <img src="../../../assets/icon/progress_nav_icon.svg" alt="" class="nav-icon">
+                <span>Progress</span>
+            </a>
+
+            <!-- Profile -->
+            <a href="../profile/profile.html" class="nav-item">
+                <img src="../../../assets/icon/user_nav_icon_gray.svg" alt="" class="nav-icon">
+                <span>Profile</span>
+            </a>
+
+        </nav>
+
+        <script src="../../../js/api.js"></script>
+        <script src="../../../js/create_meal_plan.js"></script>
+</body>
+
+</html>

@@ -10,6 +10,7 @@ import com.dath.nourish.entity.NutritionGoal;
 import com.dath.nourish.mapper.NutritionGoalMapper;
 import com.dath.nourish.repository.EndUserRepository;
 import com.dath.nourish.repository.NutritionGoalRepository;
+import com.dath.nourish.service.nutrition.GoalRecommender;
 import com.dath.nourish.service.nutrition.NutritionCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class NutritionGoalServiceTest {
     @BeforeEach
     void setUp() {
         service = new NutritionGoalService(goalRepository, endUserRepository,
-                new NutritionGoalMapper(), new NutritionCalculator());
+                new NutritionGoalMapper(), new NutritionCalculator(), new GoalRecommender());
     }
 
     @Test

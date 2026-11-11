@@ -44,6 +44,10 @@ public class AuthService {
 
         EndUser endUser = new EndUser();
         endUser.setUser(user);   // @MapsId copies the user's id
+        if (request.gender() != null) {
+            endUser.setGender(request.gender().name());
+        }
+        endUser.setBirthDate(request.dateOfBirth());
         endUserRepository.save(endUser);
 
         return toSummary(user);
