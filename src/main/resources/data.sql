@@ -46,6 +46,34 @@ SET @utc_offset_s = TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW());
 SET @day2 = CURDATE() - INTERVAL 2 DAY - INTERVAL @utc_offset_s SECOND;
 SET @day1 = CURDATE() - INTERVAL 1 DAY - INTERVAL @utc_offset_s SECOND;
 
+-- Food preferences. The key is (end_user_id, food_id), so each user can mark a given food only once.
+-- user1: allergic to eggs, dislikes spring rolls. Neither food is in user1's seeded plans,
+-- so the seed data doesn't violate its own constraints.
+-- user2: dislikes bun cha (not in user2's plan).
+INSERT IGNORE INTO food_preference (end_user_id, food_id, type) VALUES
+(2, 8,  'ALLERGY'),         -- user1: Boiled egg
+(2, 16, 'DISLIKED_FOOD'),   -- user1: Fresh spring rolls
+(2, 5,  'PREFERRED_FOOD'),  -- user1: Grilled chicken breast
+(3, 4,  'DISLIKED_FOOD'),   -- user2: Bun cha
+(3, 6,  'PREFERRED_FOOD');  -- user2: Grilled salmon fillet
+
+INSERT IGNORE INTO meal_plan (plan_id, end_user_id, name, plan_date, creation_type, status) VALUES
+(1, 2, 'Yesterday plan',    CURDATE() - INTERVAL 1 DAY, 'RECOMMENDED', 'ACTIVE'),
+(2, 2, 'Recommended plan',  CURDATE(),                  'RECOMMENDED', 'ACTIVE'),
+(3, 3, 'My own plan',       CURDATE(),                  'MANUAL',      'ACTIVE');
+
+INSERT IGNORE INTO planned_meal (plan_item_id, plan_id, food_id, meal_type, servings) VALUES
+(1, 1, 1,  'BREAKFAST', 1),
+(2, 1, 2,  'LUNCH',     1),
+(3, 1, 6,  'DINNER',    1),
+(4, 2, 1,  'BREAKFAST', 1),
+(5, 2, 2,  'LUNCH',     1),
+(6, 2, 12, 'SNACK',     1),
+(7, 2, 10, 'SNACK',     1),
+(8, 2, 14, 'DINNER',    1),
+(9, 2, 7,  'DINNER',    1),
+(10, 3, 10, 'BREAKFAST', 1);
+
 -- energy/protein/carb/fat store the totals (per-serving values x servings).
 INSERT IGNORE INTO food_record (record_id, end_user_id, food_id, planned_meal_id, food_name, meal_type, servings, consumed_at, energy, protein, carb, fat) VALUES
 (1, 2, 9,  NULL, 'Oatmeal with banana',           'BREAKFAST', 1,   @day2 + INTERVAL 7 HOUR,  300, 8,    54, 6),
@@ -53,6 +81,6 @@ INSERT IGNORE INTO food_record (record_id, end_user_id, food_id, planned_meal_id
 (3, 2, 12, NULL, 'Greek yogurt',                  'SNACK',     1,   @day2 + INTERVAL 16 HOUR, 100, 17,   6,  0.7),
 (4, 2, 6,  NULL, 'Grilled salmon fillet',         'DINNER',    1.5, @day2 + INTERVAL 19 HOUR, 309, 37.5, 0,  18),
 (5, 2, 7,  NULL, 'Steamed white rice',            'DINNER',    1,   @day2 + INTERVAL 19 HOUR, 195, 4,    43, 0.4),
-(6, 2, 1,  NULL, 'Beef pho',                      'BREAKFAST', 1,   @day1 + INTERVAL 7 HOUR,  450, 25,   60, 12),
-(7, 2, 4,  NULL, 'Bun cha',                       'LUNCH',     1,   @day1 + INTERVAL 12 HOUR, 550, 28,   65, 20),
-(8, 2, 14, NULL, 'Tofu stir-fry with rice',       'DINNER',    1,   @day1 + INTERVAL 19 HOUR, 520, 22,   70, 16);
+(6, 2, 1,  1, 'Beef pho',                'BREAKFAST', 1, @day1 + INTERVAL 7 HOUR,  450, 25, 60, 12),
+(7, 2, 4,  2, 'Bun cha',                 'LUNCH',     1, @day1 + INTERVAL 12 HOUR, 550, 28, 65, 20),
+(8, 2, 14, 3, 'Tofu stir-fry with rice', 'DINNER',    1, @day1 + INTERVAL 19 HOUR, 520, 22, 70, 16);
