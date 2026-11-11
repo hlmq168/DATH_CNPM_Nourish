@@ -67,7 +67,7 @@
                     type="text"
                     id="fullName"
                     name="fullName"
-                    value="Abcde"
+                    value=""
                     autocomplete="name"
                 >
 
@@ -82,8 +82,10 @@
                     type="text"
                     id="username"
                     name="username"
-                    value="abcd1234"
+                    value=""
                     autocomplete="username"
+                    readonly
+                    title="Your username is generated from your name."
                 >
 
                 <small class="error-message" id="username-error"></small>
@@ -97,8 +99,10 @@
                     type="email"
                     id="email"
                     name="email"
-                    value="example@gmail.com"
+                    value=""
                     autocomplete="email"
+                    readonly
+                    title="The email address is your login and cannot be changed here."
                 >
 
                 <small class="error-message" id="email-error"></small>
@@ -112,7 +116,8 @@
                     <label for="gender">Gender</label>
 
                     <select id="gender" name="gender">
-                        <option value="male" selected>Male</option>
+                        <option value="" selected>Select</option>
+                        <option value="male">Male</option>
                         <option value="female">Female</option>
                         <option value="other">Other</option>
                     </select>
@@ -129,7 +134,7 @@
                             type="date"
                             id="dateOfBirth"
                             name="dateOfBirth"
-                            value="2000-11-11"
+                            value=""
                         >
                     </div>
 
@@ -140,7 +145,8 @@
 
             <!-- Helper Text -->
             <p class="form-helper">
-                Update your personal details used by the application.
+                Gender and date of birth are used to calculate your recommended nutrition goals.
+                Your email address is your login and cannot be changed here.
             </p>
 
         </form>

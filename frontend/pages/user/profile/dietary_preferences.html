@@ -26,96 +26,11 @@
 
         <div class="dietary-content">
 
-            <!-- Diet Type -->
-            <section class="preference-section diet-type-section">
-                <h2 class="section-title">Diet Type</h2>
+            <p class="preference-status" id="preferenceStatus">Loading your preferences...</p>
 
-                <div class="diet-type-options">
-
-                    <label class="diet-type-card">
-                        <input type="radio" name="dietType" value="none" checked>
-                        <span>No specific</span>
-                    </label>
-
-                    <label class="diet-type-card">
-                        <input type="radio" name="dietType" value="vegetarian">
-                        <span>Vegetarian</span>
-                    </label>
-
-                    <label class="diet-type-card">
-                        <input type="radio" name="dietType" value="vegan">
-                        <span>Vegan</span>
-                    </label>
-
-                </div>
-            </section>
-
-            <!-- Allergies and Food Restrictions -->
-            <section class="preference-section allergy-section">
-                <h2 class="section-title">
-                    Allergies &amp; Food Restrictions
-                </h2>
-
-                <div class="allergy-options">
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="none" checked>
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">None</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="dairy">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Dairy</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="egg">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Egg</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="fish">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Fish</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="shellfish">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Shellfish</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="tree-nuts">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Tree nuts</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="peanuts">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Peanuts</span>
-                    </label>
-
-                    <label class="allergy-option">
-                        <input type="checkbox" name="allergies" value="gluten">
-                        <span class="custom-checkbox"></span>
-                        <span class="option-label">Gluten</span>
-                    </label>
-
-                </div>
-
-                <p class="section-helper">
-                    Selecting an allergy will automatically clear 'None'.
-                </p>
-            </section>
-
-            <!-- Foods You Dislike -->
-            <section class="preference-section dislike-section">
-                <h2 class="section-title">Foods you dislike</h2>
+            <section class="preference-section food-pref-section" data-preference="allergy">
+                <h2 class="section-title">Allergies &amp; Food Restrictions</h2>
+                <p class="section-helper">Foods you must avoid. They are never used in your meal plans.</p>
 
                 <div class="food-search">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -124,69 +39,60 @@
                         <path d="m21 21-4.35-4.35" />
                     </svg>
 
-                    <input type="search" id="foodSearch" placeholder="Search and add foods..."
-                        aria-label="Search foods to dislike">
+                    <input type="search" class="preference-search" placeholder="Search foods you are allergic to..."
+                        aria-label="Search foods you are allergic to..." autocomplete="off">
                 </div>
 
-                <div class="food-search-results" id="foodSearchResults"></div>
+                <div class="food-search-results"></div>
 
-                <div class="selected-foods">
-
-                    <span class="preference-chip" data-food="Mushrooms">
-                        Mushrooms
-                        <button type="button" aria-label="Remove Mushrooms">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                                <path d="m18 6-12 12M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </span>
-
-                    <span class="preference-chip" data-food="Broccoli">
-                        Broccoli
-                        <button type="button" aria-label="Remove Broccoli">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                                <path d="m18 6-12 12M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </span>
-
-                </div>
+                <div class="selected-foods" aria-live="polite"></div>
             </section>
 
-            <!-- Preferred Cuisines -->
-            <section class="preference-section cuisine-section">
-                <h2 class="section-title">Preferred cuisines</h2>
+            <section class="preference-section food-pref-section" data-preference="disliked">
+                <h2 class="section-title">Foods you dislike</h2>
+                <p class="section-helper">Recommendations skip these foods.</p>
 
-                <div class="cuisine-options">
+                <div class="food-search">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.35-4.35" />
+                    </svg>
 
-                    <label class="cuisine-chip">
-                        <input type="checkbox" name="cuisines" value="vietnamese" checked>
-                        <span>Vietnamese</span>
-                    </label>
-
-                    <label class="cuisine-chip">
-                        <input type="checkbox" name="cuisines" value="asian" checked>
-                        <span>Asian</span>
-                    </label>
-
-                    <label class="cuisine-chip">
-                        <input type="checkbox" name="cuisines" value="other" checked>
-                        <span>Other</span>
-                    </label>
-
+                    <input type="search" class="preference-search" placeholder="Search and add foods..."
+                        aria-label="Search and add foods..." autocomplete="off">
                 </div>
 
-                <input type="text" id="otherCuisine" class="other-cuisine-input" placeholder="Enter another cuisine..."
-                    aria-label="Enter another cuisine">
+                <div class="food-search-results"></div>
+
+                <div class="selected-foods" aria-live="polite"></div>
+            </section>
+
+            <section class="preference-section food-pref-section" data-preference="preferred">
+                <h2 class="section-title">Preferred foods</h2>
+                <p class="section-helper">Recommendations favour these foods when they fit your goals.</p>
+
+                <div class="food-search">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.35-4.35" />
+                    </svg>
+
+                    <input type="search" class="preference-search" placeholder="Search foods you like..."
+                        aria-label="Search foods you like..." autocomplete="off">
+                </div>
+
+                <div class="food-search-results"></div>
+
+                <div class="selected-foods" aria-live="polite"></div>
             </section>
 
         </div>
 
         <!-- Done Button -->
-        <button type="button" class="done-button">
-            Done
+        <button type="button" class="done-button" disabled>
+            Save
         </button>
 
 
@@ -197,7 +103,7 @@
                     <path d="M20 6 9 17l-5-5" />
                 </svg>
             </div>
-            <span id="toastMessage">Preferences collected.</span>
+            <span id="toastMessage">Preferences saved.</span>
         </div>
     </main>
     <script src="../../../js/api.js"></script>

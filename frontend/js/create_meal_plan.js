@@ -5,8 +5,7 @@
 
 
 // ==========================================
-// MOCK USER NUTRITION GOALS
-// Replaced dynamically by MySQL API data
+// USER NUTRITION GOALS (loaded from the API)
 // ==========================================
 
 const userNutritionGoal = {
@@ -15,6 +14,8 @@ const userNutritionGoal = {
     carbs: 0,
     fat: 0
 };
+
+let hasNutritionGoal = false;
 
 
 // ==========================================
@@ -45,12 +46,22 @@ const fatGoalElement = document.getElementById(
     "fatGoal"
 );
 
+const goalSummaryElement = document.getElementById("goalSummary");
+const dislikedFoodsElement = document.getElementById("dislikedFoods");
+const recommendedOptionDesc = document.querySelector(".recommended-option .option-description");
+
 
 // ==========================================
 // PAGE STATE
 // ==========================================
 
 let selectedMethod = "recommended";
+
+// The plan is created for ?date=yyyy-MM-dd or for today.
+const planDate = (() => {
+    const requested = new URLSearchParams(window.location.search).get("date");
+    return /^\d{4}-\d{2}-\d{2}$/.test(requested || "") ? requested : getDateISO();
+})();
 
 
 // ==========================================
@@ -61,21 +72,7 @@ function formatNumber(value) {
     return Number(value).toLocaleString("en-US");
 }
 
-
-function getFormattedDate(date = new Date()) {
-
-    return date.toLocaleDateString("en-GB", {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-    });
-
-}
-
-
 function getDateISO(date = new Date()) {
-
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
@@ -83,62 +80,70 @@ function getDateISO(date = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
+function setContinueLabel(text) {
+    const btnSpan = continueButton.querySelector("span");
+    if (btnSpan) btnSpan.textContent = text;
+    else continueButton.textContent = text;
+}
+
 
 // ==========================================
-// LOAD USER GOALS
+// LOAD USER GOALS AND PREFERENCES
 // ==========================================
-
-const goalSummaryElement = document.getElementById("goalSummary");
-const recommendedOptionDesc = document.querySelector(".recommended-option .option-description");
 
 function renderUserGoals() {
-
     if (calorieGoalElement) {
         calorieGoalElement.textContent = formatNumber(userNutritionGoal.calories);
     }
-
     if (proteinGoalElement) {
         proteinGoalElement.textContent = `${userNutritionGoal.protein}g`;
     }
-
     if (carbsGoalElement) {
         carbsGoalElement.textContent = `${userNutritionGoal.carbs}g`;
     }
-
     if (fatGoalElement) {
         fatGoalElement.textContent = `${userNutritionGoal.fat}g`;
     }
-
     if (goalSummaryElement) {
         goalSummaryElement.textContent =
             `${formatNumber(userNutritionGoal.calories)} kcal · P ${userNutritionGoal.protein} g · C ${userNutritionGoal.carbs} g · F ${userNutritionGoal.fat} g`;
     }
-
     if (recommendedOptionDesc) {
         recommendedOptionDesc.textContent =
             `Rule-based meals generated from your ${formatNumber(userNutritionGoal.calories)} kcal goal and dietary preferences.`;
     }
-
 }
 
 async function loadUserGoalsFromApi() {
-    if (window.nutritionGoalApi) {
-        try {
-            const goal = await nutritionGoalApi.getGoal();
-            console.log("[Nourish API] Successfully loaded goal from MySQL:", goal);
-            if (goal) {
-                userNutritionGoal.calories = Number(goal.dailyCalories || 0);
-                userNutritionGoal.protein = Number(goal.proteinGrams || 0);
-                userNutritionGoal.carbs = Number(goal.carbohydrateGrams || 0);
-                userNutritionGoal.fat = Number(goal.fatGrams || 0);
-                renderUserGoals();
-            }
-        } catch (err) {
-            console.warn("[Nourish API] Could not load goals from API:", err);
-            if (goalSummaryElement) {
-                goalSummaryElement.textContent = "No active nutrition goal found. Please set goals in Profile.";
-            }
+    try {
+        const goal = await nutritionGoalApi.getGoal();
+        userNutritionGoal.calories = Number(goal.dailyCalories || 0);
+        userNutritionGoal.protein = Number(goal.proteinGrams || 0);
+        userNutritionGoal.carbs = Number(goal.carbohydrateGrams || 0);
+        userNutritionGoal.fat = Number(goal.fatGrams || 0);
+        hasNutritionGoal = true;
+        renderUserGoals();
+    } catch (err) {
+        hasNutritionGoal = false;
+        if (goalSummaryElement) {
+            goalSummaryElement.textContent = err.status === 404
+                ? "No nutrition goal yet. Set your goals in Profile to get recommendations."
+                : "Could not load your nutrition goals.";
         }
+    }
+}
+
+async function loadPreferencesFromApi() {
+    if (!dislikedFoodsElement) return;
+    try {
+        const prefs = await preferenceApi.getPreferences();
+        const avoided = [...(prefs.allergies || []), ...(prefs.dislikedFoods || [])]
+            .map(food => food.name);
+        dislikedFoodsElement.textContent = avoided.length > 0
+            ? `Avoiding: ${avoided.join(", ")}`
+            : "No allergies or disliked foods set.";
+    } catch (err) {
+        dislikedFoodsElement.textContent = "";
     }
 }
 
@@ -148,11 +153,9 @@ async function loadUserGoalsFromApi() {
 // ==========================================
 
 function selectCreationMethod(method) {
-
     selectedMethod = method;
 
     creationOptions.forEach(option => {
-
         const isSelected =
             option.dataset.method === method;
 
@@ -165,253 +168,36 @@ function selectCreationMethod(method) {
             "aria-pressed",
             String(isSelected)
         );
-
     });
-
 }
 
 
 // ==========================================
-// GENERATE PLAN ID
+// CREATE PLANS THROUGH THE API
 // ==========================================
 
-function generatePlanId() {
+async function createRecommendedMealPlan() {
+    const recommendation = await mealPlanApi.recommend(planDate);
 
-    return Date.now();
-
-}
-
-
-// ==========================================
-// CREATE RECOMMENDED MEAL PLAN
-// ==========================================
-
-function createRecommendedMealPlan() {
-
-    const planId = generatePlanId();
-
-    return {
-
-        id: planId,
-
+    return mealPlanApi.createPlan({
         name: "Recommended plan",
-
-        date: getFormattedDate(),
-
-        status: "Active",
-
-        creationMethod: "recommended",
-
-        nutrition: {
-
-            calories: 2080,
-
-            calorieGoal: userNutritionGoal.calories,
-
-            protein: {
-                current: 118,
-                goal: userNutritionGoal.protein
-            },
-
-            carbs: {
-                current: 245,
-                goal: userNutritionGoal.carbs
-            },
-
-            fat: {
-                current: 66,
-                goal: userNutritionGoal.fat
-            }
-
-        },
-
-        meals: [
-
-            {
-                id: 1,
-                type: "Breakfast",
-                time: "7:00",
-
-                foods: [
-
-                    {
-                        id: 101,
-                        name: "Oatmeal, banana & chia",
-                        calories: 420,
-                        protein: 14,
-                        carbs: 68,
-                        fat: 10
-                    }
-
-                ]
-            },
-
-
-            {
-                id: 2,
-                type: "Lunch",
-                time: "12:00",
-
-                foods: [
-
-                    {
-                        id: 102,
-                        name: "Grilled chicken rice bowl",
-                        calories: 650,
-                        protein: 45,
-                        carbs: 70,
-                        fat: 18
-                    }
-
-                ]
-            },
-
-
-            {
-                id: 3,
-                type: "Snack",
-                time: "15:30",
-
-                foods: [
-
-                    {
-                        id: 103,
-                        name: "Yogurt, granola & berries",
-                        calories: 400,
-                        protein: 18,
-                        carbs: 55,
-                        fat: 12
-                    }
-
-                ]
-            },
-
-
-            {
-                id: 4,
-                type: "Dinner",
-                time: "19:00",
-
-                foods: [
-
-                    {
-                        id: 104,
-                        name: "Salmon & steamed veggies",
-                        calories: 610,
-                        protein: 41,
-                        carbs: 52,
-                        fat: 26
-                    }
-
-                ]
-            }
-
-        ]
-
-    };
-
+        date: planDate,
+        creationType: "RECOMMENDED",
+        meals: (recommendation.meals || []).map(meal => ({
+            slot: meal.slot,
+            foodId: meal.foodId,
+            servings: meal.servings
+        }))
+    });
 }
 
-
-// ==========================================
-// CREATE EMPTY MANUAL MEAL PLAN
-// ==========================================
-
-function createManualMealPlan() {
-
-    const planId = generatePlanId();
-
-    return {
-
-        id: planId,
-
+async function createManualMealPlan() {
+    return mealPlanApi.createPlan({
         name: "My meal plan",
-
-        date: getFormattedDate(),
-
-        status: "Active",
-
-        creationMethod: "manual",
-
-        nutrition: {
-
-            calories: 0,
-
-            calorieGoal: userNutritionGoal.calories,
-
-            protein: {
-                current: 0,
-                goal: userNutritionGoal.protein
-            },
-
-            carbs: {
-                current: 0,
-                goal: userNutritionGoal.carbs
-            },
-
-            fat: {
-                current: 0,
-                goal: userNutritionGoal.fat
-            }
-
-        },
-
-        meals: [
-
-            {
-                id: 1,
-                type: "Breakfast",
-                time: "7:00",
-                foods: []
-            },
-
-            {
-                id: 2,
-                type: "Lunch",
-                time: "12:00",
-                foods: []
-            },
-
-            {
-                id: 3,
-                type: "Snack",
-                time: "15:30",
-                foods: []
-            },
-
-            {
-                id: 4,
-                type: "Dinner",
-                time: "19:00",
-                foods: []
-            }
-
-        ]
-
-    };
-
-}
-
-
-// ==========================================
-// SAVE MEAL PLAN
-// ==========================================
-
-function saveMealPlan(plan) {
-
-    const storageKey = `mealPlan_${plan.id}`;
-
-    localStorage.setItem(
-        storageKey,
-        JSON.stringify(plan)
-    );
-
-    // Store the latest created plan ID.
-    localStorage.setItem(
-        "latestMealPlanId",
-        String(plan.id)
-    );
-
+        date: planDate,
+        creationType: "MANUAL",
+        meals: []
+    });
 }
 
 
@@ -419,55 +205,38 @@ function saveMealPlan(plan) {
 // CONTINUE TO PLAN DETAILS
 // ==========================================
 
-function continueToNextScreen() {
-
+async function continueToNextScreen() {
     if (!selectedMethod) {
         return;
     }
 
-    continueButton.disabled = true;
-    const btnSpan = continueButton.querySelector("span");
-    if (btnSpan) btnSpan.textContent = "Creating plan...";
-    else continueButton.textContent = "Creating plan...";
-
-    try {
-
-        let mealPlan;
-
-        if (selectedMethod === "recommended") {
-
-            mealPlan = createRecommendedMealPlan();
-
-        } else {
-
-            mealPlan = createManualMealPlan();
-
-        }
-
-        saveMealPlan(mealPlan);
-
-        // Open the existing UC-07 Plan Details screen.
-        window.location.href =
-            `manage_meal_plan_details.html?id=${mealPlan.id}`;
-
-    } catch (error) {
-
-        console.error(
-            "Failed to create meal plan:",
-            error
-        );
-
-        continueButton.disabled = false;
-        const btnSpan = continueButton.querySelector("span");
-        if (btnSpan) btnSpan.textContent = "Continue";
-        else continueButton.textContent = "Continue";
-
-        alert(
-            "Unable to create your meal plan. Please try again."
-        );
-
+    if (selectedMethod === "recommended" && !hasNutritionGoal) {
+        alert("Please set your nutrition goals in Profile before generating a recommended plan.");
+        return;
     }
 
+    continueButton.disabled = true;
+    setContinueLabel("Creating plan...");
+
+    try {
+        if (selectedMethod === "recommended") {
+            const plan = await createRecommendedMealPlan();
+            window.location.href =
+                `manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}`;
+        } else {
+            // A manual plan starts empty: open the edit screen to add foods.
+            const plan = await createManualMealPlan();
+            window.location.href =
+                `manage_meal_plan_update.html?id=${encodeURIComponent(plan.id)}`;
+        }
+    } catch (error) {
+        console.error("Failed to create meal plan:", error);
+
+        continueButton.disabled = false;
+        setContinueLabel("Continue");
+
+        alert(mealPlanView.errorMessage(error, "Unable to create your meal plan. Please try again."));
+    }
 }
 
 
@@ -476,17 +245,12 @@ function continueToNextScreen() {
 // ==========================================
 
 creationOptions.forEach(option => {
-
     option.addEventListener("click", () => {
-
         selectCreationMethod(
             option.dataset.method
         );
-
     });
-
 });
-
 
 continueButton.addEventListener(
     "click",
@@ -499,13 +263,14 @@ continueButton.addEventListener(
 // ==========================================
 
 function initializeCreateMealPlanPage() {
-
+    if (!sessionService.isAuthenticated()) {
+        window.location.href = "../auth/login.html";
+        return;
+    }
     loadUserGoalsFromApi();
-
+    loadPreferencesFromApi();
     selectCreationMethod("recommended");
-
 }
-
 
 if (document.readyState === "loading") {
     document.addEventListener(

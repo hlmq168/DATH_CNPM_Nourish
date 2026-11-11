@@ -533,3 +533,102 @@
         border-right: 1px solid #E2E8F0;
     }
 }
+/* ==========================================
+   Food search panel (add food from the database)
+========================================== */
+
+.meal-section .add-food-button + .food-search-panel,
+.food-search-panel {
+    margin-top: 8px;
+    padding: 12px;
+
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+}
+
+.meal-food-row + .add-food-button {
+    margin-top: 8px;
+}
+
+.food-search-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+
+    font-size: 14px;
+}
+
+.food-search-input:focus {
+    outline: none;
+    border-color: #0F766E;
+}
+
+.food-search-servings {
+    margin-top: 8px;
+
+    font-size: 13px;
+    color: #64748B;
+}
+
+.food-search-servings select {
+    margin-left: 6px;
+    padding: 4px 6px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+
+    font: inherit;
+}
+
+.food-search-results-list {
+    margin-top: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.food-search-result {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+
+    width: 100%;
+    padding: 8px 10px;
+
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+
+    color: #1E293B;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+
+    cursor: pointer;
+}
+
+.food-search-result:hover {
+    background-color: #F1F5F9;
+}
+
+.food-search-result span {
+    color: #64748B;
+    font-size: 12px;
+}
+
+.food-search-hint {
+    padding: 6px 2px;
+
+    color: #64748B;
+    font-size: 13px;
+}
+
+.toast-message {
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    text-align: center;
+}

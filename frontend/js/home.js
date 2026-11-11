@@ -368,44 +368,51 @@ async function loadNutritionGoal() {
 
 
 // ==========================================
-// LOAD MEAL PLAN FROM LOCAL STORAGE
+// LOAD THE ACTIVE MEAL PLAN OF THE SELECTED DATE
 // ==========================================
 
-function loadLocalMealPlan() {
+/**
+ * Loads the ACTIVE plan of the selected date from the API.
+ * Every planned food becomes one planned meal card, so a slot
+ * with two foods shows two cards. Days without a plan show
+ * only the actual food records.
+ */
+async function loadMealPlanForDate() {
 
     currentMealPlan = null;
 
     try {
 
-        const latestPlanId =
-            localStorage.getItem("latestMealPlanId");
-
-        if (!latestPlanId) {
-            return;
-        }
-
-        const savedPlan =
-            localStorage.getItem(
-                `mealPlan_${latestPlanId}`
+        const detail =
+            await mealPlanApi.getActivePlanForDate(
+                formatDateKey(selectedDate)
             );
 
-        if (!savedPlan) {
+        if (!detail) {
             return;
         }
 
-        const plan = JSON.parse(savedPlan);
+        const plan = mealPlanView.toPlan(detail);
 
-        if (
-            plan &&
-            Array.isArray(plan.meals)
-        ) {
-            currentMealPlan = plan;
-        }
+        currentMealPlan = {
+            id: plan.id,
+            name: plan.name,
+            meals: plan.meals.flatMap(slot =>
+                slot.foods.map(food => ({
+                    id: food.plannedMealId,
+                    plannedMealId: food.plannedMealId,
+                    mealType: slot.slot,
+                    time: slot.time,
+                    foods: [food]
+                }))
+            )
+        };
 
     } catch (error) {
 
+        // The day can still be shown with its food records.
         console.error(
-            "Failed to load local meal plan:",
+            "Failed to load the meal plan of this date:",
             error
         );
     }
@@ -693,15 +700,15 @@ function findMatchingRecord(
         String(plannedMeal.id);
 
     // First preference:
-    // Match using plannedMealId if the backend
-    // includes it in the food-record response.
+    // A record logged from this planned meal
+    // (comparison.plannedMealId in the API response).
 
     let match = records.find(record => {
 
         return (
             !usedRecordIds.has(String(record.id)) &&
-            record.plannedMealId != null &&
-            String(record.plannedMealId) === plannedId
+            getRecordPlannedMealId(record) != null &&
+            String(getRecordPlannedMealId(record)) === plannedId
         );
 
     });
@@ -712,26 +719,36 @@ function findMatchingRecord(
 
 
     // Fallback:
-    // Match the first unmatched record of the
-    // same meal type.
-    //
-    // This is only a fallback until the actual
-    // GET response and plannedMealId behavior
-    // are verified.
+    // A record of the same food and meal type that
+    // was logged without a link to the plan.
 
     const mealType =
         getMealType(plannedMeal);
+
+    const plannedFoodId =
+        getPlannedFood(plannedMeal).foodId;
 
     match = records.find(record => {
 
         return (
             !usedRecordIds.has(String(record.id)) &&
-            getMealType(record) === mealType
+            getRecordPlannedMealId(record) == null &&
+            getMealType(record) === mealType &&
+            plannedFoodId != null &&
+            String(record.food?.id) === String(plannedFoodId)
         );
 
     });
 
     return match || null;
+}
+
+
+function getRecordPlannedMealId(record) {
+
+    return record.comparison?.plannedMealId ??
+        record.plannedMealId ??
+        null;
 }
 
 
@@ -756,9 +773,11 @@ function getPlannedMealCompletionKey(meal) {
 
 function isRecordCompleted(recordId) {
 
+    // A food record is something the user actually ate, so it
+    // counts by default; it can be unticked on this device.
     return localStorage.getItem(
         getRecordCompletionKey(recordId)
-    ) === "true";
+    ) !== "false";
 }
 
 
@@ -907,7 +926,7 @@ function createCompletedRecordCard(record) {
     const actionContent = record.comparison
         ? `
             <a
-                href="compare_meal.html?recordId=${encodeURIComponent(record.id)}"
+                href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}"
                 class="record-action-button record-compare-button"
                 aria-label="Compare planned and actual meal"
             >
@@ -975,16 +994,19 @@ function createPlannedMealCard(meal) {
     const calories = Number(food.calories) || 0;
     const time = meal.time || meal.scheduledTime || "";
 
-    const completed = isPlannedMealCompleted(meal);
-
+    // Ticking a planned meal records it as eaten (POST /food-records
+    // linked to the planned meal), so it becomes a real record card.
     return `
-        <article class="meal-record-card ${completed ? "is-completed" : ""}">
+        <article class="meal-record-card">
 
-            ${createCompletionCheckbox(
-        getPlannedMealCompletionKey(meal),
-        completed,
-        foodName
-    )}
+            <button
+                type="button"
+                class="record-completion-checkbox"
+                data-action="log-planned"
+                data-planned-meal-id="${escapeHTML(meal.plannedMealId ?? meal.id)}"
+                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+                title="Mark as eaten"
+            ></button>
 
             <div class="record-information">
 
@@ -1121,15 +1143,28 @@ function renderMealRecords() {
 
 function renderActivePlan() {
 
+    const activePlanLink =
+        document.getElementById("activePlanLink");
+
     if (currentMealPlan?.name) {
 
         activePlanName.textContent =
             `Plan: ${currentMealPlan.name}`;
 
+        if (activePlanLink) {
+            activePlanLink.href =
+                `../meal_plan/manage_meal_plan_details.html?id=${encodeURIComponent(currentMealPlan.id)}`;
+        }
+
     } else {
 
         activePlanName.textContent =
-            "View meal plans";
+            "Create a meal plan for this day";
+
+        if (activePlanLink) {
+            activePlanLink.href =
+                `../meal_plan/create_meal_plan.html?date=${formatDateKey(selectedDate)}`;
+        }
 
     }
 }
@@ -1180,16 +1215,14 @@ async function loadHomeData() {
         // Load the selected date's records and
         // the user's nutrition goal.
 
+        // Load the selected date's records, the user's
+        // nutrition goal and the active meal plan of the date.
+
         await Promise.all([
             loadFoodRecords(),
-            loadNutritionGoal()
+            loadNutritionGoal(),
+            loadMealPlanForDate()
         ]);
-
-
-        // Meal-plan data is currently loaded from
-        // the existing localStorage implementation.
-
-        loadLocalMealPlan();
 
 
         // Render screen.
@@ -1233,7 +1266,56 @@ function changeSelectedDate(amount) {
 
 // ==========================================
 // MARK PLANNED MEAL AS EATEN
+// Creates a food record linked to the planned meal, so the
+// planned vs. actual comparison is available afterwards.
 // ==========================================
+
+async function logPlannedMeal(button) {
+
+    const plannedMealId = button.dataset.plannedMealId;
+
+    const meal = getPlannedMeals().find(item =>
+        String(item.plannedMealId ?? item.id) === String(plannedMealId)
+    );
+
+    if (!meal) {
+        return;
+    }
+
+    const food = getPlannedFood(meal);
+
+    // Eaten on the selected date, at the slot's usual time
+    // (or now, when logging today's meal).
+    const isToday = isSameDate(selectedDate, new Date());
+    const now = new Date();
+    const time = isToday
+        ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+        : String(meal.time || "12:00").padStart(5, "0");
+
+    button.disabled = true;
+
+    try {
+
+        await foodRecordApi.createRecord({
+            mealType: getMealType(meal),
+            foodId: food.foodId,
+            plannedMealId: Number(plannedMealId),
+            servings: Number(food.servings) || 1,
+            consumedAt: `${formatDateKey(selectedDate)}T${time}:00`
+        });
+
+        await loadHomeData();
+
+    } catch (error) {
+
+        console.error("Failed to record planned meal:", error);
+
+        button.disabled = false;
+
+        alert(error.message || "Unable to record this meal.");
+    }
+}
+
 
 // ==========================================
 // TOGGLE FRONTEND COMPLETION STATUS
@@ -1248,7 +1330,7 @@ function toggleMealCompletion(button) {
     }
 
     const currentlyCompleted =
-        localStorage.getItem(key) === "true";
+        localStorage.getItem(key) !== "false";
 
     setCompletionStatus(
         key,
@@ -1306,16 +1388,14 @@ mealRecordsContainer.addEventListener("click", event => {
     }
 
 
-    // 2. Preserve the existing mark-as-eaten behavior.
-    const markButton = event.target.closest(
-        '[data-action="mark-eaten"]'
+    // 2. Record a planned meal as eaten.
+    const logButton = event.target.closest(
+        '[data-action="log-planned"]'
     );
 
-    if (markButton) {
-        markPlannedMealAsEaten(
-            markButton.dataset.mealId,
-            markButton
-        );
+    if (logButton) {
+        event.stopPropagation();
+        logPlannedMeal(logButton);
         return;
     }
 

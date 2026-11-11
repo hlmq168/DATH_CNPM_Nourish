@@ -1,59 +1,9 @@
 // ==========================================
-// MOCK MEAL PLAN DATA
+// UC07 - MANAGE MEAL PLANS
+// Stage 3: Edit Plan (PATCH /api/meal-plans/{id})
+// Foods are picked from the food database; the backend checks the
+// plan against allergies, disliked foods and the calorie target.
 // ==========================================
-
-const mockMealPlan = {
-    id: 1,
-    name: "Recommended plan",
-    date: "Thu, 15 Oct 2026",
-    calorieGoal: 2150,
-
-    meals: [
-        {
-            type: "Breakfast",
-            foods: [
-                {
-                    id: 1,
-                    name: "Oatmeal, banana & chia",
-                    calories: 420,
-                    protein: 14,
-                    carbs: 68,
-                    fat: 10
-                }
-            ]
-        },
-        {
-            type: "Lunch",
-            foods: [
-                {
-                    id: 2,
-                    name: "Grilled chicken rice bowl",
-                    calories: 650,
-                    protein: 45,
-                    carbs: 70,
-                    fat: 18
-                }
-            ]
-        },
-        {
-            type: "Snack",
-            foods: []
-        },
-        {
-            type: "Dinner",
-            foods: [
-                {
-                    id: 3,
-                    name: "Salmon & steamed veggies",
-                    calories: 610,
-                    protein: 42,
-                    carbs: 38,
-                    fat: 30
-                }
-            ]
-        }
-    ]
-};
 
 
 // ==========================================
@@ -61,35 +11,34 @@ const mockMealPlan = {
 // ==========================================
 
 const mealSections = document.getElementById("mealSections");
-
 const planSubtitle = document.getElementById("planSubtitle");
-
 const mealCountElement = document.getElementById("mealCount");
 const calorieSummaryElement = document.getElementById("calorieSummary");
 const summaryProgressFill = document.getElementById("summaryProgressFill");
-
 const warningCard = document.getElementById("warningCard");
 const warningTitle = document.getElementById("warningTitle");
 const warningMessage = document.getElementById("warningMessage");
-
 const backButton = document.getElementById("backButton");
 const cancelButton = document.getElementById("cancelButton");
 const saveButton = document.getElementById("saveButton");
-
 const toastMessage = document.getElementById("toastMessage");
 
 
 // ==========================================
-// CURRENT MEAL PLAN
+// PAGE STATE
 // ==========================================
 
-const STORAGE_KEY = `mealPlan_${mockMealPlan.id}`;
+const planId = new URLSearchParams(window.location.search).get("id");
 
-let currentMealPlan = structuredClone(mockMealPlan);
+let currentMealPlan = null;
 
-let originalPlan = null;
+// Temporary keys for foods added on this screen (not saved yet).
+let nextLocalKey = 1;
 
-let nextFoodId = 4;
+// Slot whose food search panel is open.
+let openSearchSlot = null;
+let searchTimer = null;
+let searchCounter = 0;
 
 
 // ==========================================
@@ -97,7 +46,7 @@ let nextFoodId = 4;
 // ==========================================
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
         const entities = {
             "&": "&amp;",
             "<": "&lt;",
@@ -110,102 +59,49 @@ function escapeHTML(value) {
     });
 }
 
-
 function formatNumber(value) {
-    return Number(value).toLocaleString("en-US");
+    return Number(value).toLocaleString("en-US", {
+        maximumFractionDigits: 1
+    });
 }
 
+let toastTimer = null;
 
 function showToast(message) {
     toastMessage.textContent = message;
     toastMessage.classList.add("show");
 
-    setTimeout(() => {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
         toastMessage.classList.remove("show");
-    }, 2500);
+    }, 3000);
 }
+
+function goToDetails() {
+    window.location.href =
+        `manage_meal_plan_details.html?id=${encodeURIComponent(planId)}`;
+}
+
+function findMeal(slot) {
+    return currentMealPlan.meals.find(meal => meal.slot === slot);
+}
+
 
 // ==========================================
 // LOAD EXISTING MEAL PLAN
 // ==========================================
 
-function loadExistingMealPlan() {
+async function loadExistingMealPlan() {
+    const detail = await mealPlanApi.getPlan(planId);
+    const plan = mealPlanView.toPlan(detail);
 
-    const params = new URLSearchParams(window.location.search);
+    plan.meals.forEach(meal => {
+        meal.foods.forEach(food => {
+            food.key = `saved-${food.plannedMealId}`;
+        });
+    });
 
-    const planId = params.get("id") || mockMealPlan.id;
-
-    const savedPlan = localStorage.getItem(
-        `mealPlan_${planId}`
-    );
-
-    if (!savedPlan) {
-
-        // Fallback when the page is opened directly
-        currentMealPlan = structuredClone(mockMealPlan);
-
-        originalPlan = {
-            id: mockMealPlan.id,
-            name: mockMealPlan.name,
-            date: mockMealPlan.date,
-            status: "Active",
-
-            nutrition: {
-                calorieGoal: mockMealPlan.calorieGoal,
-
-                protein: { goal: 120 },
-                carbs: { goal: 250 },
-                fat: { goal: 70 }
-            }
-        };
-
-        return;
-    }
-
-    originalPlan = JSON.parse(savedPlan);
-
-    // Convert the Details screen data structure
-    // into the structure used by this update screen
-    currentMealPlan = {
-
-        id: originalPlan.id,
-
-        name: originalPlan.name,
-
-        date: originalPlan.date,
-
-        calorieGoal: originalPlan.nutrition.calorieGoal,
-
-        meals: originalPlan.meals.map(meal => ({
-
-            type: meal.type,
-
-            foods: meal.foods.map(food => ({
-                ...food
-            }))
-
-        }))
-
-    };
-
-    // Generate unique IDs for newly added foods
-    const existingIds = currentMealPlan.meals
-        .flatMap(meal => meal.foods)
-        .map(food => Number(food.id) || 0);
-
-    nextFoodId = Math.max(0, ...existingIds) + 1;
-
-    // Sync calorie goal with user's real goal from database
-    if (window.nutritionGoalApi) {
-        nutritionGoalApi.getGoal()
-            .then(goal => {
-                if (goal && currentMealPlan) {
-                    currentMealPlan.calorieGoal = Number(goal.dailyCalories || currentMealPlan.calorieGoal);
-                    renderPlanSummary();
-                }
-            })
-            .catch(() => {});
-    }
+    currentMealPlan = plan;
 }
 
 
@@ -218,12 +114,11 @@ function calculatePlanTotals() {
     let totalMeals = 0;
 
     currentMealPlan.meals.forEach(meal => {
-
         if (meal.foods.length > 0) {
             totalMeals++;
 
             meal.foods.forEach(food => {
-                totalCalories += Number(food.calories);
+                totalCalories += Number(food.calories) || 0;
             });
         }
     });
@@ -236,124 +131,137 @@ function calculatePlanTotals() {
 
 
 // ==========================================
-// CREATE FOOD ROW
+// RENDER
 // ==========================================
 
-function createFoodRow(food, mealType) {
+function createFoodRow(food, slot) {
+    const servings = Number(food.servings) || 1;
+    const portion = servings === 1 ? "1 serving" : `${formatNumber(servings)} servings`;
 
     return `
         <div class="meal-food-row">
-
             <div class="food-card">
-
                 <div class="food-thumbnail">
-                    <img
-                        src="../../../assets/icon/utensils.svg"
-                        alt=""
-                    >
+                    <img src="../../../assets/icon/utensils.svg" alt="">
                 </div>
 
                 <div class="food-information">
-
                     <p class="food-name">
                         ${escapeHTML(food.name)}
                     </p>
 
                     <p class="food-macros">
-                        P ${food.protein}g ·
-                        C ${food.carbs}g ·
-                        F ${food.fat}g
+                        ${portion} ·
+                        P ${formatNumber(food.protein)}g ·
+                        C ${formatNumber(food.carbs)}g ·
+                        F ${formatNumber(food.fat)}g
                     </p>
-
                 </div>
 
                 <span class="food-calories">
-                    ${formatNumber(food.calories)} kcal
+                    ${formatNumber(Math.round(food.calories))} kcal
                 </span>
-
             </div>
 
             <button
                 type="button"
                 class="remove-food-button"
                 data-action="remove-food"
-                data-meal="${escapeHTML(mealType)}"
-                data-food-id="${food.id}"
+                data-slot="${escapeHTML(slot)}"
+                data-food-key="${escapeHTML(food.key)}"
                 aria-label="Remove ${escapeHTML(food.name)}"
             >
-                <img
-                    src="../../../assets/icon/icon_x.svg"
-                    alt=""
-                >
+                <img src="../../../assets/icon/icon_x.svg" alt="">
             </button>
-
         </div>
     `;
 }
 
+function createSearchPanel(meal) {
+    if (openSearchSlot !== meal.slot) {
+        return "";
+    }
 
-// ==========================================
-// CREATE MEAL SECTION
-// ==========================================
+    return `
+        <div class="food-search-panel" data-slot="${escapeHTML(meal.slot)}">
+            <input
+                type="search"
+                class="food-search-input"
+                placeholder="Search foods for ${escapeHTML(meal.type.toLowerCase())}..."
+                autocomplete="off"
+            >
+
+            <div class="food-search-servings">
+                <label>
+                    Servings
+                    <select class="food-search-servings-select">
+                        <option value="0.5">0.5</option>
+                        <option value="1" selected>1</option>
+                        <option value="1.5">1.5</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="food-search-results-list" aria-live="polite">
+                <p class="food-search-hint">Type at least 2 characters.</p>
+            </div>
+        </div>
+    `;
+}
 
 function createMealSection(meal) {
+    const foodRows = meal.foods
+        .map(food => createFoodRow(food, meal.slot))
+        .join("");
 
-    const foodContent = meal.foods.length > 0
-
-        ? meal.foods.map(food =>
-            createFoodRow(food, meal.type)
-        ).join("")
-
-        : `
-            <button
-                type="button"
-                class="add-food-button"
-                data-action="add-food"
-                data-meal="${escapeHTML(meal.type)}"
-            >
-                <span>+</span>
-                Add food to ${escapeHTML(meal.type.toLowerCase())}
-            </button>
-        `;
+    const addLabel = meal.foods.length > 0
+        ? `Add another food to ${escapeHTML(meal.type.toLowerCase())}`
+        : `Add food to ${escapeHTML(meal.type.toLowerCase())}`;
 
     return `
         <section class="meal-section">
-
             <h2 class="meal-section-title">
                 ${escapeHTML(meal.type)}
             </h2>
 
-            ${foodContent}
+            ${foodRows}
 
+            <button
+                type="button"
+                class="add-food-button"
+                data-action="add-food"
+                data-slot="${escapeHTML(meal.slot)}"
+            >
+                <span>+</span>
+                ${addLabel}
+            </button>
+
+            ${createSearchPanel(meal)}
         </section>
     `;
 }
 
-
-// ==========================================
-// RENDER ALL MEAL SECTIONS
-// ==========================================
-
 function renderMealSections() {
-
     mealSections.innerHTML = currentMealPlan.meals
         .map(meal => createMealSection(meal))
         .join("");
+
+    const searchInput = mealSections.querySelector(".food-search-input");
+
+    if (searchInput) {
+        searchInput.focus();
+    }
 }
 
-
-// ==========================================
-// UPDATE PLAN SUMMARY
-// ==========================================
-
 function updatePlanSummary() {
-
     const {
         totalCalories,
         totalMeals
     } = calculatePlanTotals();
 
-    const calorieGoal = currentMealPlan.calorieGoal;
+    const calorieGoal = currentMealPlan.nutrition.calorieGoal;
 
     const progress = calorieGoal > 0
         ? Math.min((totalCalories / calorieGoal) * 100, 100)
@@ -362,37 +270,48 @@ function updatePlanSummary() {
     mealCountElement.textContent =
         `Plan total · ${totalMeals} meals`;
 
-    calorieSummaryElement.textContent =
-        `${formatNumber(totalCalories)} / ${formatNumber(calorieGoal)} kcal`;
+    calorieSummaryElement.textContent = calorieGoal > 0
+        ? `${formatNumber(Math.round(totalCalories))} / ${formatNumber(calorieGoal)} kcal`
+        : `${formatNumber(Math.round(totalCalories))} kcal`;
 
     summaryProgressFill.style.width = `${progress}%`;
 
     updateWarning(totalCalories);
 }
 
-
-// ==========================================
-// UPDATE WARNING
-// ==========================================
-
 function updateWarning(totalCalories) {
+    const calorieGoal = currentMealPlan.nutrition.calorieGoal;
 
-    const calorieGoal = currentMealPlan.calorieGoal;
+    if (calorieGoal <= 0) {
+        warningCard.hidden = true;
+        return;
+    }
+
+    // The backend rejects plans more than 10% above the goal.
+    const limit = calorieGoal * 1.1;
+
+    if (totalCalories > limit) {
+        warningCard.hidden = false;
+        warningTitle.textContent = "Plan is above your goal";
+        warningMessage.textContent =
+            `Your plan is ${formatNumber(Math.round(totalCalories - calorieGoal))} kcal above your goal. Plans more than 10% over the goal cannot be saved.`;
+        return;
+    }
 
     const isBelowGoal = totalCalories < calorieGoal;
 
     warningCard.hidden = !isBelowGoal;
 
     if (isBelowGoal) {
-
-        const difference = calorieGoal - totalCalories;
-
         warningTitle.textContent = "Nutrition below your goal";
-
         warningMessage.textContent =
-            `Your plan is now ${formatNumber(difference)} kcal below your goal. Add food or save as is.`;
-
+            `Your plan is now ${formatNumber(Math.round(calorieGoal - totalCalories))} kcal below your goal. Add food or save as is.`;
     }
+}
+
+function renderAll() {
+    renderMealSections();
+    updatePlanSummary();
 }
 
 
@@ -400,70 +319,95 @@ function updateWarning(totalCalories) {
 // REMOVE FOOD
 // ==========================================
 
-function removeFood(mealType, foodId) {
-
-    const meal = currentMealPlan.meals.find(
-        item => item.type === mealType
-    );
+function removeFood(slot, foodKey) {
+    const meal = findMeal(slot);
 
     if (!meal) return;
 
-    meal.foods = meal.foods.filter(
-        food => food.id !== foodId
-    );
+    meal.foods = meal.foods.filter(food => food.key !== foodKey);
 
-    renderMealSections();
-    updatePlanSummary();
-
+    renderAll();
     showToast("Food removed from your plan.");
 }
 
 
 // ==========================================
-// ADD FOOD
+// ADD FOOD (search the food database)
 // ==========================================
 
-function addFood(mealType) {
+function toggleSearchPanel(slot) {
+    openSearchSlot = openSearchSlot === slot ? null : slot;
+    renderMealSections();
+}
 
-    const meal = currentMealPlan.meals.find(
-        item => item.type === mealType
-    );
+async function searchFoods(query, resultsElement) {
+    const requestId = ++searchCounter;
+
+    resultsElement.innerHTML = `<p class="food-search-hint">Searching...</p>`;
+
+    try {
+        const response = await foodApi.searchFoods(query, 0, 10);
+
+        if (requestId !== searchCounter) return;
+
+        const foods = response?.items || [];
+
+        if (foods.length === 0) {
+            resultsElement.innerHTML = `<p class="food-search-hint">No matching foods found.</p>`;
+            return;
+        }
+
+        resultsElement.innerHTML = foods.map(food => `
+            <button
+                type="button"
+                class="food-search-result"
+                data-action="pick-food"
+                data-food-id="${escapeHTML(food.id)}"
+            >
+                <strong>${escapeHTML(food.name)}</strong>
+                <span>
+                    ${formatNumber(food.calories)} kcal per serving
+                    (${formatNumber(food.servingSize)} ${escapeHTML(food.servingUnit || "")})
+                </span>
+            </button>
+        `).join("");
+    } catch (error) {
+        if (requestId !== searchCounter) return;
+
+        resultsElement.innerHTML =
+            `<p class="food-search-hint">${escapeHTML(error.message || "Unable to search foods.")}</p>`;
+    }
+}
+
+async function addFood(slot, foodId, servings) {
+    const meal = findMeal(slot);
 
     if (!meal) return;
 
-    const foodName = prompt("Enter food name:");
+    try {
+        const food = await foodApi.getFood(foodId);
+        const factor = Number(servings) || 1;
 
-    if (!foodName || !foodName.trim()) {
-        return;
+        meal.foods.push({
+            key: `new-${nextLocalKey++}`,
+            plannedMealId: null,
+            foodId: food.id,
+            name: food.name,
+            servings: factor,
+            calories: mealPlanView.round(food.calories * factor),
+            protein: mealPlanView.round(food.proteinGrams * factor),
+            carbs: mealPlanView.round(food.carbohydrateGrams * factor),
+            fat: mealPlanView.round(food.fatGrams * factor)
+        });
+
+        openSearchSlot = null;
+
+        renderAll();
+        showToast(`${food.name} added to ${meal.type.toLowerCase()}.`);
+    } catch (error) {
+        console.error("Failed to add food:", error);
+        showToast(error.message || "Unable to add this food.");
     }
-
-    const caloriesInput = prompt("Enter calories (kcal):");
-
-    if (
-        caloriesInput === null ||
-        caloriesInput.trim() === "" ||
-        !Number.isFinite(Number(caloriesInput)) ||
-        Number(caloriesInput) < 0
-    ) {
-        showToast("Please enter a valid calorie value.");
-        return;
-    }
-
-    const newFood = {
-        id: nextFoodId++,
-        name: foodName.trim(),
-        calories: Number(caloriesInput),
-        protein: 0,
-        carbs: 0,
-        fat: 0
-    };
-
-    meal.foods.push(newFood);
-
-    renderMealSections();
-    updatePlanSummary();
-
-    showToast("Food added to your plan.");
 }
 
 
@@ -472,27 +416,44 @@ function addFood(mealType) {
 // ==========================================
 
 mealSections.addEventListener("click", event => {
-
     const actionButton = event.target.closest("[data-action]");
 
     if (!actionButton) return;
 
     const action = actionButton.dataset.action;
-    const mealType = actionButton.dataset.meal;
 
     if (action === "remove-food") {
-
-        const foodId = Number(actionButton.dataset.foodId);
-
-        removeFood(mealType, foodId);
-
+        removeFood(actionButton.dataset.slot, actionButton.dataset.foodKey);
     }
 
     if (action === "add-food") {
-
-        addFood(mealType);
-
+        toggleSearchPanel(actionButton.dataset.slot);
     }
+
+    if (action === "pick-food") {
+        const panel = actionButton.closest(".food-search-panel");
+        const servings = panel.querySelector(".food-search-servings-select").value;
+
+        addFood(panel.dataset.slot, actionButton.dataset.foodId, servings);
+    }
+});
+
+mealSections.addEventListener("input", event => {
+    if (!event.target.matches(".food-search-input")) return;
+
+    const panel = event.target.closest(".food-search-panel");
+    const resultsElement = panel.querySelector(".food-search-results-list");
+    const query = event.target.value.trim();
+
+    clearTimeout(searchTimer);
+
+    if (query.length < 2) {
+        searchCounter++;
+        resultsElement.innerHTML = `<p class="food-search-hint">Type at least 2 characters.</p>`;
+        return;
+    }
+
+    searchTimer = setTimeout(() => searchFoods(query, resultsElement), 300);
 });
 
 
@@ -500,101 +461,31 @@ mealSections.addEventListener("click", event => {
 // SAVE CHANGES
 // ==========================================
 
-function saveChanges() {
-
-    const totals = calculatePlanTotals();
-
-    const totalMacros = {
-        protein: 0,
-        carbs: 0,
-        fat: 0
-    };
-
-    currentMealPlan.meals.forEach(meal => {
-
-        meal.foods.forEach(food => {
-
-            totalMacros.protein += Number(food.protein) || 0;
-            totalMacros.carbs += Number(food.carbs) || 0;
-            totalMacros.fat += Number(food.fat) || 0;
-
-        });
-
-    });
-
-    const savedPlan = {
-
-        ...originalPlan,
-
-        id: currentMealPlan.id,
-
-        name: currentMealPlan.name,
-
-        date: currentMealPlan.date,
-
-        nutrition: {
-
-            ...originalPlan.nutrition,
-
-            calories: totals.totalCalories,
-
-            calorieGoal: currentMealPlan.calorieGoal,
-
-            protein: {
-                current: totalMacros.protein,
-                goal: originalPlan.nutrition.protein.goal
-            },
-
-            carbs: {
-                current: totalMacros.carbs,
-                goal: originalPlan.nutrition.carbs.goal
-            },
-
-            fat: {
-                current: totalMacros.fat,
-                goal: originalPlan.nutrition.fat.goal
-            }
-
-        },
-
-        meals: currentMealPlan.meals.map(meal => {
-
-            const previousMeal = originalPlan.meals.find(
-                item => item.type === meal.type
-            );
-
-            return {
-
-                id: previousMeal?.id ?? meal.type,
-
-                type: meal.type,
-
-                time: previousMeal?.time ?? "",
-
-                foods: meal.foods.map(food => ({
-                    ...food
-                }))
-
-            };
-
-        })
-
-    };
-
-    localStorage.setItem(
-        `mealPlan_${savedPlan.id}`,
-        JSON.stringify(savedPlan)
+async function saveChanges() {
+    const meals = currentMealPlan.meals.flatMap(meal =>
+        meal.foods.map(food => ({
+            id: food.plannedMealId || null,
+            slot: meal.slot,
+            foodId: food.foodId,
+            servings: food.servings
+        }))
     );
 
-    showToast("Meal plan changes saved.");
+    saveButton.disabled = true;
 
-    // Return to Plan Details after saving
-    setTimeout(() => {
+    try {
+        await mealPlanApi.updatePlan(planId, { meals });
 
-        window.location.href =
-            `manage_meal_plan_details.html?id=${savedPlan.id}`;
+        showToast("Meal plan changes saved.");
 
-    }, 500);
+        setTimeout(goToDetails, 500);
+    } catch (error) {
+        console.error("Failed to save meal plan:", error);
+
+        showToast(mealPlanView.errorMessage(error, "Unable to save your changes."));
+
+        saveButton.disabled = false;
+    }
 }
 
 
@@ -602,16 +493,34 @@ function saveChanges() {
 // INITIALIZE PAGE
 // ==========================================
 
-function initializeUpdatePage() {
+async function initializeUpdatePage() {
+    if (!sessionService.isAuthenticated()) {
+        window.location.href = "../auth/login.html";
+        return;
+    }
 
-    loadExistingMealPlan();
+    if (!planId) {
+        window.location.href = "manage_meal_plan.html";
+        return;
+    }
 
-    planSubtitle.textContent =
-        `${currentMealPlan.name} · ${currentMealPlan.date}`;
+    saveButton.disabled = true;
+    planSubtitle.textContent = "Loading plan...";
 
-    renderMealSections();
+    try {
+        await loadExistingMealPlan();
 
-    updatePlanSummary();
+        planSubtitle.textContent =
+            `${currentMealPlan.name} · ${currentMealPlan.date}`;
+
+        renderAll();
+        saveButton.disabled = false;
+    } catch (error) {
+        console.error("Failed to load meal plan:", error);
+
+        planSubtitle.textContent =
+            mealPlanView.errorMessage(error, "Unable to load this meal plan.");
+    }
 }
 
 
@@ -620,22 +529,8 @@ function initializeUpdatePage() {
 // ==========================================
 
 saveButton.addEventListener("click", saveChanges);
-
-
-cancelButton.addEventListener("click", () => {
-
-    window.location.href =
-        `manage_meal_plan_details.html?id=${currentMealPlan.id}`;
-
-});
-
-
-backButton.addEventListener("click", () => {
-
-    window.location.href =
-        `manage_meal_plan_details.html?id=${currentMealPlan.id}`;
-
-});
+cancelButton.addEventListener("click", goToDetails);
+backButton.addEventListener("click", goToDetails);
 
 
 // ==========================================

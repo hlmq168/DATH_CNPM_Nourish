@@ -1,11 +1,21 @@
+// ==========================================
+// UC-03 - MANAGE PERSONAL PROFILE
+// GET/PATCH /api/users/me
+// ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // Personal Information Screen
     function initializePersonalInformation() {
         const form = document.getElementById("personalInfoForm");
 
         if (!form) return;
+
+        if (!sessionService.isAuthenticated()) {
+            window.location.href = "../auth/login.html";
+            return;
+        }
+
+        const saveButton = document.querySelector('.save-button[form="personalInfoForm"]');
 
         // Form fields
         const fields = {
@@ -25,15 +35,34 @@ document.addEventListener("DOMContentLoaded", () => {
             dateOfBirth: document.getElementById("date-of-birth-error")
         };
 
-        // Populate fields from current session if available
-        if (window.sessionService) {
-            const user = sessionService.getUser();
-            if (user) {
-                if (fields.fullName && user.name) fields.fullName.value = user.name;
-                if (fields.username && user.name) fields.username.value = user.name.toLowerCase().replace(/\s+/g, "_");
-                if (fields.email && user.email) fields.email.value = user.email;
-            }
+        function toUsername(name) {
+            return String(name || "").trim().toLowerCase().replace(/\s+/g, "_");
         }
+
+        function fillForm(profile) {
+            fields.fullName.value = profile.name || "";
+            fields.username.value = toUsername(profile.name);
+            fields.email.value = profile.email || "";
+            fields.gender.value = profile.gender ? String(profile.gender).toLowerCase() : "";
+            fields.dateOfBirth.value = profile.dateOfBirth || "";
+        }
+
+        // Show the cached session data first, then the saved profile.
+        const cachedUser = sessionService.getUser();
+
+        if (cachedUser) {
+            fillForm({ name: cachedUser.name, email: cachedUser.email });
+        }
+
+        userApi.getProfile()
+            .then(fillForm)
+            .catch((error) => {
+                console.error("Failed to load profile:", error);
+            });
+
+        fields.fullName.addEventListener("input", () => {
+            fields.username.value = toUsername(fields.fullName.value);
+        });
 
         // Display an error
         function showError(fieldName, message) {
@@ -62,7 +91,6 @@ document.addEventListener("DOMContentLoaded", () => {
         // Get today's date in local YYYY-MM-DD format
         function getToday() {
             const today = new Date();
-
             const year = today.getFullYear();
             const month = String(today.getMonth() + 1).padStart(2, "0");
             const day = String(today.getDate()).padStart(2, "0");
@@ -78,72 +106,31 @@ document.addEventListener("DOMContentLoaded", () => {
             clearError(fieldName);
 
             switch (fieldName) {
-
                 case "fullName":
                     if (!value) {
-                        showError(
-                            fieldName,
-                            "Please enter your full name."
-                        );
+                        showError(fieldName, "Please enter your full name.");
+                        return false;
+                    }
+                    if (value.length > 100) {
+                        showError(fieldName, "Name must not exceed 100 characters.");
                         return false;
                     }
                     break;
-
-                case "username":
-                    if (!value) {
-                        showError(
-                            fieldName,
-                            "Please enter a username."
-                        );
-                        return false;
-                    }
-                    break;
-
-                case "email": {
-                    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-                    if (!value) {
-                        showError(
-                            fieldName,
-                            "Please enter your email."
-                        );
-                        return false;
-                    }
-
-                    if (!emailPattern.test(value)) {
-                        showError(
-                            fieldName,
-                            "Please enter a valid email address."
-                        );
-                        return false;
-                    }
-                    break;
-                }
 
                 case "gender":
                     if (!value) {
-                        showError(
-                            fieldName,
-                            "Please select your gender."
-                        );
+                        showError(fieldName, "Please select your gender.");
                         return false;
                     }
                     break;
 
                 case "dateOfBirth":
                     if (!value) {
-                        showError(
-                            fieldName,
-                            "Please select your date of birth."
-                        );
+                        showError(fieldName, "Please select your date of birth.");
                         return false;
                     }
-
-                    if (value > getToday()) {
-                        showError(
-                            fieldName,
-                            "Date of birth cannot be in the future."
-                        );
+                    if (value >= getToday()) {
+                        showError(fieldName, "Date of birth must be in the past.");
                         return false;
                     }
                     break;
@@ -152,11 +139,13 @@ document.addEventListener("DOMContentLoaded", () => {
             return true;
         }
 
-        // Validate the entire form
+        // Username and email are read-only, so only these are validated.
+        const editableFields = ["fullName", "gender", "dateOfBirth"];
+
         function validateForm() {
             let isValid = true;
 
-            Object.keys(fields).forEach((fieldName) => {
+            editableFields.forEach((fieldName) => {
                 if (!validateField(fieldName)) {
                     isValid = false;
                 }
@@ -166,7 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         // Revalidate fields when users edit them
-        Object.keys(fields).forEach((fieldName) => {
+        editableFields.forEach((fieldName) => {
             const field = fields[fieldName];
 
             const eventType =
@@ -175,57 +164,87 @@ document.addEventListener("DOMContentLoaded", () => {
                     : "input";
 
             field.addEventListener(eventType, () => {
-
-                // Only revalidate fields that currently have errors
-                if (
-                    field.classList.contains("invalid") ||
-                    field.closest(".form-group").classList.contains("has-error")
-                ) {
+                if (field.closest(".form-group").classList.contains("has-error")) {
                     validateField(fieldName);
                 }
             });
         });
 
         // Show success notification
-        function showSuccessToast() {
+        function showToast(message) {
             const toast = document.getElementById("successToast");
+            const text = toast.querySelector("span, p");
+
+            if (text && message) {
+                text.textContent = message;
+            }
 
             toast.classList.add("show");
 
             setTimeout(() => {
-            toast.classList.remove("show");
+                toast.classList.remove("show");
             }, 3000);
         }
 
+        // Map API validation details onto the form fields.
+        const apiFieldMap = {
+            name: "fullName",
+            gender: "gender",
+            dateOfBirth: "dateOfBirth"
+        };
+
         // Form submission
-        form.addEventListener("submit", (event) => {
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
 
             if (!validateForm()) {
                 return;
             }
 
-            const personalInfoData = {
-            fullName: fields.fullName.value.trim(),
-            username: fields.username.value.trim(),
-            email: fields.email.value.trim(),
-            gender: fields.gender.value,
-            dateOfBirth: fields.dateOfBirth.value
+            const payload = {
+                name: fields.fullName.value.trim(),
+                gender: fields.gender.value.toUpperCase(),
+                dateOfBirth: fields.dateOfBirth.value
             };
 
-            console.log("Personal information validation passed.");
-            console.log(personalInfoData);
-
-            if (window.sessionService) {
-                const user = sessionService.getUser() || {};
-                user.name = personalInfoData.fullName;
-                user.email = personalInfoData.email;
-                sessionService.setAuth(sessionService.getToken(), user);
+            if (saveButton) {
+                saveButton.disabled = true;
             }
 
-            showSuccessToast();
+            try {
+                const profile = await userApi.updateProfile(payload);
 
-            // TODO: Integrate with the profile update API.
+                fillForm(profile);
+
+                // Keep the cached session user in sync for other screens.
+                const user = sessionService.getUser() || {};
+                user.name = profile.name;
+                user.email = profile.email;
+                sessionService.setAuth(sessionService.getToken(), user);
+
+                showToast("Personal information saved.");
+            } catch (error) {
+                console.error("Failed to update profile:", error);
+
+                const details = Array.isArray(error.details) ? error.details : [];
+                let shown = false;
+
+                details.forEach((detail) => {
+                    const fieldName = apiFieldMap[detail.field];
+                    if (fieldName) {
+                        showError(fieldName, detail.message);
+                        shown = true;
+                    }
+                });
+
+                if (!shown) {
+                    alert(error.message || "Unable to save your personal information.");
+                }
+            } finally {
+                if (saveButton) {
+                    saveButton.disabled = false;
+                }
+            }
         });
     }
 

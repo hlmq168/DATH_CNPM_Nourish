@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foods | Nourish Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../css/global.css">
+    <link rel="stylesheet" href="../../css/admin.css">
+</head>
+
+<body data-admin-page="foods">
+    <header class="admin-topbar">
+        <a href="users.html" class="admin-brand">Nourish</a>
+
+        <nav class="admin-tabs" aria-label="Admin sections">
+            <a href="users.html" class="admin-tab">Users</a>
+            <a href="foods.html" class="admin-tab active">Foods</a>
+        </nav>
+
+        <button type="button" class="admin-logout" id="logoutButton">Log out</button>
+    </header>
+
+    <main class="admin-main">
+
+        <!-- Food list (UC-11) -->
+        <section class="admin-card" id="listView">
+            <div class="admin-card-header">
+                <h1>Food List</h1>
+
+                <input type="search" class="admin-search" id="searchInput"
+                       placeholder="Search foods..." aria-label="Search foods">
+
+                <button type="button" class="admin-button primary" id="createButton">+ Create Food</button>
+            </div>
+
+            <p class="admin-message" id="listMessage" hidden></p>
+
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Food Name</th>
+                            <th>Serving</th>
+                            <th>Energy</th>
+                            <th>P / C / F (g)</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Food detail / create -->
+        <section class="admin-card" id="detailView" hidden>
+            <button type="button" class="admin-back" id="backButton" aria-label="Back to food list">&lsaquo;</button>
+
+            <div class="admin-detail-header">
+                <h1 id="detailName">New food</h1>
+                <span class="status-badge" id="detailStatus" hidden>Active</span>
+            </div>
+
+            <form id="foodForm" class="admin-form" novalidate>
+                <div class="admin-detail-grid">
+                    <label class="admin-field">
+                        <span>Food name</span>
+                        <input type="text" id="foodName" maxlength="255" required>
+                    </label>
+
+                    <div class="admin-field-row">
+                        <label class="admin-field">
+                            <span>Serving size</span>
+                            <input type="number" id="servingSize" min="0" step="0.1" required>
+                        </label>
+                        <label class="admin-field">
+                            <span>Unit</span>
+                            <input type="text" id="servingUnit" maxlength="20" placeholder="g, ml, piece..." required>
+                        </label>
+                    </div>
+                </div>
+
+                <h2 class="admin-subtitle">Nutrition per serving</h2>
+
+                <div class="admin-nutrition-grid">
+                    <label class="admin-field">
+                        <span>Energy (kcal)</span>
+                        <input type="number" id="calories" min="0" step="0.1" required>
+                    </label>
+                    <label class="admin-field">
+                        <span>Protein (g)</span>
+                        <input type="number" id="proteinGrams" min="0" step="0.1" required>
+                    </label>
+                    <label class="admin-field">
+                        <span>Carbohydrate (g)</span>
+                        <input type="number" id="carbohydrateGrams" min="0" step="0.1" required>
+                    </label>
+                    <label class="admin-field">
+                        <span>Fat (g)</span>
+                        <input type="number" id="fatGrams" min="0" step="0.1" required>
+                    </label>
+                </div>
+
+                <p class="admin-message" id="detailMessage" hidden></p>
+
+                <div class="admin-actions">
+                    <button type="button" class="admin-button danger" id="deleteButton" hidden>Delete Food</button>
+                    <button type="button" class="admin-button" id="restoreButton" hidden>Restore Food</button>
+                    <button type="submit" class="admin-button primary" id="saveButton">Save</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script src="../../js/api.js"></script>
+    <script src="../../js/admin.js"></script>
+</body>
+
+</html>

@@ -278,7 +278,33 @@ document.addEventListener("DOMContentLoaded", () => {
     // Button event
     // -----------------------------
 
-    calculateButton.addEventListener("click", (event) => {
+    // Pre-fill weight and height from the profile when available.
+    if (window.userApi) {
+        userApi.getProfile()
+            .then((profile) => {
+                if (profile.weightKg && !currentWeightInput.value) {
+                    currentWeightInput.value = profile.weightKg;
+                    handleGoalChange();
+                }
+                if (profile.heightCm && !heightInput.value) {
+                    heightInput.value = profile.heightCm;
+                }
+            })
+            .catch(() => {});
+    }
+
+    // Stage 1 values -> body of POST /api/nutrition-goals/recommendations.
+    function toRecommendationRequest(data) {
+        return {
+            mainGoal: String(data.mainGoal || "").toUpperCase(),
+            currentWeightKg: data.currentWeight,
+            targetWeightKg: data.targetWeight,
+            heightCm: data.height,
+            activityLevel: String(data.activityLevel || "").toUpperCase().replace(/-/g, "_")
+        };
+    }
+
+    calculateButton.addEventListener("click", async (event) => {
         event.preventDefault();
 
         if (!validateForm()) {
@@ -290,6 +316,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Clear data from any previous nutrition-goals flow.
         sessionStorage.removeItem("recommendedNutritionGoals");
         sessionStorage.removeItem("savedNutritionGoals");
+        sessionStorage.removeItem("calculatedNutritionGoals");
 
         // Store Stage 1 data temporarily for Stage 2.
         sessionStorage.setItem(
@@ -297,17 +324,57 @@ document.addEventListener("DOMContentLoaded", () => {
             JSON.stringify(nutritionGoalsData)
         );
 
-        console.log("Nutrition Goals - Stage 1:", nutritionGoalsData);
+        const originalText = calculateButton.textContent;
+        calculateButton.disabled = true;
+        calculateButton.textContent = "Calculating...";
 
-        // Notify other scripts that Stage 1 is complete.
-        document.dispatchEvent(
-            new CustomEvent("nutritionGoalsStage1Complete", {
-                detail: nutritionGoalsData
-            })
-        );
+        try {
+            // The backend calculates the targets (Mifflin-St Jeor BMR x activity
+            // factor, adjusted for the goal) using age and gender from the profile.
+            const recommendation = await nutritionGoalApi.recommendGoal(
+                toRecommendationRequest(nutritionGoalsData)
+            );
 
-        // Navigate to Stage 2.
-        window.location.href = "nutrition_goals_stage2.html";
+            sessionStorage.setItem(
+                "calculatedNutritionGoals",
+                JSON.stringify({
+                    dailyCalories: Number(recommendation.dailyCalories),
+                    protein: Number(recommendation.proteinGrams),
+                    carbohydrates: Number(recommendation.carbohydrateGrams),
+                    fat: Number(recommendation.fatGrams),
+                    bmr: Number(recommendation.bmr),
+                    tdee: Number(recommendation.tdee)
+                })
+            );
+
+            window.location.href = "nutrition_goals_stage2.html";
+
+        } catch (err) {
+            console.error("Failed to calculate nutrition goals:", err);
+
+            calculateButton.disabled = false;
+            calculateButton.textContent = originalText;
+
+            if (err.code === "PROFILE_INCOMPLETE") {
+                const goToProfile = confirm(
+                    "We need your gender and date of birth to calculate your goals.\n" +
+                    "Open Personal Information now?"
+                );
+
+                if (goToProfile) {
+                    window.location.href = "personal_information.html";
+                }
+                return;
+            }
+
+            const details = Array.isArray(err.details)
+                ? err.details.map(detail => detail.message).filter(Boolean)
+                : [];
+
+            alert(details.length > 0
+                ? details.join("\n")
+                : (err.message || "Unable to calculate your nutrition goals."));
+        }
     });
 
     // -----------------------------
@@ -418,8 +485,52 @@ function initializeNutritionGoalsStage2() {
         );
     }
 
-    // Load the existing goal or use default recommendations.
+    // Targets calculated by the backend in Stage 1 of this flow, if any.
+    function readCalculatedGoals() {
+        try {
+            const stored = sessionStorage.getItem("calculatedNutritionGoals");
+            return stored ? JSON.parse(stored) : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // Load the recommendation from Stage 1, or else the existing goal.
     async function loadGoals() {
+        const calculated = readCalculatedGoals();
+
+        // Find out whether the user already has a goal (POST vs PATCH).
+        try {
+            const existing = await nutritionGoalApi.getGoal();
+            sessionStorage.setItem("hasExistingGoal", "true");
+            sessionStorage.setItem("existingNutritionGoal", JSON.stringify(existing));
+        } catch (err) {
+            if (err.status === 404) {
+                sessionStorage.setItem("hasExistingGoal", "false");
+                sessionStorage.removeItem("existingNutritionGoal");
+            }
+        }
+
+        if (calculated && Number(calculated.dailyCalories) > 0) {
+            displayGoals({
+                dailyCalories: Number(calculated.dailyCalories),
+                protein: Number(calculated.protein),
+                carbohydrates: Number(calculated.carbohydrates),
+                fat: Number(calculated.fat)
+            });
+            sessionStorage.setItem("goalsFromCalculation", "true");
+
+            // Label the screen as a recommendation rather than current goals.
+            const heading = document.querySelector("h1");
+            const cardTitle = recommendationCard.querySelector("h2");
+            if (heading) heading.textContent = "Your Recommended Nutrition Goals";
+            if (cardTitle) cardTitle.textContent = "Recommended daily goals";
+            if (useCurrentGoalsButton) useCurrentGoalsButton.textContent = "Use Recommended Goals";
+            return;
+        }
+
+        sessionStorage.removeItem("goalsFromCalculation");
+
         try {
             if (!window.nutritionGoalApi) {
                 throw new Error("Nutrition Goal API is unavailable.");
@@ -454,25 +565,8 @@ function initializeNutritionGoalsStage2() {
                 sessionStorage.setItem("hasExistingGoal", "false");
                 sessionStorage.removeItem("existingNutritionGoal");
 
-                // A new user must have completed Stage 1.
-                if (!sessionStorage.getItem("nutritionGoalsStage1")) {
-                    window.location.href = "nutrition_goals.html";
-                    return;
-                }
-
-                const defaultGoals = readDefaultGoals();
-
-                if (
-                    Object.values(defaultGoals).some(
-                        value => !Number.isFinite(value) || value <= 0
-                    )
-                ) {
-                    throw new Error("The default nutrition recommendations are invalid.");
-                }
-
-                displayGoals(defaultGoals);
-
-                console.log("Using default nutrition recommendations:", defaultGoals);
+                // A new user must calculate the recommendation in Stage 1.
+                window.location.href = "nutrition_goals.html";
                 return;
             }
 
@@ -521,20 +615,29 @@ function initializeNutritionGoalsStage2() {
             useCurrentGoalsButton.textContent = "Processing...";
 
             try {
+                const fromCalculation =
+                    sessionStorage.getItem("goalsFromCalculation") === "true";
+
+                let saved = null;
+
                 if (!hasExisting) {
                     // New user: create the first nutrition goal.
-                    const saved = await nutritionGoalApi.createGoal(payload);
+                    saved = await nutritionGoalApi.createGoal(payload);
+                } else if (fromCalculation) {
+                    // Existing user accepting a new recommendation: update.
+                    saved = await nutritionGoalApi.updateGoal(payload);
+                }
+                // Existing user keeping the current goal: nothing to save.
 
-                    if (saved) {
-                        sessionStorage.setItem(
-                            "existingNutritionGoal",
-                            JSON.stringify(saved)
-                        );
-                    }
+                if (saved) {
+                    sessionStorage.setItem(
+                        "existingNutritionGoal",
+                        JSON.stringify(saved)
+                    );
                 }
 
-                // Existing user: no changes are made on Stage 2,
-                // so no PATCH request is necessary.
+                sessionStorage.removeItem("calculatedNutritionGoals");
+                sessionStorage.removeItem("goalsFromCalculation");
 
                 sessionStorage.setItem("hasExistingGoal", "true");
                 sessionStorage.setItem(
@@ -702,8 +805,13 @@ function initializeNutritionGoalsStage3() {
 
             let saved = null;
 
+            // Values recalculated in Stage 1 differ from the saved goal
+            // even when they are not edited here, so they must be saved.
+            const fromCalculation =
+                sessionStorage.getItem("goalsFromCalculation") === "true";
+
             if (hasExisting) {
-                if (hasChanges) {
+                if (hasChanges || fromCalculation) {
                     // Existing user with modified values: PATCH.
                     if (!window.nutritionGoalApi) {
                         throw new Error("Nutrition Goal API is unavailable.");
@@ -748,6 +856,9 @@ function initializeNutritionGoalsStage3() {
                     JSON.stringify(saved)
                 );
             }
+
+            sessionStorage.removeItem("calculatedNutritionGoals");
+            sessionStorage.removeItem("goalsFromCalculation");
 
             window.location.href = "nutrition_goals_stage4.html";
 

@@ -112,10 +112,16 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             try {
-                await authApi.login({
+                const loginResult = await authApi.login({
                     email: emailInput.value.trim(),
                     password: passwordInput.value
                 });
+
+                // Administrators go to the admin dashboard.
+                if (loginResult?.user?.role === "ADMIN") {
+                    window.location.href = "../../admin/users.html";
+                    return;
+                }
 
                 // Check whether user already has goals
                 try {
@@ -346,7 +352,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const registrationData = {
                 name: fields.fullName.value.trim(),
                 email: fields.email.value.trim(),
-                password: fields.password.value
+                password: fields.password.value,
+                gender: fields.gender.value || null,
+                dateOfBirth: fields.dateOfBirth.value || null
             };
 
             try {

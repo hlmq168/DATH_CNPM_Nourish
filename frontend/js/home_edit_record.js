@@ -810,8 +810,126 @@ function createUpdateRequest() {
     }
 
 
+    // Manually entered nutrition (per serving) replaces the food:
+    // the backend recalculates the totals from these values.
+
+    if (selectedFood?.manual) {
+        requestData.customFoodName = selectedFood.name;
+        requestData.manualNutrition = {
+            calories: perServingNutrition.calories,
+            proteinGrams: perServingNutrition.proteinGrams,
+            carbohydrateGrams: perServingNutrition.carbohydrateGrams,
+            fatGrams: perServingNutrition.fatGrams
+        };
+    }
+
+
     return requestData;
 }
+
+
+// ==========================================
+// MANUAL NUTRITION ENTRY
+// ==========================================
+
+const manualEntryButton = document.getElementById("manualEntryButton");
+const manualEntryPanel = document.getElementById("manualEntryPanel");
+const manualFoodName = document.getElementById("manualFoodName");
+const manualCalories = document.getElementById("manualCalories");
+const manualProtein = document.getElementById("manualProtein");
+const manualCarbs = document.getElementById("manualCarbs");
+const manualFat = document.getElementById("manualFat");
+const manualEntryError = document.getElementById("manualEntryError");
+const manualCancelButton = document.getElementById("manualCancelButton");
+const manualApplyButton = document.getElementById("manualApplyButton");
+
+
+function openManualEntry() {
+
+    // Prefill with the current food so values can be corrected.
+    manualFoodName.value = selectedFood?.name || "";
+    manualCalories.value = Number(perServingNutrition.calories.toFixed(1));
+    manualProtein.value = Number(perServingNutrition.proteinGrams.toFixed(1));
+    manualCarbs.value = Number(perServingNutrition.carbohydrateGrams.toFixed(1));
+    manualFat.value = Number(perServingNutrition.fatGrams.toFixed(1));
+
+    manualEntryError.hidden = true;
+    foodSearchPanel.hidden = true;
+    manualEntryPanel.hidden = false;
+    manualFoodName.focus();
+}
+
+
+function closeManualEntry() {
+
+    manualEntryPanel.hidden = true;
+    manualEntryError.hidden = true;
+}
+
+
+function readManualValue(input, label, max) {
+
+    const raw = input.value.trim();
+
+    if (raw === "") {
+        return label === "Calories" ? NaN : 0;
+    }
+
+    const value = Number(raw);
+
+    if (!Number.isFinite(value) || value < 0 || value > max) {
+        throw new Error(`${label} must be between 0 and ${max}.`);
+    }
+
+    return value;
+}
+
+
+function applyManualEntry() {
+
+    try {
+
+        const name = manualFoodName.value.trim();
+
+        if (!name) {
+            throw new Error("Please enter a food name.");
+        }
+
+        const calories = readManualValue(manualCalories, "Calories", 5000);
+
+        if (Number.isNaN(calories)) {
+            throw new Error("Calories are required.");
+        }
+
+        const nutrition = {
+            calories,
+            proteinGrams: readManualValue(manualProtein, "Protein", 500),
+            carbohydrateGrams: readManualValue(manualCarbs, "Carbs", 1000),
+            fatGrams: readManualValue(manualFat, "Fat", 500)
+        };
+
+        selectedFood = {
+            id: null,
+            name,
+            manual: true
+        };
+
+        setPerServingNutrition(nutrition);
+        renderFoodInformation();
+        renderNutrition();
+        closeManualEntry();
+
+    } catch (error) {
+
+        manualEntryError.textContent = error.message;
+        manualEntryError.hidden = false;
+    }
+}
+
+
+manualEntryButton.addEventListener("click", openManualEntry);
+manualCancelButton.addEventListener("click", closeManualEntry);
+manualApplyButton.addEventListener("click", applyManualEntry);
 
 
 

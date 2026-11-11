@@ -530,3 +530,59 @@
         font-size: 13px;
     }
 }
+
+/* ========================================
+   Food-based preference lists (API)
+======================================== */
+
+.food-pref-section {
+    position: relative;
+}
+
+.food-pref-section .section-helper {
+    margin: -4px 0 10px;
+}
+
+.food-pref-section .food-search-results {
+    top: 112px;
+}
+
+.food-pref-section[data-preference="allergy"] .preference-chip {
+    color: #B91C1C;
+    background-color: #FEE2E2;
+    border-color: #DC2626;
+}
+
+.food-pref-section[data-preference="allergy"] .preference-chip button {
+    color: #B91C1C;
+}
+
+.food-pref-section[data-preference="disliked"] .preference-chip {
+    color: #92400E;
+    background-color: #FEF3C7;
+    border-color: #D97706;
+}
+
+.food-pref-section[data-preference="disliked"] .preference-chip button {
+    color: #92400E;
+}
+
+.empty-preference {
+    color: #94A3B8;
+    font-size: 13px;
+}
+
+.preference-status {
+    color: #64748B;
+    font-size: 13px;
+    text-align: center;
+}
+
+.preference-status.error {
+    color: #DC2626;
+}
+
+.done-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

@@ -126,6 +126,50 @@
                         id="foodSearchResults"
                     ></div>
 
+                    <button
+                        type="button"
+                        class="manual-entry-link"
+                        id="manualEntryButton"
+                    >
+                        Can't find it? Enter nutrition manually
+                    </button>
+
+                </div>
+
+                <!-- Manual nutrition entry (food not in the database) -->
+                <div class="manual-entry-panel" id="manualEntryPanel" hidden>
+                    <p class="manual-entry-title">Manual entry · values for ONE serving</p>
+
+                    <div class="manual-entry-field full">
+                        <label for="manualFoodName">Food name</label>
+                        <input type="text" id="manualFoodName" maxlength="255" placeholder="e.g. Homemade soup">
+                    </div>
+
+                    <div class="manual-entry-grid">
+                        <div class="manual-entry-field">
+                            <label for="manualCalories">Calories (kcal)</label>
+                            <input type="number" id="manualCalories" min="0" max="5000" step="1" inputmode="decimal">
+                        </div>
+                        <div class="manual-entry-field">
+                            <label for="manualProtein">Protein (g)</label>
+                            <input type="number" id="manualProtein" min="0" max="500" step="0.1" inputmode="decimal">
+                        </div>
+                        <div class="manual-entry-field">
+                            <label for="manualCarbs">Carbs (g)</label>
+                            <input type="number" id="manualCarbs" min="0" max="1000" step="0.1" inputmode="decimal">
+                        </div>
+                        <div class="manual-entry-field">
+                            <label for="manualFat">Fat (g)</label>
+                            <input type="number" id="manualFat" min="0" max="500" step="0.1" inputmode="decimal">
+                        </div>
+                    </div>
+
+                    <p class="manual-entry-error" id="manualEntryError" hidden></p>
+
+                    <div class="manual-entry-actions">
+                        <button type="button" class="manual-cancel-button" id="manualCancelButton">Cancel</button>
+                        <button type="button" class="manual-apply-button" id="manualApplyButton">Use these values</button>
+                    </div>
                 </div>
 
             </section>

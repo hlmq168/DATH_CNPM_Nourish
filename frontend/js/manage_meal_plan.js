@@ -5,51 +5,6 @@
 
 
 // ==========================================
-// MOCK DATA
-// Simulates the backend API response
-// ==========================================
-
-const mockMealPlans = [
-    {
-        id: 1,
-        name: "Recommended plan",
-        status: "Active",
-        date: "Today · Thu, 15 Oct 2026",
-        calories: 2080,
-        mealCount: 4,
-        progress: 92
-    },
-    {
-        id: 2,
-        name: "High-protein day",
-        status: "Manual",
-        date: "Fri, 16 Oct 2026",
-        calories: 2120,
-        mealCount: 4,
-        progress: 65
-    },
-    {
-        id: 3,
-        name: "Light vegetarian day",
-        status: "Recommended",
-        date: "Sat, 17 Oct 2026",
-        calories: 1980,
-        mealCount: 4,
-        progress: 45
-    },
-    {
-        id: 4,
-        name: "Weekend family meals",
-        status: "Manual",
-        date: "Sun, 18 Oct 2026",
-        calories: 2200,
-        mealCount: 3,
-        progress: 0
-    }
-];
-
-
-// ==========================================
 // DOM ELEMENTS
 // ==========================================
 
@@ -231,64 +186,50 @@ function showError() {
 
 
 // ==========================================
-// LOAD MEAL PLANS
+// LOAD MEAL PLANS FROM THE API
 // ==========================================
 
-async function loadMealPlans() {
-
-    showLoading();
-
+async function loadCalorieGoal() {
     try {
-
-        // Simulate a short loading delay
-        await new Promise(resolve => setTimeout(resolve, 300));
-
-        const mealPlans = mockMealPlans;
-
-        renderMealPlans(mealPlans);
-
-        loadingPlansMessage.hidden = true;
-
+        const goal = await nutritionGoalApi.getGoal();
+        return Number(goal.dailyCalories) || 0;
     } catch (error) {
-
-        console.error("Failed to load meal plans:", error);
-
-        showError();
+        return 0;
     }
 }
 
+function toCardData(plan, calorieGoal) {
+    const calories = Number(plan.totalCalories) || 0;
+    return {
+        id: plan.id,
+        name: plan.name,
+        status: mealPlanView.statusLabel(plan),
+        date: mealPlanView.formatDate(plan.date),
+        calories: Math.round(calories),
+        mealCount: plan.mealCount,
+        progress: calorieGoal > 0 ? (calories / calorieGoal) * 100 : 0
+    };
+}
 
-// ==========================================
-// BACKEND INTEGRATION - FUTURE
-// ==========================================
-
-/*
 async function loadMealPlans() {
-
     showLoading();
 
     try {
+        const [mealPlans, calorieGoal] = await Promise.all([
+            mealPlanApi.getPlans(),
+            loadCalorieGoal()
+        ]);
 
-        const response = await fetch("/api/meal-plans");
-
-        if (!response.ok) {
-            throw new Error("Failed to fetch meal plans");
-        }
-
-        const mealPlans = await response.json();
-
-        renderMealPlans(mealPlans);
+        renderMealPlans(
+            (mealPlans || []).map(plan => toCardData(plan, calorieGoal))
+        );
 
         loadingPlansMessage.hidden = true;
-
     } catch (error) {
-
         console.error("Failed to load meal plans:", error);
-
         showError();
     }
 }
-*/
 
 
 // ==========================================
@@ -296,6 +237,11 @@ async function loadMealPlans() {
 // ==========================================
 
 function initializeMealPlansPage() {
+    if (!sessionService.isAuthenticated()) {
+        window.location.href = "../auth/login.html";
+        return;
+    }
+
 
     loadMealPlans();
 

@@ -2,8 +2,21 @@
  * Centralized API client for Nourish application.
  * Connects frontend with Spring Boot REST API.
  */
-const API_BASE_URL = "http://localhost:8080/api";
-const LOGIN_PAGE_PATH = "/frontend/pages/user/auth/login.html";
+// When the pages are served by Spring Boot itself (port 8080) the API is on the same origin;
+// otherwise (e.g. VS Code Live Server) it is the backend on localhost:8080.
+const API_BASE_URL =
+    window.location.protocol.startsWith("http") && window.location.port === "8080"
+        ? `${window.location.origin}/api`
+        : "http://localhost:8080/api";
+
+// The login page relative to the "pages" folder, so it works whether the frontend is served
+// from "/pages/..." (Spring Boot) or "/frontend/pages/..." (Live Server).
+const LOGIN_PAGE_PATH = (() => {
+    const path = window.location.pathname;
+    const index = path.indexOf("/pages/");
+    const root = index >= 0 ? path.slice(0, index) : "";
+    return `${root}/pages/user/auth/login.html`;
+})();
 const TOKEN_KEY = "nourish_access_token";
 const USER_KEY = "nourish_user";
 
@@ -203,6 +216,33 @@ const nutritionGoalApi = {
             method: "PATCH",
             body: JSON.stringify(goalData)
         });
+    },
+
+    /**
+     * Recommended targets from the profile (age, gender) and
+     * { mainGoal, currentWeightKg, targetWeightKg, heightCm, activityLevel }.
+     */
+    async recommendGoal(data) {
+        return request("/nutrition-goals/recommendations", {
+            method: "POST",
+            body: JSON.stringify(data)
+        });
+    }
+};
+
+/**
+ * User Profile API (UC-03)
+ */
+const userApi = {
+    async getProfile() {
+        return request("/users/me", { method: "GET" });
+    },
+
+    async updateProfile(data) {
+        return request("/users/me", {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
     }
 };
 
@@ -277,7 +317,250 @@ const progressApi = {
     }
 };
 
+/**
+ * Dietary Preferences API (UC-04)
+ */
+const preferenceApi = {
+    async getPreferences() {
+        return request("/users/me/dietary-preferences", { method: "GET" });
+    },
+
+    /** { allergyFoodIds?, dislikedFoodIds?, preferredFoodIds? }: each sent list replaces that list. */
+    async updatePreferences(data) {
+        return request("/users/me/dietary-preferences", {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
+    }
+};
+
+/**
+ * Meal Plan API (UC-06, UC-07)
+ */
+const mealPlanApi = {
+    /** { date } or { from, to } or nothing for all plans. */
+    async getPlans(filters = {}) {
+        const params = new URLSearchParams();
+        Object.entries(filters).forEach(([key, value]) => {
+            if (value) params.append(key, value);
+        });
+        const query = params.toString() ? `?${params.toString()}` : "";
+        return request(`/meal-plans${query}`, { method: "GET" });
+    },
+
+    async getPlan(planId) {
+        return request(`/meal-plans/${encodeURIComponent(planId)}`, { method: "GET" });
+    },
+
+    /** The ACTIVE plan of a date (yyyy-MM-dd) with its meals, or null. */
+    async getActivePlanForDate(date) {
+        const plans = await this.getPlans({ date });
+        const active = (plans || []).find(plan => plan.status === "ACTIVE");
+        return active ? this.getPlan(active.id) : null;
+    },
+
+    async recommend(date, mealSlots) {
+        return request("/meal-plans/recommendations", {
+            method: "POST",
+            body: JSON.stringify({ date, mealSlots })
+        });
+    },
+
+    /** { name, date, creationType: RECOMMENDED|MANUAL, meals: [{ slot, foodId, servings }] } */
+    async createPlan(data) {
+        return request("/meal-plans", {
+            method: "POST",
+            body: JSON.stringify(data)
+        });
+    },
+
+    /** { name?, date?, meals?: [{ id?, slot, foodId, servings }] } */
+    async updatePlan(planId, data) {
+        return request(`/meal-plans/${encodeURIComponent(planId)}`, {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
+    },
+
+    async deletePlan(planId) {
+        return request(`/meal-plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
+    },
+
+    async getAlternatives(planId, mealId) {
+        return request(
+            `/meal-plans/${encodeURIComponent(planId)}/meals/${encodeURIComponent(mealId)}/alternatives`,
+            { method: "GET" }
+        );
+    },
+
+    /** { foodId?, servings?, slot? } */
+    async updateMeal(planId, mealId, data) {
+        return request(
+            `/meal-plans/${encodeURIComponent(planId)}/meals/${encodeURIComponent(mealId)}`,
+            { method: "PATCH", body: JSON.stringify(data) }
+        );
+    }
+};
+
+/**
+ * Converts API meal plan data into the structure used by the meal plan screens:
+ * meals are grouped by slot, each slot holding its foods.
+ */
+const mealPlanView = {
+    SLOTS: ["BREAKFAST", "LUNCH", "SNACK", "DINNER"],
+
+    SLOT_TIMES: {
+        BREAKFAST: "7:00",
+        LUNCH: "12:00",
+        SNACK: "15:30",
+        DINNER: "19:00"
+    },
+
+    slotLabel(slot) {
+        const value = String(slot || "").toLowerCase();
+        return value.charAt(0).toUpperCase() + value.slice(1);
+    },
+
+    formatDate(isoDate) {
+        if (!isoDate) return "";
+        const [year, month, day] = String(isoDate).split("-").map(Number);
+        const date = new Date(year, month - 1, day);
+        const label = date.toLocaleDateString("en-GB", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+        const today = new Date();
+        const isToday =
+            date.getFullYear() === today.getFullYear() &&
+            date.getMonth() === today.getMonth() &&
+            date.getDate() === today.getDate();
+        return isToday ? `Today · ${label}` : label;
+    },
+
+    statusLabel(plan) {
+        if (plan.status === "ACTIVE") return "Active";
+        return plan.creationType === "RECOMMENDED" ? "Recommended" : "Manual";
+    },
+
+    round(value) {
+        return Math.round((Number(value) || 0) * 10) / 10;
+    },
+
+    /** Backend PlannedMealResponse -> food item used by the screens. */
+    toFood(meal) {
+        return {
+            id: meal.id,
+            plannedMealId: meal.id,
+            foodId: meal.foodId,
+            name: meal.foodName,
+            servings: Number(meal.servings) || 1,
+            calories: this.round(meal.calories),
+            protein: this.round(meal.proteinGrams),
+            carbs: this.round(meal.carbohydrateGrams),
+            fat: this.round(meal.fatGrams)
+        };
+    },
+
+    /** Backend MealPlanDetailResponse -> plan used by the screens. */
+    toPlan(detail) {
+        const target = detail.target || {};
+        const total = detail.dailyTotal || {};
+        return {
+            id: detail.id,
+            name: detail.name,
+            dateISO: detail.date,
+            date: this.formatDate(detail.date),
+            status: this.statusLabel(detail),
+            apiStatus: detail.status,
+            creationMethod: String(detail.creationType || "").toLowerCase(),
+            nutrition: {
+                calories: this.round(total.calories),
+                calorieGoal: Number(target.calories) || 0,
+                protein: { current: this.round(total.proteinGrams), goal: Number(target.proteinGrams) || 0 },
+                carbs: { current: this.round(total.carbohydrateGrams), goal: Number(target.carbohydrateGrams) || 0 },
+                fat: { current: this.round(total.fatGrams), goal: Number(target.fatGrams) || 0 }
+            },
+            meals: this.SLOTS.map(slot => ({
+                id: slot,
+                slot,
+                type: this.slotLabel(slot),
+                time: this.SLOT_TIMES[slot],
+                foods: (detail.meals || [])
+                    .filter(meal => meal.slot === slot)
+                    .map(meal => this.toFood(meal))
+            }))
+        };
+    },
+
+    /** Turns API constraint/validation details into one readable message. */
+    errorMessage(error, fallback) {
+        const details = Array.isArray(error?.details) ? error.details : [];
+        const messages = details.map(detail => detail.message).filter(Boolean);
+        if (messages.length > 0) {
+            return messages.join(" ");
+        }
+        return error?.message || fallback;
+    }
+};
+
+/**
+ * Administrator API (UC-10, UC-11)
+ */
+const adminApi = {
+    async getUsers(query = "", page = 0, size = 50) {
+        const params = new URLSearchParams({ page, size });
+        if (query) params.append("query", query);
+        return request(`/admin/users?${params.toString()}`, { method: "GET" });
+    },
+
+    async getUser(userId) {
+        return request(`/admin/users/${encodeURIComponent(userId)}`, { method: "GET" });
+    },
+
+    async updateUserStatus(userId, status) {
+        return request(`/admin/users/${encodeURIComponent(userId)}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status })
+        });
+    },
+
+    async getFoods(query = "", page = 0, size = 50) {
+        const params = new URLSearchParams({ page, size });
+        if (query) params.append("query", query);
+        return request(`/admin/foods?${params.toString()}`, { method: "GET" });
+    },
+
+    async getFood(foodId) {
+        return request(`/admin/foods/${encodeURIComponent(foodId)}`, { method: "GET" });
+    },
+
+    async createFood(data) {
+        return request("/admin/foods", {
+            method: "POST",
+            body: JSON.stringify(data)
+        });
+    },
+
+    async updateFood(foodId, data) {
+        return request(`/admin/foods/${encodeURIComponent(foodId)}`, {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
+    },
+
+    async deleteFood(foodId) {
+        return request(`/admin/foods/${encodeURIComponent(foodId)}`, { method: "DELETE" });
+    }
+};
+
 window.API_BASE_URL = API_BASE_URL;
+window.userApi = userApi;
+window.preferenceApi = preferenceApi;
+window.mealPlanApi = mealPlanApi;
+window.mealPlanView = mealPlanView;
+window.adminApi = adminApi;
 window.ApiException = ApiException;
 window.sessionService = sessionService;
 window.authApi = authApi;
