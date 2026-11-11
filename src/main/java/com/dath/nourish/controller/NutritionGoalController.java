@@ -1,7 +1,9 @@
 package com.dath.nourish.controller;
 
 import com.dath.nourish.dto.request.goal.CreateGoalRequest;
+import com.dath.nourish.dto.request.goal.GoalRecommendationRequest;
 import com.dath.nourish.dto.request.goal.UpdateGoalRequest;
+import com.dath.nourish.dto.response.goal.GoalRecommendationResponse;
 import com.dath.nourish.dto.response.goal.GoalResponse;
 import com.dath.nourish.security.CustomUserDetails;
 import com.dath.nourish.service.NutritionGoalService;
@@ -35,6 +37,14 @@ public class NutritionGoalController {
     public ResponseEntity<GoalResponse> createGoal(@AuthenticationPrincipal CustomUserDetails user,
                                                    @Valid @RequestBody CreateGoalRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(goalService.createGoal(user.getId(), request));
+    }
+
+    @Operation(summary = "Recommend daily targets from the profile (age, gender) and the submitted weight, "
+            + "height, activity level and main goal; nothing is saved except weight and height on the profile")
+    @PostMapping("/recommendations")
+    public GoalRecommendationResponse recommendGoal(@AuthenticationPrincipal CustomUserDetails user,
+                                                    @Valid @RequestBody GoalRecommendationRequest request) {
+        return goalService.recommendGoal(user.getId(), request);
     }
 
     @Operation(summary = "Update some or all nutrition goal values")

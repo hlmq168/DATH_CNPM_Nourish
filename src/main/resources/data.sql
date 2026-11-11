@@ -45,6 +45,10 @@ INSERT IGNORE INTO nutrition_goal (goal_id, end_user_id, energy_target, protein_
 SET @utc_offset_s = TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW());
 SET @day2 = CURDATE() - INTERVAL 2 DAY - INTERVAL @utc_offset_s SECOND;
 SET @day1 = CURDATE() - INTERVAL 1 DAY - INTERVAL @utc_offset_s SECOND;
+SET @day3 = CURDATE() - INTERVAL 3 DAY - INTERVAL @utc_offset_s SECOND;
+SET @day4 = CURDATE() - INTERVAL 4 DAY - INTERVAL @utc_offset_s SECOND;
+SET @day5 = CURDATE() - INTERVAL 5 DAY - INTERVAL @utc_offset_s SECOND;
+SET @day6 = CURDATE() - INTERVAL 6 DAY - INTERVAL @utc_offset_s SECOND;
 
 -- Food preferences. The key is (end_user_id, food_id), so each user can mark a given food only once.
 -- user1: allergic to eggs, dislikes spring rolls. Neither food is in user1's seeded plans,
@@ -84,3 +88,26 @@ INSERT IGNORE INTO food_record (record_id, end_user_id, food_id, planned_meal_id
 (6, 2, 1,  1, 'Beef pho',                'BREAKFAST', 1, @day1 + INTERVAL 7 HOUR,  450, 25, 60, 12),
 (7, 2, 4,  2, 'Bun cha',                 'LUNCH',     1, @day1 + INTERVAL 12 HOUR, 550, 28, 65, 20),
 (8, 2, 14, 3, 'Tofu stir-fry with rice', 'DINNER',    1, @day1 + INTERVAL 19 HOUR, 520, 22, 70, 16);
+
+-- More history for user1 (3 to 6 days ago) so the weekly progress chart has a full week.
+INSERT IGNORE INTO food_record (record_id, end_user_id, food_id, planned_meal_id, food_name, meal_type, servings, consumed_at, energy, protein, carb, fat) VALUES
+(9, 2, 3, NULL, 'Banh mi with pork', 'BREAKFAST', 1, @day3 + INTERVAL 7 HOUR, 420, 18, 50, 16),
+(10, 2, 5, NULL, 'Grilled chicken breast', 'LUNCH', 2, @day3 + INTERVAL 12 HOUR, 330, 62, 0, 7.2),
+(11, 2, 7, NULL, 'Steamed white rice', 'LUNCH', 1.5, @day3 + INTERVAL 12 HOUR, 292.5, 6, 64.5, 0.6),
+(12, 2, 10, NULL, 'Banana', 'SNACK', 1, @day3 + INTERVAL 16 HOUR, 105, 1.3, 27, 0.4),
+(13, 2, 1, NULL, 'Beef pho', 'DINNER', 1, @day3 + INTERVAL 19 HOUR, 450, 25, 60, 12),
+(14, 2, 9, NULL, 'Oatmeal with banana', 'BREAKFAST', 1, @day4 + INTERVAL 7 HOUR, 300, 8, 54, 6),
+(15, 2, 14, NULL, 'Tofu stir-fry with rice', 'LUNCH', 1, @day4 + INTERVAL 12 HOUR, 520, 22, 70, 16),
+(16, 2, 12, NULL, 'Greek yogurt', 'SNACK', 1, @day4 + INTERVAL 16 HOUR, 100, 17, 6, 0.7),
+(17, 2, 2, NULL, 'Broken rice with grilled pork', 'DINNER', 1, @day4 + INTERVAL 19 HOUR, 650, 30, 80, 22),
+(18, 2, 11, NULL, 'Apple', 'SNACK', 1, @day4 + INTERVAL 21 HOUR, 95, 0.5, 25, 0.3),
+(19, 2, 1, NULL, 'Beef pho', 'BREAKFAST', 1, @day5 + INTERVAL 7 HOUR, 450, 25, 60, 12),
+(20, 2, 4, NULL, 'Bun cha', 'LUNCH', 1, @day5 + INTERVAL 12 HOUR, 550, 28, 65, 20),
+(21, 2, 15, NULL, 'Whole milk', 'SNACK', 1, @day5 + INTERVAL 16 HOUR, 149, 7.7, 11.7, 7.9),
+(22, 2, 6, NULL, 'Grilled salmon fillet', 'DINNER', 1.5, @day5 + INTERVAL 19 HOUR, 309, 37.5, 0, 18),
+(23, 2, 13, NULL, 'Mixed green salad', 'DINNER', 1, @day5 + INTERVAL 19 HOUR, 50, 2, 9, 0.5),
+(24, 2, 3, NULL, 'Banh mi with pork', 'BREAKFAST', 1, @day6 + INTERVAL 7 HOUR, 420, 18, 50, 16),
+(25, 2, 2, NULL, 'Broken rice with grilled pork', 'LUNCH', 1, @day6 + INTERVAL 12 HOUR, 650, 30, 80, 22),
+(26, 2, 10, NULL, 'Banana', 'SNACK', 1, @day6 + INTERVAL 16 HOUR, 105, 1.3, 27, 0.4),
+(27, 2, 5, NULL, 'Grilled chicken breast', 'DINNER', 1.5, @day6 + INTERVAL 19 HOUR, 247.5, 46.5, 0, 5.4),
+(28, 2, 7, NULL, 'Steamed white rice', 'DINNER', 1, @day6 + INTERVAL 19 HOUR, 195, 4, 43, 0.4);
