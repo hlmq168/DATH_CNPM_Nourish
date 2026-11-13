@@ -171,6 +171,10 @@ mealTypeButtons.forEach(button => {
 // Planned meal currently linked to the selected food (sent as plannedMealId).
 let linkedPlannedMealId = null;
 
+// Planned meal card opened from Home (?plannedMealId=...).
+const requestedPlannedMealId =
+    new URLSearchParams(window.location.search).get("plannedMealId");
+
 // Planned meals of the date that already have a food record.
 let loggedPlannedMealIds = new Set();
 
@@ -225,9 +229,12 @@ function loadPlannedMeal() {
     const meals = (currentMealPlan?.meals || [])
         .filter(meal => meal.slot === selectedMealType);
 
-    // The first planned food of this slot that has not been logged yet.
+    // The planned meal opened from Home, else the first planned food of
+    // this slot that has not been logged yet.
     plannedMeal =
-        meals.find(meal => !loggedPlannedMealIds.has(String(meal.id))) || null;
+        meals.find(meal => String(meal.id) === String(requestedPlannedMealId)) ||
+        meals.find(meal => !loggedPlannedMealIds.has(String(meal.id))) ||
+        null;
 
     if (!plannedMeal) {
         plannedMealCard.hidden = true;
@@ -507,6 +514,8 @@ function selectFood(food) {
     selectedFoodDetails.textContent =
         getFoodNutritionDetails(food);
 
+    showPreferenceWarning();
+
     recordMealButton.disabled = false;
 
     hideRecordMessage();
@@ -719,10 +728,30 @@ function renderCalculatedNutrition() {
 // REMOVE SELECTED FOOD
 // ==========================================
 
+// ==========================================
+// DISLIKED FOOD / ALLERGY WARNING
+// ==========================================
+
+async function loadPreferences() {
+    await preferenceWarning.load();
+    showPreferenceWarning();
+}
+
+
+function showPreferenceWarning() {
+    const message = selectedFood
+        ? preferenceWarning.check({ foodId: selectedFood.id, name: selectedFood.name })
+        : "";
+
+    preferenceWarning.render(selectedFoodDetails, message);
+}
+
+
 function removeSelectedFood() {
     selectedFood = null;
     selectedPortion = 0;
     linkedPlannedMealId = null;
+    showPreferenceWarning();
 
     selectedFoodSection.hidden = true;
 
@@ -848,7 +877,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateMealType(initialMealType);
 
-    loadMealPlanForDate();
+    loadPreferences();
+
+    loadMealPlanForDate().then(() => {
+        // Opened from a planned meal on Home: select it straight away.
+        if (
+            requestedPlannedMealId &&
+            plannedMeal &&
+            String(plannedMeal.id) === String(requestedPlannedMealId)
+        ) {
+            usePlannedButton.click();
+        }
+    });
 
     selectedFoodSection.hidden = true;
 

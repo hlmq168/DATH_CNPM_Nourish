@@ -458,46 +458,14 @@ function calculateDailyNutrition(records) {
         fatGrams: 0
     };
 
-    // Include only completed actual food records.
-    records
-        .filter(record => isRecordCompleted(record.id))
-        .forEach(record => {
-            addNutritionToTotals(
-                totals,
-                record.nutrition || {}
-            );
-        });
-
-    // Include completed planned meals that don't have
-    // an actual food record yet.
-    const usedRecordIds = new Set();
-
-    getPlannedMeals().forEach(meal => {
-
-        const matchingRecord = findMatchingRecord(
-            meal,
-            records,
-            usedRecordIds
+    // Every food record is something the user ate (unticking a meal
+    // deletes its record), so the totals match the Progress tab.
+    // Planned meals only count once they are recorded.
+    records.forEach(record => {
+        addNutritionToTotals(
+            totals,
+            record.nutrition || {}
         );
-
-        if (matchingRecord) {
-            usedRecordIds.add(String(matchingRecord.id));
-            return;
-        }
-
-        if (!isPlannedMealCompleted(meal)) {
-            return;
-        }
-
-        const food = getPlannedFood(meal);
-        const nutrition = food.nutrition || food;
-
-        addNutritionToTotals(totals, {
-            calories: nutrition.calories,
-            proteinGrams: nutrition.proteinGrams ?? nutrition.protein,
-            carbohydrateGrams: nutrition.carbohydrateGrams ?? nutrition.carbs,
-            fatGrams: nutrition.fatGrams ?? nutrition.fat
-        });
     });
 
     return totals;
@@ -762,79 +730,6 @@ function getRecordPlannedMealId(record) {
 
 
 // ==========================================
-// RENDER STATUS ICONS
-// ==========================================
-
-function getRecordCompletionKey(recordId) {
-
-    return `nourish_meal_completion:record:${recordId}`;
-}
-
-
-function getPlannedMealCompletionKey(meal) {
-
-    const planId = currentMealPlan?.id ?? "current";
-    const dateKey = formatDateKey(selectedDate);
-
-    return `nourish_meal_completion:planned:${planId}:${dateKey}:${meal.id}`;
-}
-
-
-function isRecordCompleted(recordId) {
-
-    // A food record is something the user actually ate, so it
-    // counts by default; it can be unticked on this device.
-    return localStorage.getItem(
-        getRecordCompletionKey(recordId)
-    ) !== "false";
-}
-
-
-function isPlannedMealCompleted(meal) {
-
-    return localStorage.getItem(
-        getPlannedMealCompletionKey(meal)
-    ) === "true";
-}
-
-
-function setCompletionStatus(key, completed) {
-
-    localStorage.setItem(
-        key,
-        String(completed)
-    );
-}
-
-
-function createCompletionCheckbox(key, completed, label) {
-
-    return `
-        <button
-            type="button"
-            class="record-completion-checkbox ${completed ? "checked" : ""}"
-            data-action="toggle-completion"
-            data-completion-key="${escapeHTML(key)}"
-            aria-label="${completed ? "Mark as not completed" : "Mark as completed"}: ${escapeHTML(label)}"
-            aria-pressed="${completed}"
-        >
-            ${completed ? `
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                        d="M5 12.5L10 17L19 7"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    />
-                </svg>
-            ` : ""}
-        </button>
-    `;
-}
-
-
-// ==========================================
 // FORMAT RECORD INFORMATION
 // ==========================================
 
@@ -894,14 +789,29 @@ function getRecordComparisonText(record) {
         return "";
     }
 
-    const difference =
-        Number(comparison.calorieDifference) || 0;
+    return isRecordAsPlanned(record)
+        ? "As planned"
+        : "Differs from plan";
+}
 
-    if (difference === 0) {
-        return "As planned";
+
+/** Same food and same calories as the planned meal it was logged from. */
+function isRecordAsPlanned(record) {
+
+    const comparison = record.comparison;
+
+    if (!comparison) {
+        return false;
     }
 
-    return "Differs from plan";
+    const difference =
+        Math.abs(Number(comparison.calorieDifference) || 0);
+
+    const sameFood =
+        String(comparison.plannedFoodName || "").toLowerCase() ===
+        String(getRecordFoodName(record)).toLowerCase();
+
+    return sameFood && difference < 0.5;
 }
 
 
@@ -917,9 +827,9 @@ function createCompletedRecordCard(record) {
     const calories = getRecordCalories(record);
     const comparisonText = getRecordComparisonText(record);
 
-    const completed = isRecordCompleted(record.id);
-
-    const statusContent = comparisonText
+    // "As planned" is shown as a tag on the right, so only a difference
+    // from the plan is mentioned under the food name.
+    const statusContent = comparisonText === "Differs from plan"
         ? `
             <p class="record-description">
                 ${formatNumber(calories)} kcal
@@ -932,7 +842,8 @@ function createCompletedRecordCard(record) {
             </p>
         `;
 
-    const actionContent = record.comparison
+    // The compare icon only appears when the meal differs from the plan.
+    const actionContent = record.comparison && !isRecordAsPlanned(record)
         ? `
             <a
                 href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}&mode=plan"
@@ -962,11 +873,25 @@ function createCompletedRecordCard(record) {
             aria-label="Edit ${escapeHTML(foodName)}"
         >
 
-            ${createCompletionCheckbox(
-        getRecordCompletionKey(record.id),
-        completed,
-        foodName
-    )}
+            <button
+                type="button"
+                class="record-completion-checkbox checked"
+                data-action="unlog-record"
+                data-record-id="${escapeHTML(record.id)}"
+                aria-label="Mark as not eaten: ${escapeHTML(foodName)}"
+                aria-pressed="true"
+                title="Eaten - untick to remove this record"
+            >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                        d="M5 12.5L10 17L19 7"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                </svg>
+            </button>
 
             <div class="record-information">
 
@@ -1005,8 +930,22 @@ function createPlannedMealCard(meal) {
 
     // Ticking a planned meal records it as eaten (POST /food-records
     // linked to the planned meal), so it becomes a real record card.
+    // Opening the card records it with changes (other portion, time...).
+    const plannedMealId = meal.plannedMealId ?? meal.id;
+
+    const recordLink =
+        `home_record_meal.html?date=${formatDateKey(selectedDate)}` +
+        `&mealType=${encodeURIComponent(mealType)}` +
+        `&plannedMealId=${encodeURIComponent(plannedMealId)}`;
+
     return `
-        <article class="meal-record-card">
+        <article
+            class="meal-record-card"
+            data-record-link="${escapeHTML(recordLink)}"
+            role="link"
+            tabindex="0"
+            aria-label="Record ${escapeHTML(foodName)} with changes"
+        >
 
             <button
                 type="button"
@@ -1327,28 +1266,43 @@ async function logPlannedMeal(button) {
 
 
 // ==========================================
-// TOGGLE FRONTEND COMPLETION STATUS
+// MARK AS NOT EATEN (DELETE THE RECORD)
 // ==========================================
 
-function toggleMealCompletion(button) {
+async function unlogRecord(button) {
 
-    const key = button.dataset.completionKey;
+    const recordId = button.dataset.recordId;
 
-    if (!key) {
+    const record = currentRecords.find(item =>
+        String(item.id) === String(recordId)
+    );
+
+    const name = record ? getRecordFoodName(record) : "this meal";
+
+    const message = getRecordPlannedMealId(record || {}) != null
+        ? `Mark ${name} as not eaten? The record is removed and the meal goes back to your plan.`
+        : `Mark ${name} as not eaten? This record will be removed.`;
+
+    if (!confirm(message)) {
         return;
     }
 
-    const currentlyCompleted =
-        localStorage.getItem(key) !== "false";
+    button.disabled = true;
 
-    setCompletionStatus(
-        key,
-        !currentlyCompleted
-    );
+    try {
 
-    // Update nutrition and checkbox appearance immediately.
-    renderNutritionSummary();
-    renderMealRecords();
+        await foodRecordApi.deleteRecord(recordId);
+
+        await loadHomeData();
+
+    } catch (error) {
+
+        console.error("Failed to remove food record:", error);
+
+        button.disabled = false;
+
+        alert(error.message || "Unable to remove this record.");
+    }
 }
 
 
@@ -1385,14 +1339,15 @@ weekStrip.addEventListener("click", event => {
 
 mealRecordsContainer.addEventListener("click", event => {
 
-    // 1. Handle completion checkbox clicks.
-    const completionButton = event.target.closest(
-        '[data-action="toggle-completion"]'
+    // 1. Unticking an eaten meal removes its record, so the daily
+    //    totals and the Progress tab update straight away.
+    const unlogButton = event.target.closest(
+        '[data-action="unlog-record"]'
     );
 
-    if (completionButton) {
+    if (unlogButton) {
         event.stopPropagation();
-        toggleMealCompletion(completionButton);
+        unlogRecord(unlogButton);
         return;
     }
 
@@ -1417,17 +1372,8 @@ mealRecordsContainer.addEventListener("click", event => {
     }
 
 
-    // 4. Navigate when clicking an actual food record card.
-    const card = event.target.closest(
-        ".meal-record-card[data-record-id]"
-    );
-
-    if (!card) {
-        return;
-    }
-
-    window.location.href =
-        `home_edit_record.html?recordId=${encodeURIComponent(card.dataset.recordId)}`;
+    // 4. Navigate when clicking a card.
+    openCard(event.target);
 
 });
 
@@ -1438,20 +1384,44 @@ mealRecordsContainer.addEventListener("keydown", event => {
         return;
     }
 
-    const card = event.target.closest(
-        ".meal-record-card[data-record-id]"
-    );
-
-    if (!card) {
+    if (event.target.closest("a, button")) {
         return;
     }
 
-    event.preventDefault();
-
-    window.location.href =
-        `home_edit_record.html?recordId=${encodeURIComponent(card.dataset.recordId)}`;
+    if (openCard(event.target)) {
+        event.preventDefault();
+    }
 
 });
+
+
+/**
+ * A food record opens the edit screen; a planned meal opens the record
+ * screen with the planned food selected, so it can be changed first.
+ */
+function openCard(target) {
+
+    const recordCard = target.closest(
+        ".meal-record-card[data-record-id]"
+    );
+
+    if (recordCard) {
+        window.location.href =
+            `home_edit_record.html?recordId=${encodeURIComponent(recordCard.dataset.recordId)}`;
+        return true;
+    }
+
+    const plannedCard = target.closest(
+        ".meal-record-card[data-record-link]"
+    );
+
+    if (plannedCard) {
+        window.location.href = plannedCard.dataset.recordLink;
+        return true;
+    }
+
+    return false;
+}
 
 
 // ==========================================

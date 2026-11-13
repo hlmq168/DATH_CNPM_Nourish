@@ -48,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
         nutritionGoalsLink.addEventListener("click", () => {
             sessionStorage.removeItem("calculatedNutritionGoals");
             sessionStorage.removeItem("goalsFromCalculation");
+            sessionStorage.removeItem("goalAdjustMode");
         });
 
         nutritionGoalApi.getGoal()

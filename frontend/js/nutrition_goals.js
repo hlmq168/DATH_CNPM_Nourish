@@ -22,6 +22,34 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    // Opened with "Adjust My Goals" for an existing goal.
+    const isAdjustMode = sessionStorage.getItem("goalAdjustMode") === "true";
+
+    if (isAdjustMode) {
+        const stage1BackButton = document.querySelector(".back-button");
+        if (stage1BackButton) {
+            stage1BackButton.setAttribute("href", "nutrition_goals_stage2.html");
+            stage1BackButton.setAttribute("aria-label", "Back to your current goals");
+            stage1BackButton.addEventListener("click", () => {
+                sessionStorage.removeItem("goalAdjustMode");
+            });
+        }
+
+        // Pre-fill the answers given last time in this browser session.
+        try {
+            const previous = JSON.parse(sessionStorage.getItem("nutritionGoalsStage1") || "null");
+            if (previous) {
+                const goalInput = document.querySelector(`input[name="mainGoal"][value="${previous.mainGoal}"]`);
+                const activityInput = document.querySelector(`input[name="activityLevel"][value="${previous.activityLevel}"]`);
+                if (goalInput) goalInput.checked = true;
+                if (activityInput) activityInput.checked = true;
+                if (previous.targetWeight) targetWeightInput.value = previous.targetWeight;
+            }
+        } catch (error) {
+            // Ignore unreadable data; the user can fill the form again.
+        }
+    }
+
     // Check if user already has an active nutrition goal
     if (window.nutritionGoalApi) {
         nutritionGoalApi.getGoal()
@@ -347,6 +375,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 })
             );
 
+            // Adjusting an existing goal: go straight to customising the
+            // recalculated targets (they are saved with PATCH there).
+            if (isAdjustMode) {
+                sessionStorage.setItem(
+                    "recommendedNutritionGoals",
+                    JSON.stringify({
+                        dailyCalories: Number(recommendation.dailyCalories),
+                        protein: Number(recommendation.proteinGrams),
+                        carbohydrates: Number(recommendation.carbohydrateGrams),
+                        fat: Number(recommendation.fatGrams)
+                    })
+                );
+                sessionStorage.setItem("goalsFromCalculation", "true");
+                window.location.href = "nutrition_goals_stage3.html";
+                return;
+            }
+
             window.location.href = "nutrition_goals_stage2.html";
 
         } catch (err) {
@@ -557,6 +602,13 @@ function initializeNutritionGoalsStage2() {
 
             displayGoals(goals);
 
+            // Viewing the saved goal (opened from Profile): Back returns to Profile.
+            const stage2BackButton = document.querySelector(".back-button");
+            if (stage2BackButton) {
+                stage2BackButton.setAttribute("href", "profile.html");
+                stage2BackButton.setAttribute("aria-label", "Back to profile");
+            }
+
             console.log("Loaded existing nutrition goals:", goals);
 
         } catch (err) {
@@ -638,6 +690,7 @@ function initializeNutritionGoalsStage2() {
 
                 sessionStorage.removeItem("calculatedNutritionGoals");
                 sessionStorage.removeItem("goalsFromCalculation");
+                sessionStorage.removeItem("goalAdjustMode");
 
                 sessionStorage.setItem("hasExistingGoal", "true");
                 sessionStorage.setItem(
@@ -672,6 +725,14 @@ function initializeNutritionGoalsStage2() {
                 JSON.stringify(currentGoals)
             );
 
+            // Adjusting an existing goal: re-enter weight, height and
+            // activity first, then customise the recalculated targets.
+            if (sessionStorage.getItem("goalsFromCalculation") !== "true") {
+                sessionStorage.setItem("goalAdjustMode", "true");
+                window.location.href = "nutrition_goals.html";
+                return;
+            }
+
             window.location.href = "nutrition_goals_stage3.html";
         });
     }
@@ -690,6 +751,14 @@ function initializeNutritionGoalsStage3() {
 
     // Only execute on Stage 3.
     if (!form || !saveButton) return;
+
+    // When adjusting an existing goal, Back returns to the weight/height screen.
+    if (sessionStorage.getItem("goalAdjustMode") === "true") {
+        const stage3BackButton = document.querySelector(".back-button");
+        if (stage3BackButton) {
+            stage3BackButton.setAttribute("href", "nutrition_goals.html");
+        }
+    }
 
     const fields = [
         {
@@ -859,6 +928,7 @@ function initializeNutritionGoalsStage3() {
 
             sessionStorage.removeItem("calculatedNutritionGoals");
             sessionStorage.removeItem("goalsFromCalculation");
+            sessionStorage.removeItem("goalAdjustMode");
 
             window.location.href = "nutrition_goals_stage4.html";
 

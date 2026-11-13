@@ -145,12 +145,24 @@ function initializePage() {
         originalFoodName.length === 0;
 
     loadSimilarFoods();
+
+    preferenceWarning.load().then(updatePreferenceWarning);
+}
+
+
+// Warn (without blocking) when the typed food is an allergy or a disliked food.
+function updatePreferenceWarning() {
+    preferenceWarning.render(
+        foodNameInput.parentElement,
+        preferenceWarning.check({ name: foodNameInput.value })
+    );
 }
 
 
 clearFoodNameButton.addEventListener("click", () => {
     foodNameInput.value = "";
     clearFoodNameButton.hidden = true;
+    updatePreferenceWarning();
     foodNameInput.focus();
 });
 
@@ -158,6 +170,7 @@ clearFoodNameButton.addEventListener("click", () => {
 foodNameInput.addEventListener("input", () => {
     clearFoodNameButton.hidden =
         foodNameInput.value.trim().length === 0;
+    updatePreferenceWarning();
 });
 
 
@@ -305,6 +318,14 @@ similarFoodsContainer.addEventListener("click", async event => {
     }
 
     const foodId = button.dataset.foodId;
+
+    // This quick-add records immediately, so ask before adding an
+    // allergy or a disliked food.
+    const warning = preferenceWarning.check({ foodId });
+
+    if (warning && !confirm(`${warning}\nRecord it anyway?`)) {
+        return;
+    }
 
     try {
         button.disabled = true;
