@@ -326,7 +326,7 @@ similarFoodsContainer.addEventListener("click", async event => {
 
         await foodRecordApi.createRecord(requestData);
 
-        window.location.href = "home.html";
+        window.location.href = `home.html?date=${encodeURIComponent(consumedDate)}`;
 
     } catch (error) {
         console.error("Failed to record similar food:", error);
@@ -438,7 +438,7 @@ async function submitManualRecord(event) {
 
         await foodRecordApi.createManualRecord(requestData);
 
-        window.location.href = "home.html";
+        window.location.href = `home.html?date=${encodeURIComponent(consumedDate)}`;
 
     } catch (error) {
         console.error("Failed to save manual record:", error);

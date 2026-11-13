@@ -649,7 +649,7 @@ function initializeNutritionGoalsStage2() {
 
             } catch (err) {
                 console.error("Failed to save nutrition goals:", err);
-                alert(err.message || "Failed to save nutrition goals.");
+                alert(goalErrorMessage(err, "Failed to save nutrition goals."));
 
                 useCurrentGoalsButton.disabled = false;
                 useCurrentGoalsButton.textContent = originalText;
@@ -864,7 +864,7 @@ function initializeNutritionGoalsStage3() {
 
         } catch (err) {
             console.error("Failed to save goals:", err);
-            alert(err.message || "Failed to save customized goals.");
+            alert(goalErrorMessage(err, "Failed to save customized goals."));
 
         } finally {
             saveButton.disabled = false;
@@ -983,4 +983,19 @@ function initializeNutritionGoalsStage4() {
     document.getElementById("fatValue").textContent = f;
 
     console.log("Nutrition Goals - Stage 4:", goals);
+}
+// ========================================
+// Error message with the backend's details
+// (e.g. why the targets are inconsistent).
+// ========================================
+function goalErrorMessage(err, fallback) {
+    const details = Array.isArray(err?.details)
+        ? err.details.map(detail => detail.message).filter(Boolean)
+        : [];
+
+    if (details.length > 0) {
+        return details.join("\n");
+    }
+
+    return err?.message || fallback;
 }

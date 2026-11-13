@@ -43,16 +43,21 @@ public class FoodRecordMapper {
             return null;
         }
         BigDecimal actual = calculator.round(calculator.ofRecord(record).calories());
-        BigDecimal plannedCalories = null;
+        BigDecimal servings = planned.getServings() != null ? planned.getServings() : BigDecimal.ONE;
+        NutritionValues plannedValues = null;
         if (planned.getFood() != null && planned.getFood().getEnergy() != null) {
-            BigDecimal servings = planned.getServings() != null ? planned.getServings() : BigDecimal.ONE;
-            plannedCalories = calculator.round(planned.getFood().getEnergy().multiply(servings));
+            plannedValues = calculator.forServings(calculator.perServing(planned.getFood()), servings);
         }
+        BigDecimal plannedCalories = plannedValues != null ? plannedValues.calories() : null;
         return new FoodRecordComparisonResponse(
                 planned.getPlanItemId(),
                 planned.getFood() != null ? planned.getFood().getFoodName() : null,
                 plannedCalories,
                 actual,
-                plannedCalories != null ? actual.subtract(plannedCalories) : null);
+                plannedCalories != null ? actual.subtract(plannedCalories) : null,
+                servings,
+                plannedValues != null ? plannedValues.protein() : null,
+                plannedValues != null ? plannedValues.carb() : null,
+                plannedValues != null ? plannedValues.fat() : null);
     }
 }

@@ -129,6 +129,13 @@ function initializeDateTime() {
 
     consumedTimeInput.value =
         params.get("time") || getLocalTimeString(now);
+
+    // The back button returns to the day the meal is recorded for.
+    const backLink = document.querySelector(".record-meal-header .back-button");
+
+    if (backLink) {
+        backLink.href = `home.html?date=${encodeURIComponent(consumedDateInput.value)}`;
+    }
 }
 
 
@@ -158,88 +165,92 @@ mealTypeButtons.forEach(button => {
 
 
 // ==========================================
-// LOAD LOCAL MEAL PLAN
+// LOAD THE MEAL PLAN OF THE SELECTED DATE (API)
 // ==========================================
 
-function loadLocalMealPlan() {
+// Planned meal currently linked to the selected food (sent as plannedMealId).
+let linkedPlannedMealId = null;
+
+// Planned meals of the date that already have a food record.
+let loggedPlannedMealIds = new Set();
+
+let planRequestCounter = 0;
+
+/**
+ * Loads the ACTIVE plan of the selected date and the records of that
+ * date, so the card can suggest the planned food that is not logged yet.
+ */
+async function loadMealPlanForDate() {
+    const requestId = ++planRequestCounter;
+    const date = consumedDateInput.value;
+
     currentMealPlan = null;
+    loggedPlannedMealIds = new Set();
+
+    if (!date) {
+        loadPlannedMeal();
+        return;
+    }
 
     try {
-        const latestPlanId =
-            localStorage.getItem("latestMealPlanId");
+        const [detail, records] = await Promise.all([
+            mealPlanApi.getActivePlanForDate(date),
+            foodRecordApi.getRecords(date)
+        ]);
 
-        if (!latestPlanId) {
+        if (requestId !== planRequestCounter) {
             return;
         }
 
-        const savedPlan = localStorage.getItem(
-            `mealPlan_${latestPlanId}`
-        );
+        currentMealPlan = detail;
 
-        if (!savedPlan) {
-            return;
-        }
-
-        const plan = JSON.parse(savedPlan);
-
-        if (plan && Array.isArray(plan.meals)) {
-            currentMealPlan = plan;
-        }
+        (records || []).forEach(record => {
+            const plannedId = record.comparison?.plannedMealId;
+            if (plannedId != null) {
+                loggedPlannedMealIds.add(String(plannedId));
+            }
+        });
 
     } catch (error) {
-        console.error("Failed to load meal plan:", error);
-    }
-}
-
-
-function getPlannedFood(meal) {
-    if (Array.isArray(meal.foods) && meal.foods.length > 0) {
-        return meal.foods[0];
+        console.error("Failed to load the meal plan of this date:", error);
     }
 
-    return meal.food || meal;
+    loadPlannedMeal();
 }
 
 
 function loadPlannedMeal() {
     plannedMeal = null;
 
-    if (!currentMealPlan) {
-        plannedMealCard.hidden = true;
-        return;
-    }
+    const meals = (currentMealPlan?.meals || [])
+        .filter(meal => meal.slot === selectedMealType);
 
-    plannedMeal = currentMealPlan.meals.find(meal => {
-        const type = String(
-            meal.mealType || meal.type || meal.slot || ""
-        ).toUpperCase();
-
-        return type === selectedMealType;
-    });
+    // The first planned food of this slot that has not been logged yet.
+    plannedMeal =
+        meals.find(meal => !loggedPlannedMealIds.has(String(meal.id))) || null;
 
     if (!plannedMeal) {
         plannedMealCard.hidden = true;
         return;
     }
 
-    const food = getPlannedFood(plannedMeal);
-
     plannedMealLabel.textContent =
         `PLANNED ${selectedMealType}`;
 
-    plannedMealName.textContent =
-        food.name || "Planned meal";
+    const servings = Number(plannedMeal.servings) || 1;
 
-    const calories = Number(food.calories) || 0;
-    const protein = Number(food.proteinGrams) || 0;
-    const carbs = Number(food.carbohydrateGrams ?? food.carbs) || 0;
-    const fat = Number(food.fatGrams ?? food.fat) || 0;
+    plannedMealName.textContent = servings === 1
+        ? plannedMeal.foodName
+        : `${plannedMeal.foodName} · ${formatNumber(servings)} servings`;
 
     plannedMealNutrition.textContent =
-        `${formatNumber(calories)} kcal · P ${formatNumber(protein)}g · C ${formatNumber(carbs)}g · F ${formatNumber(fat)}g`;
+        `${formatNumber(plannedMeal.calories)} kcal · P ${formatNumber(plannedMeal.proteinGrams)}g · C ${formatNumber(plannedMeal.carbohydrateGrams)}g · F ${formatNumber(plannedMeal.fatGrams)}g`;
 
     plannedMealCard.hidden = false;
 }
+
+
+consumedDateInput.addEventListener("change", loadMealPlanForDate);
 
 
 // ==========================================
@@ -475,6 +486,9 @@ clearSearchButton.addEventListener("click", () => {
 function selectFood(food) {
     selectedFood = food;
 
+    // A food picked from search is not linked to the plan.
+    linkedPlannedMealId = null;
+
     // Start with one serving.
     selectedPortion = getFoodServingSize(food);
 
@@ -547,20 +561,18 @@ usePlannedButton.addEventListener("click", async () => {
         return;
     }
 
-    const food = getPlannedFood(plannedMeal);
-
-    if (!food.id) {
-        showRecordMessage(
-            "The planned meal does not have a valid food ID. Please search for the food instead."
-        );
-        return;
-    }
-
     try {
-        const foodDetails = await foodApi.getFood(food.id);
+        const foodDetails = await foodApi.getFood(plannedMeal.foodId);
 
         selectFood(foodDetails);
 
+        // Use the planned portion and link the record to the planned meal,
+        // so Home can compare planned and actual intake.
+        selectedPortion =
+            getFoodServingSize(foodDetails) * (Number(plannedMeal.servings) || 1);
+        linkedPlannedMealId = plannedMeal.id;
+
+        updatePortionDisplay();
         hideRecordMessage();
 
     } catch (error) {
@@ -710,6 +722,7 @@ function renderCalculatedNutrition() {
 function removeSelectedFood() {
     selectedFood = null;
     selectedPortion = 0;
+    linkedPlannedMealId = null;
 
     selectedFoodSection.hidden = true;
 
@@ -765,6 +778,8 @@ function createRecordRequest() {
 
         foodId: selectedFood.id,
 
+        plannedMealId: linkedPlannedMealId,
+
         servings: Number(servings.toFixed(4)),
 
         consumedAt: createConsumedAt()
@@ -792,7 +807,7 @@ async function submitFoodRecord() {
         await foodRecordApi.createRecord(requestData);
 
         // Return to the daily meals screen after success.
-        window.location.href = "home.html";
+        window.location.href = `home.html?date=${encodeURIComponent(consumedDateInput.value)}`;
 
     } catch (error) {
         console.error("Failed to record meal:", error);
@@ -819,9 +834,12 @@ recordMealButton.addEventListener(
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    initializeDateTime();
+    if (!sessionService.isAuthenticated()) {
+        window.location.href = "../auth/login.html";
+        return;
+    }
 
-    loadLocalMealPlan();
+    initializeDateTime();
 
     const params = new URLSearchParams(window.location.search);
 
@@ -829,6 +847,8 @@ document.addEventListener("DOMContentLoaded", () => {
         params.get("mealType") || "DINNER";
 
     updateMealType(initialMealType);
+
+    loadMealPlanForDate();
 
     selectedFoodSection.hidden = true;
 

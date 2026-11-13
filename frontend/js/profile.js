@@ -44,6 +44,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const nutritionGoalsLink = document.getElementById("nutritionGoalsLink");
 
     if (nutritionGoalsLink) {
+        // Start from the saved goal, not from an unfinished earlier calculation.
+        nutritionGoalsLink.addEventListener("click", () => {
+            sessionStorage.removeItem("calculatedNutritionGoals");
+            sessionStorage.removeItem("goalsFromCalculation");
+        });
+
         nutritionGoalApi.getGoal()
             .then((goal) => {
                 if (goal) {

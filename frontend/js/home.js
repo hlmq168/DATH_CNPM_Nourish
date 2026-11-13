@@ -304,6 +304,15 @@ function renderDateSelector() {
 
     nextDateButton.disabled =
         selected >= today;
+
+    // Record meals for the day being viewed, not always for today.
+    const recordMealFab =
+        document.getElementById("recordMealFab");
+
+    if (recordMealFab) {
+        recordMealFab.href =
+            `home_record_meal.html?date=${formatDateKey(selectedDate)}`;
+    }
 }
 
 
@@ -926,7 +935,7 @@ function createCompletedRecordCard(record) {
     const actionContent = record.comparison
         ? `
             <a
-                href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}"
+                href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}&mode=plan"
                 class="record-action-button record-compare-button"
                 aria-label="Compare planned and actual meal"
             >
