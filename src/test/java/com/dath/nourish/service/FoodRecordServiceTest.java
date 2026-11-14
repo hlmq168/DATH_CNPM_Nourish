@@ -93,6 +93,11 @@ class FoodRecordServiceTest {
         assertThat(response.comparison().plannedCalories()).isEqualByComparingTo("650");
         assertThat(response.comparison().actualCalories()).isEqualByComparingTo("620");
         assertThat(response.comparison().calorieDifference()).isEqualByComparingTo("-30");
+        // Planned macros are returned so the client can show planned vs. actual nutrients.
+        assertThat(response.comparison().plannedServings()).isEqualByComparingTo("1");
+        assertThat(response.comparison().plannedProteinGrams()).isEqualByComparingTo("40");
+        assertThat(response.comparison().plannedCarbohydrateGrams()).isEqualByComparingTo("70");
+        assertThat(response.comparison().plannedFatGrams()).isEqualByComparingTo("18");
     }
 
     @Test
