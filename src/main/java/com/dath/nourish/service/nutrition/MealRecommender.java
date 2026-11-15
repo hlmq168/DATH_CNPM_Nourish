@@ -260,6 +260,7 @@ public class MealRecommender {
     }
 
     private static boolean hasCalories(Food food) {
-        return food.getEnergy() != null && food.getEnergy().signum() > 0;
+        return food.getNutritionProfile().getEnergy() != null
+                && food.getNutritionProfile().getEnergy().signum() > 0;
     }
 }

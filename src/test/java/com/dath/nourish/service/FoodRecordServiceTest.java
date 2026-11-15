@@ -26,12 +26,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,6 +49,7 @@ class FoodRecordServiceTest {
     @Mock private FoodRepository foodRepository;
     @Mock private PlannedMealRepository plannedMealRepository;
     @Mock private EndUserRepository endUserRepository;
+    @Mock private NutritionProfileService profileService;
 
     private FoodRecordService service;
 
@@ -53,7 +57,15 @@ class FoodRecordServiceTest {
     void setUp() {
         NutritionCalculator calculator = new NutritionCalculator();
         service = new FoodRecordService(recordRepository, foodRepository, plannedMealRepository,
-                endUserRepository, new FoodRecordMapper(calculator), calculator);
+                endUserRepository, new FoodRecordMapper(calculator), profileService);
+        lenient().when(profileService.getOrCreate(any(), anyString(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> profile(
+                        invocation.getArgument(0),
+                        invocation.getArgument(1),
+                        invocation.getArgument(2),
+                        invocation.getArgument(3),
+                        invocation.getArgument(4),
+                        invocation.getArgument(5)));
     }
 
     @Test
@@ -357,10 +369,8 @@ class FoodRecordServiceTest {
         food.setFoodId(id);
         food.setFoodName(name);
         food.setIsActive(true);
-        food.setEnergy(new BigDecimal(kcal));
-        food.setProtein(new BigDecimal(p));
-        food.setCarb(new BigDecimal(c));
-        food.setFat(new BigDecimal(f));
+        food.setNutritionProfile(profile(
+                bd("100"), "g", new BigDecimal(kcal), new BigDecimal(p), new BigDecimal(c), new BigDecimal(f)));
         return food;
     }
 
@@ -370,12 +380,36 @@ class FoodRecordServiceTest {
         record.setFood(food);
         record.setFoodName(food.getFoodName());
         record.setMealType("LUNCH");
-        record.setServings(new BigDecimal(servings));
+        BigDecimal servingCount = new BigDecimal(servings);
+        record.setServings(servingCount);
         record.setConsumedAt(LUNCH_TIME);
-        record.setEnergy(new BigDecimal(kcal));
-        record.setProtein(new BigDecimal(p));
-        record.setCarb(new BigDecimal(c));
-        record.setFat(new BigDecimal(f));
+        record.setNutritionProfile(profile(
+                BigDecimal.ONE, "serving",
+                new BigDecimal(kcal).divide(servingCount, 6, RoundingMode.HALF_UP),
+                new BigDecimal(p).divide(servingCount, 6, RoundingMode.HALF_UP),
+                new BigDecimal(c).divide(servingCount, 6, RoundingMode.HALF_UP),
+                new BigDecimal(f).divide(servingCount, 6, RoundingMode.HALF_UP)));
         return record;
+    }
+
+    private static NutritionProfile profile(
+            BigDecimal servingSize,
+            String servingUnit,
+            BigDecimal calories,
+            BigDecimal protein,
+            BigDecimal carb,
+            BigDecimal fat) {
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(servingSize);
+        profile.setServingUnit(servingUnit);
+        profile.setEnergy(calories);
+        profile.setProtein(protein);
+        profile.setCarb(carb);
+        profile.setFat(fat);
+        return profile;
+    }
+
+    private static BigDecimal bd(String value) {
+        return new BigDecimal(value);
     }
 }

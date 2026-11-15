@@ -24,6 +24,10 @@ public class FoodRecord {
     @JoinColumn(name = "food_id")
     private Food food;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "nutrition_profile_id", nullable = false)
+    private NutritionProfile nutritionProfile;
+
     @ManyToOne
     @JoinColumn(name = "planned_meal_id")
     private PlannedMeal plannedMeal;
@@ -50,16 +54,4 @@ public class FoodRecord {
 
     @Column(name = "consumed_at")
     private LocalDateTime consumedAt;
-
-    @Column(name = "energy")
-    private BigDecimal energy;
-
-    @Column(name = "protein")
-    private BigDecimal protein;
-
-    @Column(name = "carb")
-    private BigDecimal carb;
-
-    @Column(name = "fat")
-    private BigDecimal fat;
 }

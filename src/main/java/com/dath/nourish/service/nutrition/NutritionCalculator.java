@@ -4,6 +4,7 @@ import com.dath.nourish.common.error.ErrorCode;
 import com.dath.nourish.common.exception.ApiException;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
+import com.dath.nourish.entity.NutritionProfile;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -29,11 +30,16 @@ public class NutritionCalculator {
      * @throws ApiException NUTRITION_INFO_UNAVAILABLE when the food has no calorie value (UC-08, 6a)
      */
     public NutritionValues perServing(Food food) {
-        if (food.getEnergy() == null) {
+        return perServing(food.getNutritionProfile());
+    }
+
+    /** Nutrition of one serving from an immutable profile. */
+    public NutritionValues perServing(NutritionProfile profile) {
+        if (profile == null || profile.getEnergy() == null) {
             throw new ApiException(ErrorCode.NUTRITION_INFO_UNAVAILABLE);
         }
-        return new NutritionValues(food.getEnergy(), orZero(food.getProtein()),
-                orZero(food.getCarb()), orZero(food.getFat()));
+        return new NutritionValues(profile.getEnergy(), orZero(profile.getProtein()),
+                orZero(profile.getCarb()), orZero(profile.getFat()));
     }
 
     /** Nutrition of {@code servings} portions, given the values of one portion. */
@@ -45,22 +51,9 @@ public class NutritionCalculator {
                 round(perServing.fat().multiply(servings)));
     }
 
-    /** Values stored on a food record (already multiplied by its servings). */
+    /** Calculated nutrition of a record using the profile it captured when logged. */
     public NutritionValues ofRecord(FoodRecord record) {
-        return new NutritionValues(orZero(record.getEnergy()), orZero(record.getProtein()),
-                orZero(record.getCarb()), orZero(record.getFat()));
-    }
-
-    /** Per-serving values of a record, used to recalculate when only the portion changes. */
-    public NutritionValues perServingOfRecord(FoodRecord record) {
-        BigDecimal servings = record.getServings();
-        if (servings == null || servings.signum() <= 0) {
-            throw new ApiException(ErrorCode.NUTRITION_INFO_UNAVAILABLE);
-        }
-        NutritionValues total = ofRecord(record);
-        return new NutritionValues(
-                divide(total.calories(), servings), divide(total.protein(), servings),
-                divide(total.carb(), servings), divide(total.fat(), servings));
+        return forServings(perServing(record.getNutritionProfile()), record.getServings());
     }
 
     public NutritionValues sumOfRecords(Collection<FoodRecord> records) {

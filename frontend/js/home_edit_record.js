@@ -519,12 +519,11 @@ async function loadRecord() {
         selectedFood =
             await foodApi.getFood(record.food.id);
 
-        setPerServingNutrition(selectedFood);
+        setPerServingNutrition(record.nutritionPerServing || selectedFood);
 
     } else {
 
-        // Manual food records store total nutrition.
-        // Derive the per-serving values for display.
+        // Use the profile captured by the record; derive it for older API responses.
 
         originalFoodId = null;
 
@@ -540,7 +539,7 @@ async function loadRecord() {
                 "Manual food entry"
         };
 
-        setPerServingNutrition({
+        setPerServingNutrition(record.nutritionPerServing || {
             calories:
                 (Number(record.nutrition?.calories) || 0) / servings,
 

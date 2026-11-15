@@ -10,15 +10,16 @@ import org.springframework.stereotype.Component;
 public class FoodMapper {
 
     public FoodResponse toResponse(Food food) {
+        var profile = food.getNutritionProfile();
         return new FoodResponse(
                 food.getFoodId(),
                 food.getFoodName(),
-                food.getServingSize(),
-                food.getServingUnit(),
-                food.getEnergy(),
-                food.getProtein(),
-                food.getCarb(),
-                food.getFat());
+                profile.getServingSize(),
+                profile.getServingUnit(),
+                profile.getEnergy(),
+                profile.getProtein(),
+                profile.getCarb(),
+                profile.getFat());
     }
 
     public FoodSearchResponse toSearchResponse(Page<Food> page) {
