@@ -4,6 +4,7 @@ import com.dath.nourish.common.error.ErrorCode;
 import com.dath.nourish.common.exception.ApiException;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
+import com.dath.nourish.entity.NutritionProfile;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -28,8 +29,7 @@ class NutritionCalculatorTest {
     @Test
     void perServingTreatsMissingMacrosAsZero() {
         Food food = new Food();
-        food.setEnergy(new BigDecimal("105"));
-        food.setProtein(null);
+        food.setNutritionProfile(profile("105", null, null, null));
 
         NutritionValues values = calculator.perServing(food);
 
@@ -40,6 +40,7 @@ class NutritionCalculatorTest {
     @Test
     void perServingFailsWhenFoodHasNoCalories() {
         Food food = new Food();
+        food.setNutritionProfile(profile(null, "0", "0", "0"));
 
         assertThatThrownBy(() -> calculator.perServing(food))
                 .isInstanceOf(ApiException.class)
@@ -48,14 +49,12 @@ class NutritionCalculatorTest {
     }
 
     @Test
-    void perServingOfRecordDividesStoredTotalsByServings() {
-        FoodRecord record = record("930", "57", "120", "21");
+    void recordNutritionUsesCapturedProfileAndServings() {
+        FoodRecord record = record("620", "38", "80", "14");
         record.setServings(new BigDecimal("1.5"));
 
-        NutritionValues perServing = calculator.perServingOfRecord(record);
-
-        assertThat(perServing.calories()).isEqualByComparingTo("620");
-        assertThat(perServing.fat()).isEqualByComparingTo("14");
+        assertThat(calculator.perServing(record.getNutritionProfile()).calories()).isEqualByComparingTo("620");
+        assertThat(calculator.ofRecord(record).calories()).isEqualByComparingTo("930.0");
     }
 
     @Test
@@ -97,11 +96,19 @@ class NutritionCalculatorTest {
 
     private static FoodRecord record(String kcal, String p, String c, String f) {
         FoodRecord record = new FoodRecord();
-        record.setEnergy(new BigDecimal(kcal));
-        record.setProtein(new BigDecimal(p));
-        record.setCarb(new BigDecimal(c));
-        record.setFat(new BigDecimal(f));
+        record.setNutritionProfile(profile(kcal, p, c, f));
         record.setServings(BigDecimal.ONE);
         return record;
+    }
+
+    private static NutritionProfile profile(String kcal, String p, String c, String f) {
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(BigDecimal.ONE);
+        profile.setServingUnit("serving");
+        profile.setEnergy(kcal == null ? null : new BigDecimal(kcal));
+        profile.setProtein(p == null ? null : new BigDecimal(p));
+        profile.setCarb(c == null ? null : new BigDecimal(c));
+        profile.setFat(f == null ? null : new BigDecimal(f));
+        return profile;
     }
 }

@@ -6,6 +6,7 @@ import com.dath.nourish.dto.response.progress.DailyProgressResponse;
 import com.dath.nourish.dto.response.progress.ProgressResponse;
 import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.NutritionGoal;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.mapper.ProgressMapper;
 import com.dath.nourish.repository.FoodRecordRepository;
 import com.dath.nourish.repository.NutritionGoalRepository;
@@ -143,10 +144,14 @@ class ProgressServiceTest {
         FoodRecord record = new FoodRecord();
         record.setConsumedAt(at);
         record.setServings(BigDecimal.ONE);
-        record.setEnergy(new BigDecimal(kcal));
-        record.setProtein(new BigDecimal(p));
-        record.setCarb(new BigDecimal(c));
-        record.setFat(new BigDecimal(f));
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(BigDecimal.ONE);
+        profile.setServingUnit("serving");
+        profile.setEnergy(new BigDecimal(kcal));
+        profile.setProtein(new BigDecimal(p));
+        profile.setCarb(new BigDecimal(c));
+        profile.setFat(new BigDecimal(f));
+        record.setNutritionProfile(profile);
         return record;
     }
 }

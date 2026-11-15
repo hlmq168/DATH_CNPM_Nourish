@@ -3,8 +3,10 @@ package com.dath.nourish.mapper;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordComparisonResponse;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;
 import com.dath.nourish.dto.response.foodrecord.FoodSummaryResponse;
+import com.dath.nourish.dto.response.foodrecord.NutritionPerServingResponse;
 import com.dath.nourish.dto.response.foodrecord.NutritionResponse;
 import com.dath.nourish.entity.FoodRecord;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.service.nutrition.NutritionCalculator;
 import com.dath.nourish.service.nutrition.NutritionValues;
@@ -27,9 +29,20 @@ public class FoodRecordMapper {
                 new FoodSummaryResponse(foodId, record.getFoodName()),
                 record.getFood() == null,
                 record.getServings(),
+                toPerServing(record.getNutritionProfile()),
                 toNutrition(calculator.ofRecord(record)),
                 record.getConsumedAt(),
                 toComparison(record));
+    }
+
+    private NutritionPerServingResponse toPerServing(NutritionProfile profile) {
+        return new NutritionPerServingResponse(
+                profile.getServingSize(),
+                profile.getServingUnit(),
+                profile.getEnergy(),
+                profile.getProtein(),
+                profile.getCarb(),
+                profile.getFat());
     }
 
     public NutritionResponse toNutrition(NutritionValues values) {
@@ -45,7 +58,8 @@ public class FoodRecordMapper {
         BigDecimal actual = calculator.round(calculator.ofRecord(record).calories());
         BigDecimal servings = planned.getServings() != null ? planned.getServings() : BigDecimal.ONE;
         NutritionValues plannedValues = null;
-        if (planned.getFood() != null && planned.getFood().getEnergy() != null) {
+        if (planned.getFood() != null
+                && planned.getFood().getNutritionProfile().getEnergy() != null) {
             plannedValues = calculator.forServings(calculator.perServing(planned.getFood()), servings);
         }
         BigDecimal plannedCalories = plannedValues != null ? plannedValues.calories() : null;

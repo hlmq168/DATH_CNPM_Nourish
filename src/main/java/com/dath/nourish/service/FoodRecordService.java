@@ -16,7 +16,6 @@ import com.dath.nourish.repository.EndUserRepository;
 import com.dath.nourish.repository.FoodRecordRepository;
 import com.dath.nourish.repository.FoodRepository;
 import com.dath.nourish.repository.PlannedMealRepository;
-import com.dath.nourish.service.nutrition.NutritionCalculator;
 import com.dath.nourish.service.nutrition.NutritionValues;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,8 +28,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * UC-08 Track Daily Meals (FR-12 to FR-15). A record stores a snapshot of the nutrition it
- * contributed, so later edits to the food database do not change past intake.
+ * UC-08 Track Daily Meals (FR-12 to FR-15). A record references the immutable nutrition profile
+ * used when it was logged, so later catalog changes do not rewrite past intake.
  * Every lookup is scoped to the authenticated user, so other users' records are reported as 404.
  */
 @Service
@@ -42,7 +41,7 @@ public class FoodRecordService {
     private final PlannedMealRepository plannedMealRepository;
     private final EndUserRepository endUserRepository;
     private final FoodRecordMapper recordMapper;
-    private final NutritionCalculator calculator;
+    private final NutritionProfileService profileService;
 
     /** Records of one day (oldest first), or all records (newest first) when {@code date} is null. */
     @Transactional(readOnly = true)
@@ -66,11 +65,12 @@ public class FoodRecordService {
         FoodRecord record = new FoodRecord();
         record.setEndUser(endUserRepository.getReferenceById(userId));
         record.setFood(food);
+        record.setNutritionProfile(food.getNutritionProfile());
         record.setFoodName(food.getFoodName());
         record.setPlannedMeal(findOwnedPlannedMeal(userId, request.plannedMealId()));
         record.setMealType(request.mealType().name());
         record.setConsumedAt(consumedAtOrNow(request.consumedAt()));
-        applyNutrition(record, calculator.perServing(food), request.servings());
+        record.setServings(request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -84,7 +84,11 @@ public class FoodRecordService {
         record.setPlannedMeal(findOwnedPlannedMeal(userId, request.plannedMealId()));
         record.setMealType(request.mealType().name());
         record.setConsumedAt(consumedAtOrNow(request.consumedAt()));
-        applyNutrition(record, toValues(request.manualNutrition()), request.servings());
+        NutritionValues perServing = toValues(request.manualNutrition());
+        record.setNutritionProfile(profileService.getOrCreate(
+                BigDecimal.ONE, "serving", perServing.calories(), perServing.protein(),
+                perServing.carb(), perServing.fat()));
+        record.setServings(request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -104,34 +108,30 @@ public class FoodRecordService {
             record.setConsumedAt(request.consumedAt().truncatedTo(ChronoUnit.SECONDS));
         }
 
-        BigDecimal servings = request.servings() != null ? request.servings() : record.getServings();
-        NutritionValues perServing = null;
+        if (request.servings() != null) {
+            record.setServings(request.servings());
+        }
 
         if (request.foodId() != null) {
             // Switch to another food from the database.
             Food food = findActiveFood(request.foodId());
             record.setFood(food);
+            record.setNutritionProfile(food.getNutritionProfile());
             record.setFoodName(food.getFoodName());
-            perServing = calculator.perServing(food);
         } else if (request.manualNutrition() != null) {
             // Switch to (or correct) manually entered nutrition.
             record.setFood(null);
             if (request.customFoodName() != null && !request.customFoodName().isBlank()) {
                 record.setFoodName(request.customFoodName().trim());
             }
-            perServing = toValues(request.manualNutrition());
+            NutritionValues perServing = toValues(request.manualNutrition());
+            record.setNutritionProfile(profileService.getOrCreate(
+                    BigDecimal.ONE, "serving", perServing.calories(), perServing.protein(),
+                    perServing.carb(), perServing.fat()));
         } else {
             if (request.customFoodName() != null) {
                 renameManualRecord(record, request.customFoodName());
             }
-            if (request.servings() != null) {
-                // Only the portion changed: rescale the values stored for one serving.
-                perServing = calculator.perServingOfRecord(record);
-            }
-        }
-
-        if (perServing != null) {
-            applyNutrition(record, perServing, servings);
         }
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -139,15 +139,6 @@ public class FoodRecordService {
     @Transactional
     public void deleteRecord(Long userId, Long recordId) {
         recordRepository.delete(findOwnedRecord(userId, recordId));
-    }
-
-    private void applyNutrition(FoodRecord record, NutritionValues perServing, BigDecimal servings) {
-        NutritionValues total = calculator.forServings(perServing, servings);
-        record.setServings(servings);
-        record.setEnergy(total.calories());
-        record.setProtein(total.protein());
-        record.setCarb(total.carb());
-        record.setFat(total.fat());
     }
 
     private void renameManualRecord(FoodRecord record, String name) {

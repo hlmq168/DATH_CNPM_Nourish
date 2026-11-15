@@ -41,6 +41,10 @@ CREATE DATABASE nourish;
 
 This deletes all local data.
 
+### Existing databases and nutrition profiles
+
+The food catalog and food records now reference reusable nutrition profiles. Before starting this version against an existing database, back it up and run [`src/main/resources/db/manual/V2__normalize_nutrition_profiles.sql`](./src/main/resources/db/manual/V2__normalize_nutrition_profiles.sql) once in MySQL Workbench. It migrates the existing per-food and per-record nutrition values, preserving past record nutrition. A newly created database needs no manual migration.
+
 ## Development accounts
 
 `src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123`:

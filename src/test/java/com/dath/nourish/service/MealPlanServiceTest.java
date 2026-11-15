@@ -34,6 +34,7 @@ import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodPreference;
 import com.dath.nourish.entity.MealPlan;
 import com.dath.nourish.entity.NutritionGoal;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.enums.CreationType;
 import com.dath.nourish.enums.MealType;
 import com.dath.nourish.mapper.MealPlanMapper;
@@ -182,10 +183,14 @@ class MealPlanServiceTest {
         f.setFoodId(id);
         f.setFoodName(name);
         f.setIsActive(true);
-        f.setEnergy(BigDecimal.valueOf(kcal));
-        f.setProtein(BigDecimal.valueOf(protein));
-        f.setCarb(BigDecimal.valueOf(carb));
-        f.setFat(BigDecimal.valueOf(fat));
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(BigDecimal.ONE);
+        profile.setServingUnit("serving");
+        profile.setEnergy(BigDecimal.valueOf(kcal));
+        profile.setProtein(BigDecimal.valueOf(protein));
+        profile.setCarb(BigDecimal.valueOf(carb));
+        profile.setFat(BigDecimal.valueOf(fat));
+        f.setNutritionProfile(profile);
         return f;
     }
 }
