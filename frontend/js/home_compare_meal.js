@@ -457,6 +457,58 @@ function renderInsight(before, after) {
 
 
 // ==========================================
+// PLANNED VS ACTUAL
+// ==========================================
+
+// Date of the loaded record, used to return to the right day on Home.
+let currentRecordDate = "";
+
+/** The planned meal of a linked record, shaped like a food record. */
+function toPlannedRecord(record) {
+
+    const comparison = record.comparison;
+
+    return {
+        id: record.id,
+        mealType: record.mealType,
+        consumedAt: record.consumedAt,
+        food: {
+            name: comparison.plannedFoodName || "Planned meal"
+        },
+        servings: Number(comparison.plannedServings) || 1,
+        nutrition: {
+            calories: comparison.plannedCalories,
+            proteinGrams: comparison.plannedProteinGrams,
+            carbohydrateGrams: comparison.plannedCarbohydrateGrams,
+            fatGrams: comparison.plannedFatGrams
+        }
+    };
+}
+
+
+function usePlannedLabels() {
+
+    document.title = "Planned vs Actual | Nourish";
+
+    const heading = document.querySelector("h1");
+
+    if (heading) {
+        heading.textContent = "Planned vs Actual";
+    }
+
+    const labels = document.querySelectorAll(".version-label");
+
+    if (labels[0]) labels[0].textContent = "PLANNED";
+    if (labels[1]) labels[1].textContent = "ACTUAL";
+
+    const headers = document.querySelectorAll(".comparison-table-header span");
+
+    if (headers[1]) headers[1].textContent = "Planned";
+    if (headers[2]) headers[2].textContent = "Actual";
+}
+
+
+// ==========================================
 // LOAD COMPARISON
 // ==========================================
 
@@ -472,23 +524,42 @@ async function loadComparison() {
         return;
     }
 
-    const beforeRecord =
-        getBeforeRecord();
+    // Opened from Home (mode=plan) or without a saved edit: compare the
+    // record with its planned meal instead of with a previous version.
+    const planMode =
+        params.get("mode") === "plan";
 
-    if (!beforeRecord) {
-
-        compareMessage.textContent =
-            "The previous version is unavailable. Please open this screen immediately after saving your changes.";
-
-        compareMessage.hidden = false;
-
-        return;
-    }
+    const savedBefore =
+        planMode ? null : getBeforeRecord();
 
     try {
 
         const afterRecord =
             await foodRecordApi.getRecord(recordId);
+
+        currentRecordDate =
+            String(afterRecord.consumedAt || "").slice(0, 10);
+
+        let beforeRecord = savedBefore;
+
+        if (!beforeRecord) {
+
+            if (!afterRecord.comparison) {
+
+                compareMessage.textContent = planMode
+                    ? "This record is not linked to a planned meal."
+                    : "The previous version is unavailable. Please open this screen immediately after saving your changes.";
+
+                compareMessage.hidden = false;
+
+                return;
+            }
+
+            beforeRecord =
+                toPlannedRecord(afterRecord);
+
+            usePlannedLabels();
+        }
 
         renderVersionCards(
             beforeRecord,
@@ -527,11 +598,9 @@ async function loadComparison() {
 
 function navigateHome() {
 
-    const beforeRecord =
-        getBeforeRecord();
-
+    // Prefer the (possibly edited) date of the record itself.
     const consumedAt =
-        beforeRecord?.consumedAt;
+        currentRecordDate || getBeforeRecord()?.consumedAt;
 
     let dateParameter = "";
 
@@ -547,7 +616,15 @@ function navigateHome() {
 }
 
 
-backButton.addEventListener("click", goBackToEdit);
+backButton.addEventListener("click", () => {
+    // Opened from Home: go back there instead of to the edit screen.
+    if (params.get("mode") === "plan") {
+        navigateHome();
+        return;
+    }
+
+    goBackToEdit();
+});
 
 function goBackToEdit() {
     window.location.href =

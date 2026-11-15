@@ -432,6 +432,16 @@ function renderFoodInformation() {
 
     foodNutrition.textContent =
         `${formatNumber(calories)} kcal · P ${formatNumber(protein)}g · C ${formatNumber(carbs)}g · F ${formatNumber(fat)}g`;
+
+    // Warn (without blocking) about allergies and disliked foods,
+    // for database foods and manually entered ones.
+    preferenceWarning.render(
+        foodNutrition,
+        preferenceWarning.check({
+            foodId: selectedFood.id,
+            name: selectedFood.name
+        })
+    );
 }
 
 
@@ -466,8 +476,10 @@ async function loadRecord() {
     saveChangesButton.disabled = true;
     deleteRecordButton.disabled = true;
 
-    const record =
-        await foodRecordApi.getRecord(recordId);
+    const [record] = await Promise.all([
+        foodRecordApi.getRecord(recordId),
+        preferenceWarning.load()
+    ]);
 
     if (!record) {
         throw new Error("Food record could not be found.");

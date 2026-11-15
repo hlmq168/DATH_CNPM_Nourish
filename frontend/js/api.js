@@ -335,6 +335,76 @@ const preferenceApi = {
 };
 
 /**
+ * Warns (without blocking) when a recorded food is one of the user's
+ * allergies or disliked foods. Database foods are matched by id, manually
+ * typed foods by name.
+ */
+const preferenceWarning = {
+    _preferences: null,
+
+    async load() {
+        if (this._preferences) {
+            return this._preferences;
+        }
+        try {
+            this._preferences = await preferenceApi.getPreferences();
+        } catch (error) {
+            this._preferences = { allergies: [], dislikedFoods: [], preferredFoods: [] };
+        }
+        return this._preferences;
+    },
+
+    /** { foodId?, name? } -> warning text, or "" when the food is fine. */
+    check({ foodId = null, name = "" } = {}) {
+        const prefs = this._preferences;
+        if (!prefs) {
+            return "";
+        }
+
+        const typed = String(name || "").trim().toLowerCase();
+
+        const matches = food => {
+            if (foodId != null && String(food.id) === String(foodId)) {
+                return true;
+            }
+            const listed = String(food.name || "").toLowerCase();
+            return typed.length >= 3 && listed.length >= 3 &&
+                (typed === listed || typed.includes(listed) || listed.includes(typed));
+        };
+
+        const allergy = (prefs.allergies || []).find(matches);
+        if (allergy) {
+            return `Warning: ${allergy.name} is listed as one of your allergies.`;
+        }
+
+        const disliked = (prefs.dislikedFoods || []).find(matches);
+        if (disliked) {
+            return `Note: ${disliked.name} is listed as a food you dislike.`;
+        }
+
+        return "";
+    },
+
+    /** Shows the warning in (or right after) an element, creating the box once. */
+    render(anchor, message, boxId = "preferenceWarningBox") {
+        if (!anchor) {
+            return;
+        }
+        let box = document.getElementById(boxId);
+        if (!box) {
+            box = document.createElement("p");
+            box.id = boxId;
+            box.className = "preference-warning";
+            box.setAttribute("role", "alert");
+            anchor.insertAdjacentElement("afterend", box);
+        }
+        box.textContent = message;
+        box.hidden = !message;
+        box.classList.toggle("allergy", message.startsWith("Warning"));
+    }
+};
+
+/**
  * Meal Plan API (UC-06, UC-07)
  */
 const mealPlanApi = {
@@ -558,6 +628,7 @@ const adminApi = {
 window.API_BASE_URL = API_BASE_URL;
 window.userApi = userApi;
 window.preferenceApi = preferenceApi;
+window.preferenceWarning = preferenceWarning;
 window.mealPlanApi = mealPlanApi;
 window.mealPlanView = mealPlanView;
 window.adminApi = adminApi;

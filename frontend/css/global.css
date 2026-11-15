@@ -34,3 +34,27 @@ a {
 a:hover {
     text-decoration: underline;
 }
+
+/* Warning shown when a recorded food is a disliked food or an allergy */
+.preference-warning {
+    margin-top: 8px;
+    padding: 8px 12px;
+
+    color: #92400E;
+    background-color: #FEF3C7;
+    border: 1px solid #F59E0B;
+    border-radius: 8px;
+
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.preference-warning.allergy {
+    color: #991B1B;
+    background-color: #FEE2E2;
+    border-color: #EF4444;
+}
+
+.preference-warning[hidden] {
+    display: none;
+}
