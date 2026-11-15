@@ -1,6 +1,7 @@
 package com.dath.nourish.service;
 
 import com.dath.nourish.common.error.ErrorCode;
+import com.dath.nourish.common.error.ValidationErrorDetail;
 import com.dath.nourish.common.exception.ApiException;
 import com.dath.nourish.dto.request.foodrecord.CreateFoodRecordRequest;
 import com.dath.nourish.dto.request.foodrecord.ManualFoodRecordRequest;
@@ -25,7 +26,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -145,6 +148,48 @@ class FoodRecordServiceTest {
     }
 
     @Test
+    void getRecordsWithoutDateReturnsAllOwnedRecords() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByEndUser_EndUserIdOrderByConsumedAtDesc(USER_ID))
+                .thenReturn(List.of(record));
+
+        List<FoodRecordResponse> responses = service.getRecords(USER_ID, null);
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).id()).isEqualTo(9001L);
+        assertThat(responses.get(0).food().name()).isEqualTo("Beef pho");
+    }
+
+    @Test
+    void getRecordsForDateUsesTheDayRangeAndMapsRecords() {
+        LocalDate date = LocalDate.of(2026, 10, 15);
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository
+                .findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                        USER_ID, date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(record));
+
+        List<FoodRecordResponse> responses = service.getRecords(USER_ID, date);
+
+        assertThat(responses).extracting(FoodRecordResponse::id).containsExactly(9001L);
+        verify(recordRepository).findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                USER_ID, date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    void getRecordMapsAnOwnedRecord() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+
+        FoodRecordResponse response = service.getRecord(USER_ID, 9001L);
+
+        assertThat(response.id()).isEqualTo(9001L);
+        assertThat(response.food().name()).isEqualTo("Beef pho");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("620");
+    }
+
+    @Test
     void updateServingsRecalculatesNutrition() {
         FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.of(record));
@@ -174,6 +219,123 @@ class FoodRecordServiceTest {
 
         assertThat(response.food().name()).isEqualTo("Apple");
         assertThat(response.nutrition().calories()).isEqualByComparingTo("190");
+    }
+
+    @Test
+    void updateMealTypeAndConsumedAtTruncatesTimestampWithoutRecalculatingNutrition() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        LocalDateTime consumedAt = LocalDateTime.of(2026, 10, 15, 19, 45, 37, 987_654_321);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(MealType.DINNER, null, null, null, null, consumedAt));
+
+        assertThat(response.mealType()).isEqualTo("DINNER");
+        assertThat(response.consumedAt()).isEqualTo(consumedAt.withNano(0));
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("620");
+    }
+
+    @Test
+    void updateRecordCanConvertDatabaseFoodToManualNutrition() {
+        FoodRecord record = savedRecord(beefPho(), "2", "1240", "76", "160", "28");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "  Custom lunch  ",
+                        new NutritionInput(bd("250"), bd("10"), bd("20"), bd("5")), null, null));
+
+        assertThat(response.manualEntry()).isTrue();
+        assertThat(response.food().id()).isNull();
+        assertThat(response.food().name()).isEqualTo("Custom lunch");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("500");
+        assertThat(response.nutrition().proteinGrams()).isEqualByComparingTo("20");
+    }
+
+    @Test
+    void updateManualNutritionWithBlankNameKeepsExistingName() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "  ",
+                        new NutritionInput(bd("200"), null, null, null), null, null));
+
+        assertThat(response.manualEntry()).isTrue();
+        assertThat(response.food().name()).isEqualTo("Beef pho");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("200");
+    }
+
+    @Test
+    void updateManualNutritionWithoutNameKeepsExistingName() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, null,
+                        new NutritionInput(bd("200"), null, null, null), null, null));
+
+        assertThat(response.manualEntry()).isTrue();
+        assertThat(response.food().name()).isEqualTo("Beef pho");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("200");
+    }
+
+    @Test
+    void renameManualRecordTrimsName() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        record.setFood(null);
+        record.setFoodName("Old manual name");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "  New manual name  ", null, null, null));
+
+        assertThat(response.food().name()).isEqualTo("New manual name");
+        assertThat(response.manualEntry()).isTrue();
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("620");
+    }
+
+    @Test
+    void renamingDatabaseFoodIsRejected() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+
+        assertThatThrownBy(() -> service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "New name", null, null, null)))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+                    assertThat(ex.getDetails()).singleElement()
+                            .extracting(detail -> ((ValidationErrorDetail) detail).field())
+                            .isEqualTo("customFoodName");
+                });
+    }
+
+    @Test
+    void blankManualRecordNameIsRejected() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        record.setFood(null);
+        record.setFoodName("Manual name");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+
+        assertThatThrownBy(() -> service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "   ", null, null, null)))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR);
+                    assertThat(ex.getDetails()).singleElement()
+                            .extracting(detail -> ((ValidationErrorDetail) detail).field())
+                            .isEqualTo("customFoodName");
+                });
     }
 
     @Test
@@ -237,5 +399,9 @@ class FoodRecordServiceTest {
         record.setCarb(new BigDecimal(c));
         record.setFat(new BigDecimal(f));
         return record;
+    }
+
+    private static BigDecimal bd(String value) {
+        return new BigDecimal(value);
     }
 }

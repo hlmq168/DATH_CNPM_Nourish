@@ -59,6 +59,16 @@ The `frontend` folder is packaged as static files, so with the app running open 
 
 If the project folder path contains non-ASCII characters (e.g. Vietnamese), `mvnw spring-boot:run` may fail with `ClassNotFoundException`. Run `.\mvnw -DskipTests package` and then `java -jar target/nourish-0.0.1-SNAPSHOT.jar` instead.
 
+## Tests and coverage
+
+Run the test suite and generate the JaCoCo coverage report:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+The HTML report is at `target/site/jacoco/index.html`; machine-readable XML and CSV reports are generated in the same folder.
+
 ## API overview
 
 | Area | Endpoints |

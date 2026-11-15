@@ -45,6 +45,26 @@ class ProgressServiceTest {
         service = new ProgressService(recordRepository, goalRepository, new ProgressMapper(), new NutritionCalculator());
     }
 
+        private static NutritionGoal goal() {
+        NutritionGoal goal = new NutritionGoal();
+        goal.setEnergyTarget(new BigDecimal("2150"));
+        goal.setProteinTarget(new BigDecimal("120"));
+        goal.setCarbTarget(new BigDecimal("250"));
+        goal.setFatTarget(new BigDecimal("70"));
+        return goal;
+    }
+
+    private static FoodRecord record(LocalDateTime at, String kcal, String p, String c, String f) {
+        FoodRecord record = new FoodRecord();
+        record.setConsumedAt(at);
+        record.setServings(BigDecimal.ONE);
+        record.setEnergy(new BigDecimal(kcal));
+        record.setProtein(new BigDecimal(p));
+        record.setCarb(new BigDecimal(c));
+        record.setFat(new BigDecimal(f));
+        return record;
+    }
+
     @Test
     void progressHasOneEntryPerDayAndAveragesOverLoggedDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
@@ -130,23 +150,33 @@ class ProgressServiceTest {
                 .isEqualTo(ErrorCode.INVALID_DATE_RANGE);
     }
 
-    private static NutritionGoal goal() {
-        NutritionGoal goal = new NutritionGoal();
-        goal.setEnergyTarget(new BigDecimal("2150"));
-        goal.setProteinTarget(new BigDecimal("120"));
-        goal.setCarbTarget(new BigDecimal("250"));
-        goal.setFatTarget(new BigDecimal("70"));
-        return goal;
-    }
+    @Test
+    void progressWithGoalButNoLoggedDaysHasNoPercentages() {
+        when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
+                .thenReturn(Optional.of(goal()));
+        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                eq(USER_ID), any(), any()))
+                .thenReturn(List.of());
 
-    private static FoodRecord record(LocalDateTime at, String kcal, String p, String c, String f) {
-        FoodRecord record = new FoodRecord();
-        record.setConsumedAt(at);
-        record.setServings(BigDecimal.ONE);
-        record.setEnergy(new BigDecimal(kcal));
-        record.setProtein(new BigDecimal(p));
-        record.setCarb(new BigDecimal(c));
-        record.setFat(new BigDecimal(f));
-        return record;
+        ProgressResponse progress = service.getProgress(USER_ID, DAY1, DAY3);
+
+        assertThat(progress.currentGoal().dailyCalories()).isEqualByComparingTo("2150");
+
+        assertThat(progress.summary().daysLogged()).isZero();
+        assertThat(progress.summary().averageCalories()).isEqualByComparingTo("0");
+        assertThat(progress.summary().averageProteinGrams()).isEqualByComparingTo("0");
+
+        assertThat(progress.summary().caloriePercentage()).isNull();
+        assertThat(progress.summary().proteinPercentage()).isNull();
+        assertThat(progress.summary().carbohydratePercentage()).isNull();
+        assertThat(progress.summary().fatPercentage()).isNull();
+
+        assertThat(progress.dailyProgress()).hasSize(3);
+        assertThat(progress.dailyProgress())
+                .allSatisfy(day -> {
+                    assertThat(day.targetCalories()).isEqualByComparingTo("2150");
+                    assertThat(day.calories()).isEqualByComparingTo("0");
+                    assertThat(day.percentage()).isEqualByComparingTo("0.0");
+                });
     }
 }
