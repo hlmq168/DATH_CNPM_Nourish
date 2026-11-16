@@ -297,6 +297,8 @@ function getRequestedPlanId() {
 
 function applyPlan(detail) {
     currentMealPlan = mealPlanView.toPlan(detail);
+    document.getElementById("editPlanButton").href =
+        `manage_meal_plan_update.html?id=${encodeURIComponent(currentMealPlan.id)}`;
     renderMealPlan(currentMealPlan);
 }
 

@@ -43,7 +43,7 @@ This deletes all local data.
 
 ### Existing databases and nutrition profiles
 
-The food catalog and food records now reference reusable nutrition profiles. Before starting this version against an existing database, back it up and run [`src/main/resources/db/manual/V2__normalize_nutrition_profiles.sql`](./src/main/resources/db/manual/V2__normalize_nutrition_profiles.sql) once in MySQL Workbench. It migrates the existing per-food and per-record nutrition values, preserving past record nutrition. A newly created database needs no manual migration.
+The food catalog and food records now reference reusable nutrition profiles. A newly created database needs no manual migration. This repository does not include a data-preserving migration for databases created with the previous schema. To reset a local/test database, drop and recreate the `nourish` database, then restart the app; this deletes all existing data. Do not use this reset procedure if you need to preserve existing records.
 
 ## Development accounts
 
