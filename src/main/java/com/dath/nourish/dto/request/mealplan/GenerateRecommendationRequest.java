@@ -10,10 +10,10 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Body of POST /api/meal-plans/recommendations (UC-06, recommended method).
- * {@code mealSlots} defaults to breakfast, lunch, snack and dinner.
+ * {@code date} is optional (the plan can be applied to a day later); {@code mealSlots} defaults
+ * to breakfast, lunch, snack and dinner. Each call can return a different combination.
  */
 public record GenerateRecommendationRequest(
-        @NotNull(message = "Date is required.")
         LocalDate date,
 
         @Size(max = 4, message = "At most 4 meal slots can be requested.")

@@ -96,6 +96,9 @@ const recordId = params.get("recordId");
 
 let currentRecord = null;
 
+// "Was" when editing a record; "Planned" when recording a planned meal.
+let differenceLabel = "Was";
+
 let selectedMealType = "DINNER";
 
 let selectedFood = null;
@@ -388,17 +391,17 @@ function renderNutrition() {
     if (Math.abs(difference) < 0.01) {
 
         nutritionDifference.textContent =
-            `Was ${formatNumber(originalCalories)} kcal · No calorie change`;
+            `${differenceLabel} ${formatNumber(originalCalories)} kcal · No calorie change`;
 
     } else if (difference > 0) {
 
         nutritionDifference.textContent =
-            `Was ${formatNumber(originalCalories)} kcal · +${absoluteDifference} kcal added to today's intake`;
+            `${differenceLabel} ${formatNumber(originalCalories)} kcal · +${absoluteDifference} kcal added to today's intake`;
 
     } else {
 
         nutritionDifference.textContent =
-            `Was ${formatNumber(originalCalories)} kcal · -${absoluteDifference} kcal from today's intake`;
+            `${differenceLabel} ${formatNumber(originalCalories)} kcal · -${absoluteDifference} kcal from today's intake`;
 
     }
 }
@@ -949,6 +952,12 @@ async function saveChanges() {
 
     hideMessage();
 
+    // Opened from a planned meal on Home: saving records it as eaten.
+    if (isPlannedMode()) {
+        await savePlannedMeal();
+        return;
+    }
+
     let requestData;
 
     try {
@@ -1070,7 +1079,7 @@ backButton.addEventListener("click", () => {
 
     const date = currentRecord
         ? getLocalDateTimeParts(currentRecord.consumedAt).date
-        : "";
+        : (params.get("date") || "");
 
     navigateHome(date);
 
@@ -1085,7 +1094,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
 
-        await loadRecord();
+        if (isPlannedMode()) {
+            await loadPlannedMeal();
+        } else {
+            await loadRecord();
+            renderPlannedReference();
+        }
 
     } catch (error) {
 
@@ -1116,4 +1130,223 @@ function navigateHome(date = "") {
 
     window.location.href =
         query ? `home.html?${query}` : "home.html";
+}
+
+// ==========================================
+// PLANNED MEALS
+// - Planned mode (?plannedMealId=...&date=..., opened from a planned
+//   meal on Home): the planned food can be changed first; saving
+//   records it as eaten, linked to the planned meal.
+// - Records logged from a plan show the planned food with a
+//   "Use planned" button to switch back to it.
+// ==========================================
+
+const plannedReference = document.getElementById("plannedReference");
+const plannedReferenceName = document.getElementById("plannedReferenceName");
+const plannedReferenceNutrition = document.getElementById("plannedReferenceNutrition");
+const usePlannedButton = document.getElementById("usePlannedButton");
+
+const plannedMealIdParam = params.get("plannedMealId");
+
+// The planned meal being recorded (planned mode only).
+let plannedMeal = null;
+
+
+function isPlannedMode() {
+    return !recordId && !!plannedMealIdParam;
+}
+
+
+function formatPlannedLine(servings, calories, protein, carbs, fat) {
+    const amount = Number(servings) || 1;
+    const portion = amount === 1 ? "1 serving" : `${formatNumber(amount)} servings`;
+
+    return `${portion} · ${formatNumber(calories)} kcal · P ${formatNumber(protein)}g · C ${formatNumber(carbs)}g · F ${formatNumber(fat)}g`;
+}
+
+
+async function loadPlannedMeal() {
+
+    saveChangesButton.disabled = true;
+    deleteRecordButton.hidden = true;
+
+    const date = params.get("date");
+
+    if (!date) {
+        throw new Error("Missing date of the planned meal.");
+    }
+
+    const [plan] = await Promise.all([
+        mealPlanApi.getActivePlanForDate(date),
+        preferenceWarning.load()
+    ]);
+
+    plannedMeal = (plan?.meals || []).find(meal =>
+        String(meal.id) === String(plannedMealIdParam)
+    );
+
+    if (!plannedMeal) {
+        throw new Error("This planned meal is no longer in the plan of this day.");
+    }
+
+    differenceLabel = "Planned";
+
+    const title = document.getElementById("editRecordTitle");
+    if (title) {
+        title.textContent = "Planned Meal";
+    }
+
+    selectedMealType = plannedMeal.slot;
+    updateMealType(selectedMealType);
+
+    selectedPortion = Number(plannedMeal.servings) || 1;
+    originalCalories = Number(plannedMeal.calories) || 0;
+    originalFoodId = null;
+
+    // Default time: now for today, otherwise the usual time of the slot.
+    const slotTimes = { BREAKFAST: "07:00", LUNCH: "12:00", SNACK: "15:30", DINNER: "19:00" };
+    const now = new Date();
+    const pad = value => String(value).padStart(2, "0");
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+    consumedDateInput.value = date;
+    consumedTimeInput.value = date === today
+        ? `${pad(now.getHours())}:${pad(now.getMinutes())}`
+        : (slotTimes[plannedMeal.slot] || "12:00");
+
+    selectedFood = await foodApi.getFood(plannedMeal.foodId);
+    setPerServingNutrition(selectedFood);
+
+    recordSubtitle.textContent =
+        `${getMealTypeLabel(plannedMeal.slot)} · Planned, not eaten yet`;
+
+    saveChangesButton.textContent = "Mark as eaten";
+
+    renderFoodInformation();
+    renderNutrition();
+
+    saveChangesButton.disabled = false;
+}
+
+
+async function savePlannedMeal() {
+
+    const date = consumedDateInput.value;
+    const time = consumedTimeInput.value;
+
+    if (!date || !time) {
+        showMessage("Please select both date and time.");
+        return;
+    }
+
+    const common = {
+        mealType: selectedMealType,
+        plannedMealId: Number(plannedMealIdParam),
+        servings: Number(selectedPortion.toFixed(4)),
+        consumedAt: `${date}T${time}:00`
+    };
+
+    try {
+
+        saveChangesButton.disabled = true;
+        saveChangesButton.textContent = "Saving...";
+
+        if (selectedFood?.manual) {
+            await foodRecordApi.createManualRecord({
+                ...common,
+                customFoodName: selectedFood.name,
+                manualNutrition: {
+                    calories: perServingNutrition.calories,
+                    proteinGrams: perServingNutrition.proteinGrams,
+                    carbohydrateGrams: perServingNutrition.carbohydrateGrams,
+                    fatGrams: perServingNutrition.fatGrams
+                }
+            });
+        } else {
+            await foodRecordApi.createRecord({
+                ...common,
+                foodId: selectedFood.id
+            });
+        }
+
+        navigateHome(date);
+
+    } catch (error) {
+
+        console.error("Failed to record planned meal:", error);
+
+        showMessage(error.message || "Unable to record this meal.");
+
+        saveChangesButton.disabled = false;
+        saveChangesButton.textContent = "Mark as eaten";
+    }
+}
+
+
+/** Shows the planned food of a record that was logged from a meal plan. */
+function renderPlannedReference() {
+
+    const comparison = currentRecord?.comparison;
+
+    if (!plannedReference || !comparison) {
+        return;
+    }
+
+    plannedReferenceName.textContent =
+        comparison.plannedFoodName || "Planned meal";
+
+    plannedReferenceNutrition.textContent = formatPlannedLine(
+        comparison.plannedServings,
+        comparison.plannedCalories,
+        comparison.plannedProteinGrams,
+        comparison.plannedCarbohydrateGrams,
+        comparison.plannedFatGrams
+    );
+
+    plannedReference.hidden = false;
+    usePlannedButton.disabled = !comparison.plannedFoodId;
+}
+
+
+/** Switches the record back to the planned food and portion (still eaten). */
+async function usePlannedFood() {
+
+    const comparison = currentRecord?.comparison;
+
+    if (!comparison?.plannedFoodId) {
+        return;
+    }
+
+    try {
+
+        usePlannedButton.disabled = true;
+
+        const food = await foodApi.getFood(comparison.plannedFoodId);
+
+        selectedFood = food;
+        setPerServingNutrition(food);
+        selectedPortion = Number(comparison.plannedServings) || 1;
+
+        foodSearchPanel.hidden = true;
+        closeManualEntry();
+
+        renderFoodInformation();
+        renderNutrition();
+
+        showMessage("Switched back to the planned meal. Save changes to keep it.", "success");
+
+    } catch (error) {
+
+        console.error("Failed to load the planned food:", error);
+        showMessage(error.message || "Unable to load the planned food.");
+
+    } finally {
+
+        usePlannedButton.disabled = false;
+    }
+}
+
+
+if (usePlannedButton) {
+    usePlannedButton.addEventListener("click", usePlannedFood);
 }

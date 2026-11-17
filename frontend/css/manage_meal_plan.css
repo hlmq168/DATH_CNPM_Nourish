@@ -554,3 +554,14 @@
     }
 
 }
+.choose-day-banner {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+
+    color: #0F766E;
+    background-color: #CCFBF1;
+    border: 1px solid #99F6E4;
+    border-radius: 10px;
+
+    font-size: 13px;
+}

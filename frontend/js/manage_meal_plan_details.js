@@ -98,6 +98,20 @@ function renderPlanInformation(plan) {
 
     planDateStatusElement.textContent =
         `${plan.date} · ${plan.status}`;
+
+    // Suggest the day the user came for (?date=...), else this plan's day, else today.
+    const applyDateInput = document.getElementById("applyDateInput");
+
+    if (applyDateInput && !applyDateInput.value) {
+        const requested = new URLSearchParams(window.location.search).get("date");
+        applyDateInput.value = requested || plan.dateISO || toDateKey(new Date());
+    }
+}
+
+
+function toDateKey(date) {
+    const pad = value => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 
@@ -681,3 +695,52 @@ document.addEventListener("keydown", event => {
         closeDeletePlanModal();
     }
 });
+
+
+// ==========================================
+// USE THIS PLAN ON A DAY
+// POST /api/meal-plans/{id}/apply. A plan already used on another
+// day is copied, so the page then shows the copy for the new day.
+// ==========================================
+
+const applyPlanButton = document.getElementById("applyPlanButton");
+const applyDateInput = document.getElementById("applyDateInput");
+const applyPlanMessage = document.getElementById("applyPlanMessage");
+
+function showApplyMessage(message, isError = false) {
+    applyPlanMessage.textContent = message;
+    applyPlanMessage.classList.toggle("error", isError);
+    applyPlanMessage.hidden = !message;
+}
+
+if (applyPlanButton && applyDateInput) {
+    applyPlanButton.addEventListener("click", async () => {
+        if (!currentMealPlan) return;
+
+        const date = applyDateInput.value;
+
+        if (!date) {
+            showApplyMessage("Please choose a day.", true);
+            return;
+        }
+
+        applyPlanButton.disabled = true;
+
+        try {
+            const applied = await mealPlanApi.applyPlan(currentMealPlan.id, date);
+
+            if (String(applied.id) !== String(currentMealPlan.id)) {
+                // A copy was created for the new day: show it.
+                window.history.replaceState(null, "", `?id=${encodeURIComponent(applied.id)}`);
+            }
+
+            applyPlan(applied);
+            showApplyMessage(`This plan is now used on ${mealPlanView.formatDate(date)}.`);
+        } catch (error) {
+            console.error("Failed to apply meal plan:", error);
+            showApplyMessage(mealPlanView.errorMessage(error, "Unable to use this plan on that day."), true);
+        } finally {
+            applyPlanButton.disabled = false;
+        }
+    });
+}

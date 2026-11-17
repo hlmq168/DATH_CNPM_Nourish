@@ -17,4 +17,7 @@ public interface MealPlanRepository extends JpaRepository<MealPlan, Long> {
             Long endUserId, LocalDate from, LocalDate to);
 
     List<MealPlan> findByEndUser_EndUserIdAndPlanDateAndStatus(Long endUserId, LocalDate planDate, String status);
+
+    /** Used to number default plan names ("Recommended plan 3"). */
+    long countByEndUser_EndUserIdAndNameStartingWith(Long endUserId, String prefix);
 }

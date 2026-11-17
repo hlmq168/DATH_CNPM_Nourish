@@ -58,6 +58,7 @@ public class FoodRecordMapper {
                 servings,
                 plannedValues != null ? plannedValues.protein() : null,
                 plannedValues != null ? plannedValues.carb() : null,
-                plannedValues != null ? plannedValues.fat() : null);
+                plannedValues != null ? plannedValues.fat() : null,
+                planned.getFood() != null ? planned.getFood().getFoodId() : null);
     }
 }

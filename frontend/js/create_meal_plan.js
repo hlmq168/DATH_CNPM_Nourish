@@ -57,11 +57,22 @@ const recommendedOptionDesc = document.querySelector(".recommended-option .optio
 
 let selectedMethod = "recommended";
 
-// The plan is created for ?date=yyyy-MM-dd or for today.
+// Opened for a specific day (?date=yyyy-MM-dd, e.g. from Home): the new plan
+// is used on that day. Otherwise it is only saved to the plan list and the
+// user picks the day later.
 const planDate = (() => {
     const requested = new URLSearchParams(window.location.search).get("date");
-    return /^\d{4}-\d{2}-\d{2}$/.test(requested || "") ? requested : getDateISO();
+    return /^\d{4}-\d{2}-\d{2}$/.test(requested || "") ? requested : null;
 })();
+
+const planNameInput = document.getElementById("planNameInput");
+const planScheduleNote = document.getElementById("planScheduleNote");
+
+function getPlanName() {
+    const name = planNameInput ? planNameInput.value.trim() : "";
+    // Empty: the server gives a numbered default name ("Recommended plan 2").
+    return name || null;
+}
 
 
 // ==========================================
@@ -180,7 +191,7 @@ async function createRecommendedMealPlan() {
     const recommendation = await mealPlanApi.recommend(planDate);
 
     return mealPlanApi.createPlan({
-        name: "Recommended plan",
+        name: getPlanName(),
         date: planDate,
         creationType: "RECOMMENDED",
         meals: (recommendation.meals || []).map(meal => ({
@@ -193,7 +204,7 @@ async function createRecommendedMealPlan() {
 
 async function createManualMealPlan() {
     return mealPlanApi.createPlan({
-        name: "My meal plan",
+        name: getPlanName(),
         date: planDate,
         creationType: "MANUAL",
         meals: []
@@ -270,6 +281,12 @@ function initializeCreateMealPlanPage() {
     loadUserGoalsFromApi();
     loadPreferencesFromApi();
     selectCreationMethod("recommended");
+
+    if (planScheduleNote) {
+        planScheduleNote.textContent = planDate
+            ? `This plan will be used on ${mealPlanView.formatDate(planDate)}.`
+            : "The plan is saved to your list. Choose the day to use it on from the plan's page.";
+    }
 }
 
 if (document.readyState === "loading") {
