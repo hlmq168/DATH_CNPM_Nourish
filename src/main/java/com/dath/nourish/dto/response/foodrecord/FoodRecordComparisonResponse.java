@@ -16,5 +16,6 @@ public record FoodRecordComparisonResponse(
         BigDecimal plannedServings,
         BigDecimal plannedProteinGrams,
         BigDecimal plannedCarbohydrateGrams,
-        BigDecimal plannedFatGrams) {
+        BigDecimal plannedFatGrams,
+        Long plannedFoodId) {
 }

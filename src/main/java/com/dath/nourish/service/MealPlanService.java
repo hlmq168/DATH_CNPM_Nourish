@@ -96,7 +96,7 @@ public class MealPlanService {
         List<MealType> slots = request.mealSlots() == null || request.mealSlots().isEmpty()
                 ? DEFAULT_SLOTS : request.mealSlots();
         List<Pick> picks = recommender.recommend(slots, candidates, prefs.preferred(),
-                MealPlanMapper.targetValues(goal), request.date().toEpochDay());
+                MealPlanMapper.targetValues(goal), recommendationSeed(request.date()));
 
         NutritionValues total = NutritionValues.ZERO;
         for (Pick pick : picks) {
@@ -158,10 +158,15 @@ public class MealPlanService {
         MealPlan plan = new MealPlan();
         plan.setEndUser(endUserRepository.getReferenceById(userId));
         plan.setName(request.name() != null && !request.name().isBlank()
-                ? request.name().trim() : defaultName(request.creationType()));
+                ? request.name().trim() : defaultName(userId, request.creationType()));
         plan.setPlanDate(request.date());
         plan.setCreationType(request.creationType().name());
-        activateForDate(userId, plan, request.date());
+        if (request.date() != null) {
+            activateForDate(userId, plan, request.date());
+        } else {
+            // Saved to the list only; the user applies it to a day later.
+            plan.setStatus(Status.INACTIVE.name());
+        }
         MealPlan saved = planRepository.save(plan);
 
         items.forEach(item -> item.setMealPlan(saved));
@@ -180,7 +185,7 @@ public class MealPlanService {
             boolean wasActive = Status.ACTIVE.name().equals(plan.getStatus());
             plan.setPlanDate(request.date());
             activateForDate(userId, plan, request.date());
-            if (wasActive) {
+            if (wasActive && oldDate != null) {
                 promoteLatest(userId, oldDate, plan.getPlanId());
             }
         }
@@ -216,6 +221,42 @@ public class MealPlanService {
         return toDetail(userId, plan);
     }
 
+    /**
+     * Uses a saved plan on {@code date}: it becomes the active plan of that day. A plan that is
+     * not scheduled yet (or already on that day) is applied as it is; a plan already used on
+     * another day is copied, so each day keeps its own plan and the records linked to it.
+     */
+    @Transactional
+    public MealPlanDetailResponse applyPlan(Long userId, Long planId, LocalDate date) {
+        MealPlan plan = findOwnedPlan(userId, planId);
+        if (plan.getPlanDate() == null || plan.getPlanDate().equals(date)) {
+            plan.setPlanDate(date);
+            activateForDate(userId, plan, date);
+            planRepository.save(plan);
+            return toDetail(userId, plan);
+        }
+
+        MealPlan copy = new MealPlan();
+        copy.setEndUser(plan.getEndUser());
+        copy.setName(plan.getName());
+        copy.setCreationType(plan.getCreationType());
+        copy.setPlanDate(date);
+        activateForDate(userId, copy, date);
+        MealPlan savedCopy = planRepository.save(copy);
+
+        List<PlannedMeal> items = new ArrayList<>();
+        for (PlannedMeal source : plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId)) {
+            PlannedMeal item = new PlannedMeal();
+            item.setMealPlan(savedCopy);
+            item.setFood(source.getFood());
+            item.setMealType(source.getMealType());
+            item.setServings(source.getServings());
+            items.add(item);
+        }
+        plannedMealRepository.saveAll(items);
+        return toDetail(userId, savedCopy);
+    }
+
     @Transactional
     public void deletePlan(Long userId, Long planId) {
         MealPlan plan = findOwnedPlan(userId, planId);
@@ -224,7 +265,7 @@ public class MealPlanService {
         deletePlannedMeals(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId));
         planRepository.delete(plan);
         planRepository.flush();
-        if (wasActive) {
+        if (wasActive && date != null) {
             promoteLatest(userId, date, planId);
         }
     }
@@ -406,8 +447,20 @@ public class MealPlanService {
         return new Preferences(allergies, disliked, preferred);
     }
 
-    private static String defaultName(CreationType type) {
-        return type == CreationType.RECOMMENDED ? "Recommended plan" : "My meal plan";
+    /** "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct. */
+    private String defaultName(Long userId, CreationType type) {
+        String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "My meal plan";
+        long existing = planRepository.countByEndUser_EndUserIdAndNameStartingWith(userId, base);
+        return existing == 0 ? base : base + " " + (existing + 1);
+    }
+
+    /**
+     * Varies the recommendation between calls (so "generate again" gives other foods) while
+     * still mixing in the date when one is given.
+     */
+    private static long recommendationSeed(LocalDate date) {
+        long dayPart = date != null ? date.toEpochDay() : 0L;
+        return dayPart * 31 + java.util.concurrent.ThreadLocalRandom.current().nextLong();
     }
 
     private record Preferences(Set<Long> allergies, Set<Long> disliked, Set<Long> preferred) {

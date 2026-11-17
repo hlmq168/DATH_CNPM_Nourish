@@ -11,14 +11,15 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Body of POST /api/meal-plans: a recommended plan accepted by the user or a manual plan.
- * A manual plan may start empty and be filled in later with PATCH. The new plan becomes the
- * active plan of its date.
+ * A manual plan may start empty and be filled in later with PATCH. With a {@code date} the new
+ * plan becomes the active plan of that day; without one it is only saved to the user's list and
+ * can be applied to a day later (POST /api/meal-plans/{planId}/apply). Without a {@code name}
+ * a numbered default name is used.
  */
 public record CreateMealPlanRequest(
         @Size(max = 100, message = "Plan name must not exceed 100 characters.")
         String name,
 
-        @NotNull(message = "Date is required.")
         LocalDate date,
 
         @NotNull(message = "Creation type is required.")
