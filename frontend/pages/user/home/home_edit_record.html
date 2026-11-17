@@ -39,7 +39,7 @@
             <!-- Page Title -->
             <section class="edit-record-heading">
 
-                <h1>Edit Record</h1>
+                <h1 id="editRecordTitle">Edit Record</h1>
 
                 <p id="recordSubtitle">
                     Loading record...
@@ -172,6 +172,24 @@
                     </div>
                 </div>
 
+            </section>
+
+
+            <!-- Planned meal (records logged from a meal plan) -->
+            <section class="planned-reference" id="plannedReference" hidden>
+                <div class="planned-reference-information">
+                    <p class="planned-reference-label">PLANNED</p>
+                    <p class="planned-reference-name" id="plannedReferenceName"></p>
+                    <p class="planned-reference-nutrition" id="plannedReferenceNutrition"></p>
+                </div>
+
+                <button
+                    type="button"
+                    class="use-planned-button"
+                    id="usePlannedButton"
+                >
+                    Use planned
+                </button>
             </section>
 
 

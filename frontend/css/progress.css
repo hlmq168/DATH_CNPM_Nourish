@@ -595,3 +595,47 @@
     color: #0F766E;
     font-weight: 600;
 }
+
+
+/* ---------- Chart nutrient tabs ---------- */
+
+.chart-tabs {
+    display: flex;
+    gap: 6px;
+
+    margin-bottom: 14px;
+    padding: 4px;
+
+    background-color: #F1F5F9;
+    border-radius: 10px;
+}
+
+.chart-tab {
+    flex: 1;
+
+    height: 32px;
+
+    color: #64748B;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.chart-tab.active {
+    color: #0F766E;
+    background-color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Same colours as the weekly average bars. */
+.chart-bar.metric-protein { background-color: #22C55E; }
+.chart-bar.metric-carbs { background-color: #06B6D4; }
+.chart-bar.metric-fat { background-color: #A855F7; }
+.chart-bar.metric-calories.over,
+.chart-bar.over { background-color: #DC2626; }

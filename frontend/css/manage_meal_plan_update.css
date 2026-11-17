@@ -632,3 +632,37 @@
     white-space: normal;
     text-align: center;
 }
+
+/* ==========================================
+   Plan name (rename)
+========================================== */
+
+.plan-name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    margin-bottom: 16px;
+}
+
+.plan-name-field label {
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.plan-name-field input {
+    height: 42px;
+    padding: 0 12px;
+
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+
+    font: inherit;
+    font-size: 14px;
+}
+
+.plan-name-field input:focus {
+    outline: none;
+    border-color: #0F766E;
+}

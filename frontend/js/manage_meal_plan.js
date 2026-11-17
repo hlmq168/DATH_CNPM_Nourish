@@ -98,7 +98,7 @@ function createMealPlanCard(plan) {
     const statusClass = getStatusClass(plan.status);
 
     return `
-        <a href="manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}"
+        <a href="manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}${chosenDay ? `&date=${chosenDay}` : ""}"
            class="meal-plan-card ${cardClass}">
 
             <div class="meal-plan-header">
@@ -259,3 +259,29 @@ document.addEventListener(
     "DOMContentLoaded",
     initializeMealPlansPage
 );
+
+// ==========================================
+// CHOOSING A PLAN FOR A DAY (?date=yyyy-MM-dd)
+// Opened from Home for a day without a plan: each saved plan opens
+// with that day pre-selected, and "+ New plan" creates one for it.
+// ==========================================
+
+const chosenDay = (() => {
+    const requested = new URLSearchParams(window.location.search).get("date");
+    return /^\d{4}-\d{2}-\d{2}$/.test(requested || "") ? requested : null;
+})();
+
+if (chosenDay) {
+    const banner = document.getElementById("chooseDayBanner");
+    const newPlanLink = document.getElementById("newPlanLink");
+
+    if (banner) {
+        banner.textContent =
+            `Choose a saved plan to use on ${mealPlanView.formatDate(chosenDay)}, or create a new one.`;
+        banner.hidden = false;
+    }
+
+    if (newPlanLink) {
+        newPlanLink.href = `create_meal_plan.html?date=${chosenDay}`;
+    }
+}

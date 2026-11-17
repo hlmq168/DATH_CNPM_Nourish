@@ -82,12 +82,19 @@
                         <span class="chevron chevron-left"></span>
                     </button>
                     <h1>Chart</h1>
-                    <p>Your weekly energy intake</p>
+                    <p id="chartSubtitle">Your weekly energy intake</p>
                     <p class="header-range" id="chartRange"></p>
                 </header>
 
                 <section class="progress-card">
-                    <h2>Energy Consumed (kcal)</h2>
+                    <div class="chart-tabs" role="tablist" aria-label="Nutrient">
+                        <button type="button" class="chart-tab active" data-metric="calories" role="tab" aria-selected="true">Calories</button>
+                        <button type="button" class="chart-tab" data-metric="protein" role="tab" aria-selected="false">Protein</button>
+                        <button type="button" class="chart-tab" data-metric="carbs" role="tab" aria-selected="false">Carbs</button>
+                        <button type="button" class="chart-tab" data-metric="fat" role="tab" aria-selected="false">Fat</button>
+                    </div>
+
+                    <h2 id="chartTitle">Energy Consumed (kcal)</h2>
                     <p class="card-helper" id="chartRangeFull"></p>
 
                     <div class="chart-scale" id="chartScale"></div>
@@ -95,7 +102,7 @@
 
                     <p class="chart-legend">
                         <span class="legend-line"></span>
-                        Daily calorie goal
+                        <span id="chartLegendText">Daily calorie goal</span>
                     </p>
                 </section>
             </section>
