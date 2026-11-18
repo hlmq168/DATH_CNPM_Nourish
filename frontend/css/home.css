@@ -989,3 +989,7 @@
     outline: 2px solid #0F766E;
     outline-offset: 2px;
 }
+/* Meals can only be recorded up to today; upcoming days are for planning. */
+.record-meal-fab[hidden] {
+    display: none;
+}

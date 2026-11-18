@@ -436,7 +436,18 @@ const mealPlanApi = {
         });
     },
 
-    /** { name, date, creationType: RECOMMENDED|MANUAL, meals: [{ slot, foodId, servings }] } */
+    /** Uses a saved plan on a day (yyyy-MM-dd); a plan already used on another day is copied. */
+    async applyPlan(planId, date) {
+        return request(`/meal-plans/${encodeURIComponent(planId)}/apply`, {
+            method: "POST",
+            body: JSON.stringify({ date })
+        });
+    },
+
+    /**
+     * { name?, date?, creationType: RECOMMENDED|MANUAL, meals: [{ slot, foodId, servings }] }
+     * Without a date the plan is only saved to the list.
+     */
     async createPlan(data) {
         return request("/meal-plans", {
             method: "POST",
@@ -492,7 +503,7 @@ const mealPlanView = {
     },
 
     formatDate(isoDate) {
-        if (!isoDate) return "";
+        if (!isoDate) return "Not scheduled";
         const [year, month, day] = String(isoDate).split("-").map(Number);
         const date = new Date(year, month - 1, day);
         const label = date.toLocaleDateString("en-GB", {
@@ -509,8 +520,10 @@ const mealPlanView = {
         return isToday ? `Today · ${label}` : label;
     },
 
+    /** "Active" = followed on its day; a plan without a day is "Saved". */
     statusLabel(plan) {
         if (plan.status === "ACTIVE") return "Active";
+        if (!plan.date) return "Saved";
         return plan.creationType === "RECOMMENDED" ? "Recommended" : "Manual";
     },
 

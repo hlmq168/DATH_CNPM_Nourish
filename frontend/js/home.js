@@ -302,17 +302,31 @@ function renderDateSelector() {
 
     selected.setHours(0, 0, 0, 0);
 
-    nextDateButton.disabled =
-        selected >= today;
+    // Upcoming days can be opened to plan ahead; meals can only be
+    // recorded as eaten up to today.
+    nextDateButton.disabled = false;
 
-    // Record meals for the day being viewed, not always for today.
     const recordMealFab =
         document.getElementById("recordMealFab");
 
     if (recordMealFab) {
+        recordMealFab.hidden = selected > today;
         recordMealFab.href =
             `home_record_meal.html?date=${formatDateKey(selectedDate)}`;
     }
+}
+
+
+/** True when the selected day is after today (planning only). */
+function isFutureDay() {
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const selected = new Date(selectedDate);
+    selected.setHours(0, 0, 0, 0);
+
+    return selected > today;
 }
 
 
@@ -930,13 +944,29 @@ function createPlannedMealCard(meal) {
 
     // Ticking a planned meal records it as eaten (POST /food-records
     // linked to the planned meal), so it becomes a real record card.
-    // Opening the card records it with changes (other portion, time...).
+    // Opening the card shows it on the Edit Record screen, where it can
+    // be changed (food, portion, time) before it is recorded.
+    // Upcoming days are for planning: the card opens the meal plan.
     const plannedMealId = meal.plannedMealId ?? meal.id;
+    const futureDay = isFutureDay();
 
-    const recordLink =
-        `home_record_meal.html?date=${formatDateKey(selectedDate)}` +
-        `&mealType=${encodeURIComponent(mealType)}` +
-        `&plannedMealId=${encodeURIComponent(plannedMealId)}`;
+    const recordLink = futureDay
+        ? `../meal_plan/manage_meal_plan_details.html?id=${encodeURIComponent(currentMealPlan?.id ?? "")}`
+        : `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
+          `&date=${formatDateKey(selectedDate)}`;
+
+    const checkbox = futureDay
+        ? ""
+        : `
+            <button
+                type="button"
+                class="record-completion-checkbox"
+                data-action="log-planned"
+                data-planned-meal-id="${escapeHTML(plannedMealId)}"
+                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+                title="Mark as eaten"
+            ></button>
+        `;
 
     return `
         <article
@@ -944,17 +974,10 @@ function createPlannedMealCard(meal) {
             data-record-link="${escapeHTML(recordLink)}"
             role="link"
             tabindex="0"
-            aria-label="Record ${escapeHTML(foodName)} with changes"
+            aria-label="${futureDay ? "Open the meal plan" : `Edit ${escapeHTML(foodName)} before recording it`}"
         >
 
-            <button
-                type="button"
-                class="record-completion-checkbox"
-                data-action="log-planned"
-                data-planned-meal-id="${escapeHTML(meal.plannedMealId ?? meal.id)}"
-                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
-                title="Mark as eaten"
-            ></button>
+            ${checkbox}
 
             <div class="record-information">
 
@@ -1107,11 +1130,12 @@ function renderActivePlan() {
     } else {
 
         activePlanName.textContent =
-            "Create a meal plan for this day";
+            "Choose a meal plan for this day";
 
+        // Pick one of the saved plans for this day, or create a new one.
         if (activePlanLink) {
             activePlanLink.href =
-                `../meal_plan/create_meal_plan.html?date=${formatDateKey(selectedDate)}`;
+                `../meal_plan/manage_meal_plan.html?date=${formatDateKey(selectedDate)}`;
         }
 
     }
@@ -1279,9 +1303,22 @@ async function unlogRecord(button) {
 
     const name = record ? getRecordFoodName(record) : "this meal";
 
-    const message = getRecordPlannedMealId(record || {}) != null
-        ? `Mark ${name} as not eaten? The record is removed and the meal goes back to your plan.`
-        : `Mark ${name} as not eaten? This record will be removed.`;
+    // Unticking means "I did not eat this". A meal that was changed from
+    // the plan loses those changes; to go back to the planned food while
+    // keeping it as eaten, use "Use planned" on the Edit Record screen.
+    let message;
+
+    if (getRecordPlannedMealId(record || {}) == null) {
+        message = `Mark ${name} as not eaten? This record will be removed.`;
+    } else if (record && !isRecordAsPlanned(record)) {
+        message =
+            `Mark ${name} as not eaten? Your changes to this planned meal will be lost ` +
+            "and it goes back to your plan.\n\n" +
+            "Tip: to switch back to the planned food but keep it as eaten, open the meal " +
+            "and tap \"Use planned\" instead.";
+    } else {
+        message = `Mark ${name} as not eaten? It goes back to your plan.`;
+    }
 
     if (!confirm(message)) {
         return;

@@ -913,3 +913,73 @@
     background-color: #0F766E;
     border: 1px solid #0F766E;
 }
+
+/* ==========================================
+   PLANNED MEAL REFERENCE
+========================================== */
+
+.planned-reference {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-top: 16px;
+    padding: 12px 14px;
+
+    background-color: #F0FDFA;
+    border: 1px dashed #0F766E;
+    border-radius: 12px;
+}
+
+.planned-reference[hidden] {
+    display: none;
+}
+
+.planned-reference-information {
+    flex: 1;
+    min-width: 0;
+}
+
+.planned-reference-label {
+    color: #0F766E;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.planned-reference-name {
+    margin-top: 2px;
+
+    color: #1E293B;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.planned-reference-nutrition {
+    margin-top: 2px;
+
+    color: #64748B;
+    font-size: 12px;
+}
+
+.use-planned-button {
+    height: 36px;
+    padding: 0 14px;
+
+    color: #FFFFFF;
+    background-color: #0F766E;
+    border: none;
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.use-planned-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

@@ -33,10 +33,13 @@
           <div class="section-header">
             <h2 id="plansCount">YOUR PLANS (0)</h2>
 
-            <a href="create_meal_plan.html" class="new-plan-link">
+            <a href="create_meal_plan.html" class="new-plan-link" id="newPlanLink">
               <span>+ New plan</span>
             </a>
           </div>
+
+          <!-- Shown when opened for a specific day (?date=...) -->
+          <p class="choose-day-banner" id="chooseDayBanner" hidden></p>
 
           <!-- Dynamic Meal Plan Cards -->
           <div id="mealPlansContainer" class="meal-plans-list">

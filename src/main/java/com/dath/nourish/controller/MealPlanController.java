@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.dath.nourish.dto.request.mealplan.ApplyMealPlanRequest;
 import com.dath.nourish.dto.request.mealplan.CreateMealPlanRequest;
 import com.dath.nourish.dto.request.mealplan.GenerateRecommendationRequest;
 import com.dath.nourish.dto.request.mealplan.UpdateMealPlanRequest;
@@ -80,6 +81,15 @@ public class MealPlanController {
                                              @PathVariable Long planId,
                                              @Valid @RequestBody UpdateMealPlanRequest request) {
         return mealPlanService.updatePlan(user.getId(), planId, request);
+    }
+
+    @Operation(summary = "Use a saved plan on a day (it becomes that day's active plan; "
+            + "a plan already used on another day is copied)")
+    @PostMapping("/{planId}/apply")
+    public MealPlanDetailResponse applyPlan(@AuthenticationPrincipal CustomUserDetails user,
+                                            @PathVariable Long planId,
+                                            @Valid @RequestBody ApplyMealPlanRequest request) {
+        return mealPlanService.applyPlan(user.getId(), planId, request.date());
     }
 
     @Operation(summary = "Delete a meal plan (food records linked to it are kept)")

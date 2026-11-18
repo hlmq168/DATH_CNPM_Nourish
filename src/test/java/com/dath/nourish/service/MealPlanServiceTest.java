@@ -101,6 +101,53 @@ class MealPlanServiceTest {
     }
 
     @Test
+    void planWithoutDateIsOnlySavedAndGetsANumberedDefaultName() {
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        when(planRepository.countByEndUser_EndUserIdAndNameStartingWith(USER_ID, "Recommended plan")).thenReturn(2L);
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MealPlanDetailResponse response = service.createPlan(USER_ID, new CreateMealPlanRequest(
+                null, null, CreationType.RECOMMENDED, List.of(input(MealType.LUNCH, 1L))));
+
+        assertThat(response.date()).isNull();
+        assertThat(response.status()).isEqualTo("INACTIVE");
+        assertThat(response.name()).isEqualTo("Recommended plan 3");
+        verify(planRepository, never()).findByEndUser_EndUserIdAndPlanDateAndStatus(any(), any(), any());
+    }
+
+    @Test
+    void applyingAnUnscheduledPlanSchedulesItOnThatDay() {
+        MealPlan saved = plan(40L, null, "INACTIVE");
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(40L, USER_ID)).thenReturn(Optional.of(saved));
+
+        MealPlanDetailResponse response = service.applyPlan(USER_ID, 40L, DATE);
+
+        assertThat(response.id()).isEqualTo(40L);
+        assertThat(response.date()).isEqualTo(DATE);
+        assertThat(response.status()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void applyingAPlanUsedOnAnotherDayCopiesIt() {
+        MealPlan used = plan(41L, DATE.minusDays(3), "ACTIVE");
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(41L, USER_ID)).thenReturn(Optional.of(used));
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> {
+            MealPlan p = inv.getArgument(0);
+            if (p.getPlanId() == null) {
+                p.setPlanId(42L);
+            }
+            return p;
+        });
+
+        MealPlanDetailResponse response = service.applyPlan(USER_ID, 41L, DATE);
+
+        assertThat(response.id()).isEqualTo(42L);
+        assertThat(response.date()).isEqualTo(DATE);
+        assertThat(used.getPlanDate()).isEqualTo(DATE.minusDays(3));   // the original day keeps its plan
+        verify(plannedMealRepository).saveAll(anyList());
+    }
+
+    @Test
     void createPlanRejectsAllergyFoods() {
         assertThatThrownBy(() -> service.createPlan(USER_ID, new CreateMealPlanRequest(
                 "Plan", DATE, CreationType.MANUAL, List.of(input(MealType.BREAKFAST, 8L)))))
@@ -155,6 +202,17 @@ class MealPlanServiceTest {
         assertThatThrownBy(() -> service.getPlan(USER_ID, 99L))
                 .isInstanceOfSatisfying(ApiException.class, ex ->
                         assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.MEAL_PLAN_NOT_FOUND));
+    }
+
+    private static MealPlan plan(Long id, LocalDate date, String status) {
+        MealPlan p = new MealPlan();
+        p.setPlanId(id);
+        p.setName("Saved plan");
+        p.setPlanDate(date);
+        p.setStatus(status);
+        p.setCreationType("MANUAL");
+        p.setEndUser(new EndUser());
+        return p;
     }
 
     private static PlannedMealInput input(MealType slot, Long foodId) {

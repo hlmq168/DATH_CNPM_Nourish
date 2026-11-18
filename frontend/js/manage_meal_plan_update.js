@@ -22,6 +22,7 @@ const backButton = document.getElementById("backButton");
 const cancelButton = document.getElementById("cancelButton");
 const saveButton = document.getElementById("saveButton");
 const toastMessage = document.getElementById("toastMessage");
+const planNameInput = document.getElementById("planNameInput");
 
 
 // ==========================================
@@ -388,6 +389,16 @@ async function addFood(slot, foodId, servings) {
         const food = await foodApi.getFood(foodId);
         const factor = Number(servings) || 1;
 
+        // Warn right away (not only when saving) about allergies and
+        // disliked foods; the server would reject the plan on save.
+        const warning = preferenceWarning.check({ foodId: food.id, name: food.name });
+
+        if (warning) {
+            alert(`${warning}
+Plans that contain your allergies or disliked foods cannot be saved.`);
+            return;
+        }
+
         meal.foods.push({
             key: `new-${nextLocalKey++}`,
             plannedMealId: null,
@@ -474,7 +485,16 @@ async function saveChanges() {
     saveButton.disabled = true;
 
     try {
-        await mealPlanApi.updatePlan(planId, { meals });
+        const name = planNameInput.value.trim();
+
+        if (!name) {
+            showToast("Please enter a plan name.");
+            saveButton.disabled = false;
+            planNameInput.focus();
+            return;
+        }
+
+        await mealPlanApi.updatePlan(planId, { name, meals });
 
         showToast("Meal plan changes saved.");
 
@@ -508,7 +528,12 @@ async function initializeUpdatePage() {
     planSubtitle.textContent = "Loading plan...";
 
     try {
-        await loadExistingMealPlan();
+        await Promise.all([
+            loadExistingMealPlan(),
+            preferenceWarning.load()
+        ]);
+
+        planNameInput.value = currentMealPlan.name;
 
         planSubtitle.textContent =
             `${currentMealPlan.name} · ${currentMealPlan.date}`;

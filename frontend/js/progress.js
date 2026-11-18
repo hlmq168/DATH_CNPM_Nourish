@@ -255,44 +255,96 @@ function renderSummary(progress) {
 // RENDER CHART
 // ==========================================
 
+// Same chart for energy and each macronutrient; only the values,
+// scale and bar colour change.
+const CHART_METRICS = {
+    calories: {
+        title: "Energy Consumed (kcal)", subtitle: "Your weekly energy intake",
+        legend: "Daily calorie goal", dayKey: "calories", goalKey: "dailyCalories",
+        unit: "kcal", minScale: 3000, step: 1000
+    },
+    protein: {
+        title: "Protein (g)", subtitle: "Your weekly protein intake",
+        legend: "Daily protein goal", dayKey: "proteinGrams", goalKey: "proteinGrams",
+        unit: "g", minScale: 150, step: 50
+    },
+    carbs: {
+        title: "Carbohydrate (g)", subtitle: "Your weekly carbohydrate intake",
+        legend: "Daily carbohydrate goal", dayKey: "carbohydrateGrams", goalKey: "carbohydrateGrams",
+        unit: "g", minScale: 300, step: 100
+    },
+    fat: {
+        title: "Fat (g)", subtitle: "Your weekly fat intake",
+        legend: "Daily fat goal", dayKey: "fatGrams", goalKey: "fatGrams",
+        unit: "g", minScale: 100, step: 25
+    }
+};
+
+let chartMetric = "calories";
+
 function renderChart(progress) {
+    const metric = CHART_METRICS[chartMetric];
     const { from, to } = getSelectedWeek();
-    const goalCalories = Number(progress.currentGoal?.dailyCalories) || 0;
+    const goal = Number(progress.currentGoal?.[metric.goalKey]) || 0;
 
     chartRange.textContent = formatRange(from, to, false);
     chartRangeFull.textContent = formatRange(from, to);
+    document.getElementById("chartTitle").textContent = metric.title;
+    document.getElementById("chartSubtitle").textContent = metric.subtitle;
+    document.getElementById("chartLegendText").textContent = metric.legend;
 
-    const maxIntake = Math.max(0, ...progress.dailyProgress.map(day => Number(day.calories) || 0));
-    const scaleMax = Math.max(3000, Math.ceil(Math.max(maxIntake, goalCalories) / 1000) * 1000);
-    const steps = scaleMax / 1000;
+    document.querySelectorAll(".chart-tab").forEach(tab => {
+        const active = tab.dataset.metric === chartMetric;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+    });
 
-    chartScale.innerHTML = Array.from({ length: steps + 1 }, (_, i) =>
-        `<span>${formatNumber(i * 1000)}</span>`
-    ).join("");
+    const maxIntake = Math.max(0, ...progress.dailyProgress.map(day => Number(day[metric.dayKey]) || 0));
+    const scaleMax = Math.max(
+        metric.minScale,
+        Math.ceil(Math.max(maxIntake, goal) / metric.step) * metric.step
+    );
+
+    // Four or five labels along the axis.
+    const labelStep = Math.ceil(scaleMax / 3 / metric.step) * metric.step;
+    const labels = [];
+    for (let value = 0; value <= scaleMax; value += labelStep) {
+        labels.push(`<span>${formatNumber(value)}</span>`);
+    }
+    chartScale.innerHTML = labels.join("");
 
     chartBars.innerHTML = progress.dailyProgress.map(day => {
         const date = parseDateKey(day.date);
-        const calories = Number(day.calories) || 0;
-        const width = Math.min(100, (calories / scaleMax) * 100);
-        const isOver = goalCalories > 0 && calories > goalCalories * 1.1;
-        const goalLine = goalCalories > 0
-            ? `<span class="chart-goal-line" style="left: ${Math.min(100, (goalCalories / scaleMax) * 100)}%"></span>`
+        const value = Number(day[metric.dayKey]) || 0;
+        const width = Math.min(100, (value / scaleMax) * 100);
+        const isOver = goal > 0 && value > goal * 1.1;
+        const goalLine = goal > 0
+            ? `<span class="chart-goal-line" style="left: ${Math.min(100, (goal / scaleMax) * 100)}%"></span>`
             : "";
 
         return `
             <div class="chart-row">
                 <div class="chart-row-header">
                     <span>${escapeHTML(weekdayShort(date))}<small>${escapeHTML(formatShort(date))}</small></span>
-                    <strong>${formatNumber(calories)} kcal</strong>
+                    <strong>${formatNumber(value, metric.unit === "g" ? 1 : 0)} ${metric.unit}</strong>
                 </div>
                 <div class="chart-track">
-                    <div class="chart-bar ${isOver ? "over" : ""}" style="width: ${width}%"></div>
+                    <div class="chart-bar metric-${chartMetric} ${isOver ? "over" : ""}" style="width: ${width}%"></div>
                     ${goalLine}
                 </div>
             </div>
         `;
     }).join("");
 }
+
+document.querySelectorAll(".chart-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        chartMetric = tab.dataset.metric;
+        if (currentProgress) {
+            renderChart(currentProgress);
+        }
+    });
+});
 
 
 // ==========================================
