@@ -10,6 +10,7 @@ import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;
 import com.dath.nourish.entity.EndUser;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
+import com.dath.nourish.entity.MealPlan;
 import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.enums.MealType;
 import com.dath.nourish.mapper.FoodRecordMapper;
@@ -98,6 +99,42 @@ class FoodRecordServiceTest {
         assertThat(response.comparison().plannedProteinGrams()).isEqualByComparingTo("40");
         assertThat(response.comparison().plannedCarbohydrateGrams()).isEqualByComparingTo("70");
         assertThat(response.comparison().plannedFatGrams()).isEqualByComparingTo("18");
+    }
+
+    @Test
+    void duplicateLogOfAPlannedMealIsRejected() {
+        PlannedMeal planned = new PlannedMeal();
+        planned.setPlanItemId(302L);
+        when(foodRepository.findByFoodIdAndIsActiveTrue(510L)).thenReturn(Optional.of(beefPho()));
+        when(plannedMealRepository.findByPlanItemIdAndMealPlan_EndUser_EndUserId(302L, USER_ID))
+                .thenReturn(Optional.of(planned));
+        when(recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserId(302L, USER_ID))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.createRecord(USER_ID,
+                new CreateFoodRecordRequest(MealType.LUNCH, 510L, 302L, BigDecimal.ONE, LUNCH_TIME)))
+                .isInstanceOf(ApiException.class)
+                .extracting(e -> ((ApiException) e).getErrorCode())
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        verify(recordRepository, never()).save(any());
+    }
+
+    @Test
+    void linkedRecordMustUseAppliedPlanDate() {
+        MealPlan applied = new MealPlan();
+        applied.setPlanDate(LUNCH_TIME.toLocalDate().plusDays(1));
+        PlannedMeal planned = new PlannedMeal();
+        planned.setPlanItemId(302L);
+        planned.setMealPlan(applied);
+        when(foodRepository.findByFoodIdAndIsActiveTrue(510L)).thenReturn(Optional.of(beefPho()));
+        when(plannedMealRepository.findByPlanItemIdAndMealPlan_EndUser_EndUserId(302L, USER_ID))
+                .thenReturn(Optional.of(planned));
+
+        assertThatThrownBy(() -> service.createRecord(USER_ID,
+                new CreateFoodRecordRequest(MealType.LUNCH, 510L, 302L, BigDecimal.ONE, LUNCH_TIME)))
+                .isInstanceOf(ApiException.class)
+                .extracting(e -> ((ApiException) e).getErrorCode())
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
     }
 
     @Test

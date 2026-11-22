@@ -1168,7 +1168,11 @@ function formatPlannedLine(servings, calories, protein, carbs, fat) {
 async function loadPlannedMeal() {
 
     saveChangesButton.disabled = true;
-    deleteRecordButton.hidden = true;
+    // No Food Record exists yet. Keep the Edit Record layout, but never
+    // allow Delete record to delete the underlying Planned Meal.
+    deleteRecordButton.hidden = false;
+    deleteRecordButton.disabled = true;
+    deleteRecordButton.title = "No eaten record exists to delete yet.";
 
     const date = params.get("date");
 
@@ -1193,7 +1197,7 @@ async function loadPlannedMeal() {
 
     const title = document.getElementById("editRecordTitle");
     if (title) {
-        title.textContent = "Planned Meal";
+        title.textContent = "Edit Record";
     }
 
     selectedMealType = plannedMeal.slot;
@@ -1220,11 +1224,21 @@ async function loadPlannedMeal() {
     recordSubtitle.textContent =
         `${getMealTypeLabel(plannedMeal.slot)} · Planned, not eaten yet`;
 
-    saveChangesButton.textContent = "Mark as eaten";
+    saveChangesButton.textContent = "Save changes";
+
+    // Match the Edit Record screen (right-hand reference screenshot).
+    // The planned-food comparison and Use planned action are visible even
+    // before the user has logged any consumption.
+    plannedReferenceName.textContent = plannedMeal.foodName || selectedFood.name;
+    plannedReferenceNutrition.textContent = formatPlannedLine(
+        plannedMeal.servings, plannedMeal.calories, plannedMeal.proteinGrams,
+        plannedMeal.carbohydrateGrams, plannedMeal.fatGrams
+    );
+    plannedReference.hidden = false;
+    usePlannedButton.disabled = false;
 
     renderFoodInformation();
     renderNutrition();
-
     saveChangesButton.disabled = false;
 }
 
@@ -1236,6 +1250,45 @@ async function savePlannedMeal() {
 
     if (!date || !time) {
         showMessage("Please select both date and time.");
+        return;
+    }
+
+    // A future-date edit updates that day's applied plan, NOT a Food Record.
+    // Thus the checkbox remains unchecked until the user actually eats.
+    const today = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    if (date > todayKey) {
+        if (date !== params.get("date")) {
+            showMessage("Change the plan's scheduled date from Meal Plans, not this record editor.");
+            return;
+        }
+        if (!selectedFood?.id || selectedFood.manual) {
+            showMessage("Choose a food from the database to edit a future planned meal.");
+            return;
+        }
+        try {
+            saveChangesButton.disabled = true;
+            saveChangesButton.textContent = "Saving...";
+            const plan = await mealPlanApi.getActivePlanForDate(date);
+            if (!plan) throw new Error("No active plan exists for this date.");
+            await mealPlanApi.updateMeal(plan.id, plannedMealIdParam, {
+                foodId: selectedFood.id,
+                servings: Number(selectedPortion.toFixed(4)),
+                slot: selectedMealType
+            });
+            navigateHome(date);
+        } catch (error) {
+            showMessage(error.message || "Unable to update planned meal.");
+            saveChangesButton.disabled = false;
+            saveChangesButton.textContent = "Save changes";
+        }
+        return;
+    }
+    // A past/today planned meal becomes an eaten Food Record when saved.
+    // Keep the planned date so the record remains linked to the correct day.
+    if (date !== params.get("date")) {
+        showMessage("Choose the same date as the planned meal.");
         return;
     }
 
@@ -1278,7 +1331,7 @@ async function savePlannedMeal() {
         showMessage(error.message || "Unable to record this meal.");
 
         saveChangesButton.disabled = false;
-        saveChangesButton.textContent = "Mark as eaten";
+        saveChangesButton.textContent = "Save changes";
     }
 }
 
@@ -1312,8 +1365,10 @@ function renderPlannedReference() {
 async function usePlannedFood() {
 
     const comparison = currentRecord?.comparison;
+    const plannedFoodId = comparison?.plannedFoodId ?? plannedMeal?.foodId;
+    const plannedServings = comparison?.plannedServings ?? plannedMeal?.servings;
 
-    if (!comparison?.plannedFoodId) {
+    if (!plannedFoodId) {
         return;
     }
 
@@ -1321,11 +1376,11 @@ async function usePlannedFood() {
 
         usePlannedButton.disabled = true;
 
-        const food = await foodApi.getFood(comparison.plannedFoodId);
+        const food = await foodApi.getFood(plannedFoodId);
 
         selectedFood = food;
         setPerServingNutrition(food);
-        selectedPortion = Number(comparison.plannedServings) || 1;
+        selectedPortion = Number(plannedServings) || 1;
 
         foodSearchPanel.hidden = true;
         closeManualEntry();

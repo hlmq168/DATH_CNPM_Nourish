@@ -67,9 +67,12 @@ public class FoodRecordService {
         record.setEndUser(endUserRepository.getReferenceById(userId));
         record.setFood(food);
         record.setFoodName(food.getFoodName());
-        record.setPlannedMeal(findOwnedPlannedMeal(userId, request.plannedMealId()));
+        PlannedMeal planned = findOwnedPlannedMeal(userId, request.plannedMealId());
+        LocalDateTime consumedAt = consumedAtOrNow(request.consumedAt());
+        validatePlannedRecord(userId, planned, consumedAt);
+        record.setPlannedMeal(planned);
         record.setMealType(request.mealType().name());
-        record.setConsumedAt(consumedAtOrNow(request.consumedAt()));
+        record.setConsumedAt(consumedAt);
         applyNutrition(record, calculator.perServing(food), request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
@@ -81,9 +84,12 @@ public class FoodRecordService {
         record.setEndUser(endUserRepository.getReferenceById(userId));
         record.setFood(null);
         record.setFoodName(request.customFoodName().trim());
-        record.setPlannedMeal(findOwnedPlannedMeal(userId, request.plannedMealId()));
+        PlannedMeal planned = findOwnedPlannedMeal(userId, request.plannedMealId());
+        LocalDateTime consumedAt = consumedAtOrNow(request.consumedAt());
+        validatePlannedRecord(userId, planned, consumedAt);
+        record.setPlannedMeal(planned);
         record.setMealType(request.mealType().name());
-        record.setConsumedAt(consumedAtOrNow(request.consumedAt()));
+        record.setConsumedAt(consumedAt);
         applyNutrition(record, toValues(request.manualNutrition()), request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
@@ -101,7 +107,12 @@ public class FoodRecordService {
             record.setMealType(request.mealType().name());
         }
         if (request.consumedAt() != null) {
-            record.setConsumedAt(request.consumedAt().truncatedTo(ChronoUnit.SECONDS));
+            LocalDateTime newDate = request.consumedAt().truncatedTo(ChronoUnit.SECONDS);
+            // Keep a linked record on the day of the applied plan.
+            if (record.getPlannedMeal() != null) {
+                validatePlannedDate(record.getPlannedMeal(), newDate);
+            }
+            record.setConsumedAt(newDate);
         }
 
         BigDecimal servings = request.servings() != null ? request.servings() : record.getServings();
@@ -178,6 +189,29 @@ public class FoodRecordService {
         }
         return plannedMealRepository.findByPlanItemIdAndMealPlan_EndUser_EndUserId(plannedMealId, userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PLANNED_MEAL_NOT_FOUND));
+    }
+
+    private void validatePlannedRecord(Long userId, PlannedMeal planned, LocalDateTime consumedAt) {
+        if (planned == null) return;
+        validatePlannedDate(planned, consumedAt);
+        if (recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserId(
+                planned.getPlanItemId(), userId)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("plannedMealId", "This planned meal has already been recorded.")));
+        }
+    }
+
+    private static void validatePlannedDate(PlannedMeal planned, LocalDateTime consumedAt) {
+        LocalDate scheduled = planned.getMealPlan() != null
+                ? planned.getMealPlan().getPlanDate() : null;
+        if (scheduled != null && !scheduled.equals(consumedAt.toLocalDate())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("consumedAt", "Record date must match the applied meal plan date.")));
+        }
+        if (scheduled != null && scheduled.isAfter(LocalDate.now())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("consumedAt", "Future meals cannot be marked as eaten.")));
+        }
     }
 
     private static LocalDateTime consumedAtOrNow(LocalDateTime consumedAt) {

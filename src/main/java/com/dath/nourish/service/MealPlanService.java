@@ -55,8 +55,8 @@ import lombok.RequiredArgsConstructor;
  * <p>
  * Each date has at most one ACTIVE plan (the one the Home screen follows); creating a plan for a
  * date makes it the active one and older plans of that date become INACTIVE. Saving a plan checks it
- * against the user's dietary constraints: foods marked as allergies or disliked are rejected, and so
- * is a plan whose calories exceed the daily target by more than {@value #CALORIE_TOLERANCE_PERCENT}%.
+ * against the user's dietary constraints: allergies are rejected (disliked foods only warn),
+ * and so is a plan whose calories exceed the daily target by more than {@value #CALORIE_TOLERANCE_PERCENT}%.
  * Every lookup is scoped to the authenticated user, so other users' plans are reported as 404.
  */
 @Service
@@ -222,24 +222,38 @@ public class MealPlanService {
     }
 
     /**
-     * Uses a saved plan on {@code date}: it becomes the active plan of that day. A plan that is
-     * not scheduled yet (or already on that day) is applied as it is; a plan already used on
-     * another day is copied, so each day keeps its own plan and the records linked to it.
+     * Applies a plan without mutating its reusable template. Every applied date
+     * owns separate PlannedMeal ids; applying the same template/date again reuses the copy.
      */
     @Transactional
     public MealPlanDetailResponse applyPlan(Long userId, Long planId, LocalDate date) {
         MealPlan plan = findOwnedPlan(userId, planId);
-        if (plan.getPlanDate() == null || plan.getPlanDate().equals(date)) {
-            plan.setPlanDate(date);
+        if (date == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("date", "An application date is required.")));
+        }
+        if (date.equals(plan.getPlanDate())) {
             activateForDate(userId, plan, date);
             planRepository.save(plan);
             return toDetail(userId, plan);
+        }
+        // A dated plan may itself be a copy; link subsequent applications
+        // back to its template while retaining the selected plan's contents.
+        MealPlan template = plan.getTemplatePlan() != null ? plan.getTemplatePlan() : plan;
+        var existing = planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
+                userId, template.getPlanId(), date);
+        if (existing.isPresent()) {
+            MealPlan applied = existing.get();
+            activateForDate(userId, applied, date);
+            planRepository.save(applied);
+            return toDetail(userId, applied);
         }
 
         MealPlan copy = new MealPlan();
         copy.setEndUser(plan.getEndUser());
         copy.setName(plan.getName());
         copy.setCreationType(plan.getCreationType());
+        copy.setTemplatePlan(template);
         copy.setPlanDate(date);
         activateForDate(userId, copy, date);
         MealPlan savedCopy = planRepository.save(copy);
@@ -260,6 +274,10 @@ public class MealPlanService {
     @Transactional
     public void deletePlan(Long userId, Long planId) {
         MealPlan plan = findOwnedPlan(userId, planId);
+        for (MealPlan applied : planRepository.findByTemplatePlan_PlanIdAndEndUser_EndUserId(planId, userId)) {
+            applied.setTemplatePlan(null);
+            planRepository.save(applied);
+        }
         boolean wasActive = Status.ACTIVE.name().equals(plan.getStatus());
         LocalDate date = plan.getPlanDate();
         deletePlannedMeals(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId));
@@ -338,7 +356,7 @@ public class MealPlanService {
         return items;
     }
 
-    /** Rejects allergy foods, disliked foods and plans far above the calorie target (422). */
+    /** Rejects allergies and plans far above the calorie target (422); disliked foods only warn. */
     private void validateConstraints(Long userId, List<PlannedMeal> items) {
         Preferences prefs = loadPreferences(userId);
         List<MealPlanConstraintDetail> violations = new ArrayList<>();
@@ -351,9 +369,6 @@ public class MealPlanService {
             if (prefs.allergies().contains(foodId)) {
                 violations.add(new MealPlanConstraintDetail(PreferenceType.ALLERGY.name(), foodId,
                         item.getFood().getFoodName() + " is listed as one of your allergies."));
-            } else if (prefs.disliked().contains(foodId)) {
-                violations.add(new MealPlanConstraintDetail(PreferenceType.DISLIKED_FOOD.name(), foodId,
-                        item.getFood().getFoodName() + " is listed as a food you dislike."));
             }
         }
         NutritionGoal goal = findGoal(userId);

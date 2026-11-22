@@ -116,15 +116,24 @@ class MealPlanServiceTest {
     }
 
     @Test
-    void applyingAnUnscheduledPlanSchedulesItOnThatDay() {
+    void applyingAnUnscheduledPlanPreservesTheTemplate() {
         MealPlan saved = plan(40L, null, "INACTIVE");
         when(planRepository.findByPlanIdAndEndUser_EndUserId(40L, USER_ID)).thenReturn(Optional.of(saved));
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> {
+            MealPlan copy = inv.getArgument(0);
+            copy.setPlanId(45L);
+            return copy;
+        });
 
         MealPlanDetailResponse response = service.applyPlan(USER_ID, 40L, DATE);
 
-        assertThat(response.id()).isEqualTo(40L);
+        assertThat(response.id()).isEqualTo(45L);
         assertThat(response.date()).isEqualTo(DATE);
         assertThat(response.status()).isEqualTo("ACTIVE");
+        assertThat(saved.getPlanDate()).isNull();
+        assertThat(saved.getStatus()).isEqualTo("INACTIVE");
+        assertThat(saved.getTemplatePlan()).isNull();
+        verify(plannedMealRepository).saveAll(anyList());
     }
 
     @Test
@@ -145,6 +154,40 @@ class MealPlanServiceTest {
         assertThat(response.date()).isEqualTo(DATE);
         assertThat(used.getPlanDate()).isEqualTo(DATE.minusDays(3));   // the original day keeps its plan
         verify(plannedMealRepository).saveAll(anyList());
+    }
+
+    @Test
+    void applyingTemplateToSameDateReusesItsCopy() {
+        MealPlan template = plan(40L, null, "INACTIVE");
+        MealPlan copy = plan(45L, DATE, "ACTIVE");
+        copy.setTemplatePlan(template);
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(40L, USER_ID)).thenReturn(Optional.of(template));
+        when(planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
+                USER_ID, 40L, DATE)).thenReturn(Optional.of(copy));
+        when(planRepository.save(copy)).thenReturn(copy);
+
+        MealPlanDetailResponse response = service.applyPlan(USER_ID, 40L, DATE);
+
+        assertThat(response.id()).isEqualTo(45L);
+        verify(plannedMealRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void manualPlanAllowsDislikedFoodButStillBlocksAllergies() {
+        when(preferenceRepository.findByEndUser_EndUserId(USER_ID))
+                .thenReturn(List.of(preference(pho, "DISLIKED_FOOD"), preference(egg, "ALLERGY")));
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> {
+            MealPlan plan = inv.getArgument(0);
+            plan.setPlanId(46L);
+            return plan;
+        });
+
+        MealPlanDetailResponse created = service.createPlan(USER_ID, new CreateMealPlanRequest(
+                "Plan", null, CreationType.MANUAL, List.of(input(MealType.BREAKFAST, 1L))));
+
+        assertThat(created.id()).isEqualTo(46L);
+        assertThat(created.date()).isNull();
     }
 
     @Test
