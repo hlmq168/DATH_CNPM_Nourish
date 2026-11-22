@@ -32,17 +32,17 @@ public class UserService {
     @Transactional
     public UserProfileResponse updateProfile(Long userId, UpdateProfileRequest request) {
         User user = findUser(userId);
-        if (request.name() != null) {
-            user.setUserName(request.name().trim());
-        }
 
-        boolean bodyFieldsSent = request.gender() != null || request.dateOfBirth() != null
+        boolean bodyFieldsSent = request.name() != null || request.gender() != null || request.dateOfBirth() != null
                 || request.heightCm() != null || request.weightKg() != null;
         if (bodyFieldsSent) {
             EndUser endUser = user.getEndUser();
             if (endUser == null) {
                 // Administrators have no end-user profile to store these values in.
                 throw new ApiException(ErrorCode.FORBIDDEN);
+            }
+            if (request.name() != null) {
+                endUser.setName(request.name().trim());
             }
             if (request.gender() != null) {
                 endUser.setGender(request.gender().name());

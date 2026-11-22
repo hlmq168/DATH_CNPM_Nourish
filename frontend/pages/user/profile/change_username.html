@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Change Username | Nourish</title>
+
+    <link rel="stylesheet" href="../../../css/global.css">
+    <link rel="stylesheet" href="../../../css/personal_information.css">
+    <link rel="stylesheet" href="../../../css/security_settings.css">
+</head>
+<body>
+
+    <main class="personal-info-page security-page">
+
+        <a href="security_settings.html" class="back-button"
+           aria-label="Back to security settings">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="22" height="22" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+        </a>
+
+        <h1 class="page-title">Change username</h1>
+        <p class="security-intro">
+            Update the username you use to sign in.
+        </p>
+
+        <form id="username-form" class="security-form" novalidate>
+
+            <div class="form-group">
+                <label>Current username</label>
+                <p id="current-username" class="current-value">Loading...</p>
+            </div>
+
+            <div class="form-group">
+                <label for="new-username">New username</label>
+                <input
+                    type="text"
+                    id="new-username"
+                    name="username"
+                    autocomplete="username"
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]{3,30}"
+                    required
+                >
+                <small class="field-hint">
+                    3–30 characters. Letters, numbers, and underscores only.
+                </small>
+                <small class="error-message" id="username-error"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="current-password">Current password</label>
+                <input
+                    type="password"
+                    id="current-password"
+                    name="currentPassword"
+                    autocomplete="current-password"
+                    required
+                >
+                <small class="error-message" id="current-password-error"></small>
+            </div>
+
+            <p class="security-feedback"
+               id="username-feedback"
+               role="status"
+               aria-live="polite"></p>
+
+            <button type="submit" class="save-button">
+                Update username
+            </button>
+
+        </form>
+
+    </main>
+
+    <script src="../../../js/api.js"></script>
+    <script src="../../../js/change_username.js"></script>
+
+</body>
+</html>

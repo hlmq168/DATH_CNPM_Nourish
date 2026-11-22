@@ -63,8 +63,14 @@
                         name="username"
                         placeholder="Enter your username"
                         autocomplete="username"
+                        minlength="3"
+                        maxlength="30"
+                        pattern="[A-Za-z0-9_]{3,30}"
                         required
                     >
+                    <small class="helper-text">
+                        3–30 characters. Letters, numbers, and underscores only.
+                    </small>
                     <small class="error-message" id="username-error"></small>
                 </div>
 

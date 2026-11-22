@@ -148,10 +148,10 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (err) {
                 console.error("Login failed:", err);
                 if (generalError) {
-                    generalError.textContent = err.message || "Invalid email or password.";
+                    generalError.textContent = err.message || "Invalid email/username or password.";
                     generalError.classList.add("show");
                 } else {
-                    showError(passwordInput, passwordError, err.message || "Invalid email or password.");
+                    showError(passwordInput, passwordError, err.message || "Invalid email/username or password.");
                 }
             } finally {
                 if (submitButton) {
@@ -246,8 +246,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 isValid = false;
             }
 
-            if (!fields.username.value.trim()) {
+            if (!fields.username.value) {
                 showError("username", "Please enter a username.");
+                isValid = false;
+            } else if (!/^[A-Za-z0-9_]{3,30}$/.test(fields.username.value)) {
+                showError("username", "Username must be 3-30 characters and contain only letters, numbers, and underscores.");
                 isValid = false;
             }
 
@@ -352,6 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const registrationData = {
                 name: fields.fullName.value.trim(),
+                username: fields.username.value,
                 email: fields.email.value.trim(),
                 password: fields.password.value,
                 gender: fields.gender.value || null,
@@ -369,6 +373,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (error.code === "EMAIL_ALREADY_EXISTS") {
                     errorMessage = "This email is already registered. Please use another email.";
+                } else if (error.code === "USERNAME_ALREADY_EXISTS") {
+                    errorMessage = "This username is already taken. Please choose another one.";
                 } else if (error.code === "VALIDATION_ERROR" && Array.isArray(error.details)) {
                     const validationMessages = error.details
                         .map(detail => detail.message)
