@@ -709,29 +709,8 @@ function findMatchingRecord(
     }
 
 
-    // Fallback:
-    // A record of the same food and meal type that
-    // was logged without a link to the plan.
-
-    const mealType =
-        getMealType(plannedMeal);
-
-    const plannedFoodId =
-        getPlannedFood(plannedMeal).foodId;
-
-    match = records.find(record => {
-
-        return (
-            !usedRecordIds.has(String(record.id)) &&
-            getRecordPlannedMealId(record) == null &&
-            getMealType(record) === mealType &&
-            plannedFoodId != null &&
-            String(record.food?.id) === String(plannedFoodId)
-        );
-
-    });
-
-    return match || null;
+    // Only explicit plannedMealId links mark a planned meal as eaten.
+    return null;
 }
 
 
@@ -942,31 +921,23 @@ function createPlannedMealCard(meal) {
     const calories = Number(food.calories) || 0;
     const time = meal.time || meal.scheduledTime || "";
 
-    // Ticking a planned meal records it as eaten (POST /food-records
-    // linked to the planned meal), so it becomes a real record card.
-    // Opening the card shows it on the Edit Record screen, where it can
-    // be changed (food, portion, time) before it is recorded.
-    // Upcoming days are for planning: the card opens the meal plan.
+    // Every planned card opens the Edit Record editor, including future days.
+    // A future meal may be edited as a plan, but cannot be checked as eaten.
     const plannedMealId = meal.plannedMealId ?? meal.id;
     const futureDay = isFutureDay();
-
-    const recordLink = futureDay
-        ? `../meal_plan/manage_meal_plan_details.html?id=${encodeURIComponent(currentMealPlan?.id ?? "")}`
-        : `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
-          `&date=${formatDateKey(selectedDate)}`;
-
-    const checkbox = futureDay
-        ? ""
-        : `
-            <button
-                type="button"
-                class="record-completion-checkbox"
-                data-action="log-planned"
-                data-planned-meal-id="${escapeHTML(plannedMealId)}"
-                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
-                title="Mark as eaten"
-            ></button>
-        `;
+    const recordLink = `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
+        `&date=${formatDateKey(selectedDate)}`;
+    const checkbox = `
+        <button
+            type="button"
+            class="record-completion-checkbox"
+            data-action="log-planned"
+            data-planned-meal-id="${escapeHTML(plannedMealId)}"
+            aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+            title="${futureDay ? 'You can mark this meal as eaten on its date' : 'Mark as eaten'}"
+            ${futureDay ? 'disabled aria-disabled="true"' : ''}
+        ></button>
+    `;
 
     return `
         <article
@@ -974,7 +945,7 @@ function createPlannedMealCard(meal) {
             data-record-link="${escapeHTML(recordLink)}"
             role="link"
             tabindex="0"
-            aria-label="${futureDay ? "Open the meal plan" : `Edit ${escapeHTML(foodName)} before recording it`}"
+            aria-label="Edit ${escapeHTML(foodName)}"
         >
 
             ${checkbox}
@@ -1250,7 +1221,7 @@ async function logPlannedMeal(button) {
         String(item.plannedMealId ?? item.id) === String(plannedMealId)
     );
 
-    if (!meal) {
+    if (!meal || isFutureDay()) {
         return;
     }
 

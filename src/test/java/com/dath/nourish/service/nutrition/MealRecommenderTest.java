@@ -51,6 +51,35 @@ class MealRecommenderTest {
     }
 
     @Test
+    void balancesAllNutrientsWhenAFeasibleCombinationExists() {
+        List<Food> available = List.of(foods.get(1), foods.get(3), foods.get(4), foods.get(5));
+        NutritionValues feasible = new NutritionValues(bd("1220"), bd("70.3"), bd("161"), bd("32"));
+        List<Pick> picks = recommender.recommend(
+                List.of(MealType.BREAKFAST, MealType.LUNCH, MealType.SNACK, MealType.DINNER),
+                available, Set.of(), feasible, 100L);
+        assertThat(picks).hasSize(4);
+        NutritionValues achieved = picks.stream().map(Pick::nutrition)
+                .reduce(NutritionValues.ZERO, NutritionValues::plus);
+        assertThat(achieved.calories().subtract(feasible.calories()).abs())
+                .isLessThanOrEqualTo(feasible.calories().multiply(bd("0.05")));
+        assertThat(achieved.protein().subtract(feasible.protein()).abs())
+                .isLessThanOrEqualTo(feasible.protein().multiply(bd("0.15")));
+        assertThat(achieved.carb().subtract(feasible.carb()).abs())
+                .isLessThanOrEqualTo(feasible.carb().multiply(bd("0.15")));
+        assertThat(achieved.fat().subtract(feasible.fat()).abs())
+                .isLessThanOrEqualTo(feasible.fat().multiply(bd("0.15")));
+    }
+
+    @Test
+    void impossibleGoalStillProducesOnlyAvailableFoods() {
+        List<Pick> picks = recommender.recommend(
+                List.of(MealType.BREAKFAST, MealType.LUNCH), List.of(foods.get(5)),
+                Set.of(), target, 101L);
+        assertThat(picks).hasSize(1);
+        assertThat(picks.get(0).food().getFoodId()).isEqualTo(foods.get(5).getFoodId());
+    }
+
+    @Test
     void neverUsesFoodsThatAreNotCandidates() {
         List<Food> withoutPho = foods.stream().filter(f -> f.getFoodId() != 1L).toList();
 

@@ -2,7 +2,7 @@
 // UC07 - MANAGE MEAL PLANS
 // Stage 3: Edit Plan (PATCH /api/meal-plans/{id})
 // Foods are picked from the food database; the backend checks the
-// plan against allergies, disliked foods and the calorie target.
+// plan against allergies and the calorie target (disliked foods only warn).
 // ==========================================
 
 
@@ -389,14 +389,15 @@ async function addFood(slot, foodId, servings) {
         const food = await foodApi.getFood(foodId);
         const factor = Number(servings) || 1;
 
-        // Warn right away (not only when saving) about allergies and
-        // disliked foods; the server would reject the plan on save.
+        // Warn at selection time. Disliked foods are permitted in manual
+        // plans; allergies remain blocked by both client and server.
         const warning = preferenceWarning.check({ foodId: food.id, name: food.name });
-
         if (warning) {
-            alert(`${warning}
-Plans that contain your allergies or disliked foods cannot be saved.`);
-            return;
+            if (warning.startsWith("Warning:")) {
+                alert(`${warning}\nFoods listed as allergies cannot be added to a meal plan.`);
+                return;
+            }
+            alert(`${warning}\nYou can still add this food to a manual plan.`);
         }
 
         meal.foods.push({

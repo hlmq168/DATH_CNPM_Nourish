@@ -190,6 +190,30 @@ function selectCreationMethod(method) {
 async function createRecommendedMealPlan() {
     const recommendation = await mealPlanApi.recommend(planDate);
 
+    // Deviations are evaluated on the returned totals; the algorithm
+    // minimizes them but a restricted food catalog cannot guarantee a match.
+    const actual = recommendation.dailyTotal || {};
+    const goal = recommendation.target || {};
+    const limits = [
+        ["calories", "Calories", 5],
+        ["proteinGrams", "Protein", 15],
+        ["carbohydrateGrams", "Carbs", 15],
+        ["fatGrams", "Fat", 15]
+    ];
+    const outside = limits.flatMap(([key, label, tolerance]) => {
+        const targetValue = Number(goal[key]);
+        if (!Number.isFinite(targetValue) || targetValue <= 0) return [];
+        const percent = Math.abs(Number(actual[key] || 0) - targetValue) / targetValue * 100;
+        return percent > tolerance + 0.01
+            ? [`${label}: ${percent.toFixed(1)}% difference (target ≤ ${tolerance}%)`]
+            : [];
+    });
+    if (outside.length) {
+        const proceed = confirm("The available foods could not meet every nutrition target:\n" +
+            outside.join("\n") + "\n\nSave the closest plan anyway?");
+        if (!proceed) return null;
+    }
+
     return mealPlanApi.createPlan({
         name: getPlanName(),
         date: planDate,
@@ -232,6 +256,11 @@ async function continueToNextScreen() {
     try {
         if (selectedMethod === "recommended") {
             const plan = await createRecommendedMealPlan();
+            if (!plan) {
+                continueButton.disabled = false;
+                setContinueLabel("Continue");
+                return;
+            }
             window.location.href =
                 `manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}`;
         } else {

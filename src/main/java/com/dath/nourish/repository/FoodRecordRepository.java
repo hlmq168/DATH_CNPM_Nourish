@@ -23,6 +23,9 @@ public interface FoodRecordRepository extends JpaRepository<FoodRecord, Long> {
     /** Looks a record up only if it belongs to the given user (ownership check). */
     Optional<FoodRecord> findByRecordIdAndEndUser_EndUserId(Long recordId, Long endUserId);
 
+    /** A planned meal can have only one actual Food Record in the normal checkbox workflow. */
+    boolean existsByPlannedMeal_PlanItemIdAndEndUser_EndUserId(Long plannedMealId, Long endUserId);
+
     /** Keeps records but unlinks them from planned meals that are about to be deleted. */
     @Modifying(flushAutomatically = true)
     @Query("update FoodRecord r set r.plannedMeal = null where r.plannedMeal in :meals")
