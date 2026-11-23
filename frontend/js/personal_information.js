@@ -29,19 +29,14 @@ document.addEventListener("DOMContentLoaded", () => {
         // Error message elements
         const errors = {
             fullName: document.getElementById("full-name-error"),
-            username: document.getElementById("username-error"),
             email: document.getElementById("email-error"),
             gender: document.getElementById("gender-error"),
             dateOfBirth: document.getElementById("date-of-birth-error")
         };
 
-        function toUsername(name) {
-            return String(name || "").trim().toLowerCase().replace(/\s+/g, "_");
-        }
-
         function fillForm(profile) {
             fields.fullName.value = profile.name || "";
-            fields.username.value = toUsername(profile.name);
+            fields.username.textContent = profile.username || "";
             fields.email.value = profile.email || "";
             fields.gender.value = profile.gender ? String(profile.gender).toLowerCase() : "";
             fields.dateOfBirth.value = profile.dateOfBirth || "";
@@ -51,7 +46,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const cachedUser = sessionService.getUser();
 
         if (cachedUser) {
-            fillForm({ name: cachedUser.name, email: cachedUser.email });
+            fillForm({
+                name: cachedUser.name,
+                username: cachedUser.username,
+                email: cachedUser.email
+            });
         }
 
         userApi.getProfile()
@@ -59,10 +58,6 @@ document.addEventListener("DOMContentLoaded", () => {
             .catch((error) => {
                 console.error("Failed to load profile:", error);
             });
-
-        fields.fullName.addEventListener("input", () => {
-            fields.username.value = toUsername(fields.fullName.value);
-        });
 
         // Display an error
         function showError(fieldName, message) {
@@ -219,6 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Keep the cached session user in sync for other screens.
                 const user = sessionService.getUser() || {};
                 user.name = profile.name;
+                user.username = profile.username;
                 user.email = profile.email;
                 sessionService.setAuth(sessionService.getToken(), user);
 

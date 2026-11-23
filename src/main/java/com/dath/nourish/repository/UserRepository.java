@@ -10,6 +10,9 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+    Optional<User> findByUserNameIgnoreCase(String userName);
+    boolean existsByUserNameIgnoreCase(String userName);
+    boolean existsByUserNameIgnoreCaseAndUserIdNot(String userName, Long userId);
 
     /** Admin user list search by name or email. */
     Page<User> findByUserNameContainingIgnoreCaseOrEmailContainingIgnoreCase(

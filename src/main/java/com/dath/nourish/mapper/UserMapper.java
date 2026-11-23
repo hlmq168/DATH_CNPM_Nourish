@@ -19,6 +19,7 @@ public class UserMapper {
         LocalDate birthDate = endUser != null ? endUser.getBirthDate() : null;
         return new UserProfileResponse(
                 user.getUserId(),
+                endUser != null && endUser.getName() != null ? endUser.getName() : user.getUserName(),
                 user.getUserName(),
                 user.getEmail(),
                 roleOf(user),

@@ -12,14 +12,15 @@ document.addEventListener("DOMContentLoaded", () => {
             const emailEl = document.querySelector(".user-details p");
             const avatarEl = document.querySelector(".profile-avatar");
 
-            if (usernameEl && user.name) {
-                usernameEl.textContent = user.name;
+            const username = user.username || user.name;
+            if (usernameEl && username) {
+                usernameEl.textContent = username;
             }
             if (emailEl && user.email) {
                 emailEl.textContent = user.email;
             }
-            if (avatarEl && user.name) {
-                avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+            if (avatarEl && username) {
+                avatarEl.textContent = username.slice(0, 2).toUpperCase();
             }
         }
     }

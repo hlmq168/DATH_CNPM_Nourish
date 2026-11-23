@@ -76,19 +76,9 @@
 
             <!-- Username -->
             <div class="form-group">
-                <label for="username">Username</label>
+                <label id="username-label">Username</label>
 
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    value=""
-                    autocomplete="username"
-                    readonly
-                    title="Your username is generated from your name."
-                >
-
-                <small class="error-message" id="username-error"></small>
+                <output class="read-only-value" id="username" aria-labelledby="username-label"></output>
             </div>
 
             <!-- Email -->

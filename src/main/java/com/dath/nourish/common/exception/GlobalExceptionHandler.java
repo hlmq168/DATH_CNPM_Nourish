@@ -30,7 +30,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthentication(HttpServletRequest req) {
-        // Same message for wrong email, wrong password and deactivated account.
+        // Same message for wrong email/username, wrong password and deactivated account.
         return respond(ErrorCode.INVALID_CREDENTIALS, req, null);
     }
 
