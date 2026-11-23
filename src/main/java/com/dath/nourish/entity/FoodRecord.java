@@ -37,6 +37,11 @@ public class FoodRecord {
     @Column(name = "servings")
     private BigDecimal servings;
 
+    // A record is an editable meal log, independent of whether it was eaten.
+    // SQL DEFAULT TRUE preserves existing user history when Hibernate adds the column.
+    @Column(name = "is_eaten", nullable = false, columnDefinition = "boolean default true")
+    private boolean eaten = true;
+
     @Column(name = "consumed_at")
     private LocalDateTime consumedAt;
 

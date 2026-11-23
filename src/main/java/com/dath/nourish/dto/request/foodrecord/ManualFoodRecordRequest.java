@@ -34,5 +34,12 @@ public record ManualFoodRecordRequest(
         @Valid
         NutritionInput manualNutrition,
 
-        LocalDateTime consumedAt) {
+        LocalDateTime consumedAt,
+
+        Boolean eaten) {
+    public ManualFoodRecordRequest(MealType mealType, String customFoodName, Long plannedMealId,
+                                   BigDecimal servings, NutritionInput manualNutrition,
+                                   LocalDateTime consumedAt) {
+        this(mealType, customFoodName, plannedMealId, servings, manualNutrition, consumedAt, null);
+    }
 }

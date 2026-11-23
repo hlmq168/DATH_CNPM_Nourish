@@ -71,6 +71,7 @@ class FoodRecordServiceTest {
         assertThat(response.nutrition().proteinGrams()).isEqualByComparingTo("76");
         assertThat(response.consumedAt()).isEqualTo(LUNCH_TIME);
         assertThat(response.comparison()).isNull();
+        assertThat(response.eaten()).isFalse();
     }
 
     @Test
@@ -179,6 +180,37 @@ class FoodRecordServiceTest {
         assertThat(response.nutrition().calories()).isEqualByComparingTo("600");
         assertThat(response.nutrition().fatGrams()).isEqualByComparingTo("0");
         assertThat(response.consumedAt()).isNotNull();
+    }
+
+    @Test
+    void uncheckRecordKeepsEditedFoodAndNutrition() {
+        FoodRecord edited = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        edited.setFoodName("Edited meal");
+        edited.setEaten(true);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(edited));
+        when(recordRepository.save(edited)).thenReturn(edited);
+
+        FoodRecordResponse response = service.setEaten(USER_ID, 9001L, false);
+
+        assertThat(response.eaten()).isFalse();
+        assertThat(response.food().name()).isEqualTo("Edited meal");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("620");
+        verify(recordRepository).save(edited);
+        verify(recordRepository, never()).delete(any());
+    }
+
+    @Test
+    void futureRecordCannotBeMarkedAsEaten() {
+        FoodRecord future = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        future.setConsumedAt(LocalDateTime.now().plusDays(1));
+        future.setEaten(false);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(future));
+
+        assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, true))
+                .isInstanceOf(ApiException.class);
+        verify(recordRepository, never()).save(any());
     }
 
     @Test

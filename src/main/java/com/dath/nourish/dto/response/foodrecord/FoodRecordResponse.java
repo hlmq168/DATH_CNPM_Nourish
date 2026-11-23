@@ -15,5 +15,6 @@ public record FoodRecordResponse(
         NutritionResponse nutrition,
         LocalDateTime consumedAt,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        FoodRecordComparisonResponse comparison) {
+        FoodRecordComparisonResponse comparison,
+        boolean eaten) {
 }

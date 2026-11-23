@@ -214,27 +214,10 @@ async function createRecommendedMealPlan() {
         if (!proceed) return null;
     }
 
-    return mealPlanApi.createPlan({
-        name: getPlanName(),
-        date: planDate,
-        creationType: "RECOMMENDED",
-        meals: (recommendation.meals || []).map(meal => ({
-            slot: meal.slot,
-            foodId: meal.foodId,
-            servings: meal.servings
-        }))
-    });
+    // Recommendations are only a PREVIEW at this stage; don't persist
+    // until the user explicitly presses Save plan in the editor.
+    return recommendation;
 }
-
-async function createManualMealPlan() {
-    return mealPlanApi.createPlan({
-        name: getPlanName(),
-        date: planDate,
-        creationType: "MANUAL",
-        meals: []
-    });
-}
-
 
 // ==========================================
 // CONTINUE TO PLAN DETAILS
@@ -255,19 +238,28 @@ async function continueToNextScreen() {
 
     try {
         if (selectedMethod === "recommended") {
-            const plan = await createRecommendedMealPlan();
-            if (!plan) {
+            const recommendation = await createRecommendedMealPlan();
+            if (!recommendation) {
                 continueButton.disabled = false;
                 setContinueLabel("Continue");
                 return;
             }
-            window.location.href =
-                `manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}`;
+            sessionStorage.setItem("nourish_recommendation_draft", JSON.stringify({
+                date: planDate,
+                name: getPlanName() || "Recommended plan",
+                target: recommendation.target,
+                meals: recommendation.meals || []
+            }));
+            const params = new URLSearchParams({ new: "1", kind: "recommended" });
+            if (planDate) params.set("date", planDate);
+            window.location.href = `manage_meal_plan_update.html?${params}`;
         } else {
-            // A manual plan starts empty: open the edit screen to add foods.
-            const plan = await createManualMealPlan();
-            window.location.href =
-                `manage_meal_plan_update.html?id=${encodeURIComponent(plan.id)}`;
+            // An unsaved manual draft lives entirely in the edit page.
+            // Pressing Back/Cancel does not leave an empty plan in MySQL.
+            const params = new URLSearchParams({ new: "1" });
+            if (planDate) params.set("date", planDate);
+            if (getPlanName()) params.set("name", getPlanName());
+            window.location.href = `manage_meal_plan_update.html?${params}`;
         }
     } catch (error) {
         console.error("Failed to create meal plan:", error);

@@ -73,6 +73,8 @@ public class FoodRecordService {
         record.setPlannedMeal(planned);
         record.setMealType(request.mealType().name());
         record.setConsumedAt(consumedAt);
+        record.setEaten(Boolean.TRUE.equals(request.eaten()));
+        validateEatenDate(record);
         applyNutrition(record, calculator.perServing(food), request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
@@ -90,6 +92,8 @@ public class FoodRecordService {
         record.setPlannedMeal(planned);
         record.setMealType(request.mealType().name());
         record.setConsumedAt(consumedAt);
+        record.setEaten(Boolean.TRUE.equals(request.eaten()));
+        validateEatenDate(record);
         applyNutrition(record, toValues(request.manualNutrition()), request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
@@ -113,6 +117,7 @@ public class FoodRecordService {
                 validatePlannedDate(record.getPlannedMeal(), newDate);
             }
             record.setConsumedAt(newDate);
+            validateEatenDate(record);
         }
 
         BigDecimal servings = request.servings() != null ? request.servings() : record.getServings();
@@ -145,6 +150,22 @@ public class FoodRecordService {
             applyNutrition(record, perServing, servings);
         }
         return recordMapper.toResponse(recordRepository.save(record));
+    }
+
+    /** Ticking/unticking must never delete or overwrite the user's edited meal. */
+    @Transactional
+    public FoodRecordResponse setEaten(Long userId, Long recordId, boolean eaten) {
+        FoodRecord record = findOwnedRecord(userId, recordId);
+        record.setEaten(eaten);
+        validateEatenDate(record);
+        return recordMapper.toResponse(recordRepository.save(record));
+    }
+
+    private static void validateEatenDate(FoodRecord record) {
+        if (record.isEaten() && record.getConsumedAt().toLocalDate().isAfter(LocalDate.now())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("eaten", "Future meals cannot be marked as eaten.")));
+        }
     }
 
     @Transactional
@@ -207,10 +228,6 @@ public class FoodRecordService {
         if (scheduled != null && !scheduled.equals(consumedAt.toLocalDate())) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
                     new ValidationErrorDetail("consumedAt", "Record date must match the applied meal plan date.")));
-        }
-        if (scheduled != null && scheduled.isAfter(LocalDate.now())) {
-            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
-                    new ValidationErrorDetail("consumedAt", "Future meals cannot be marked as eaten.")));
         }
     }
 

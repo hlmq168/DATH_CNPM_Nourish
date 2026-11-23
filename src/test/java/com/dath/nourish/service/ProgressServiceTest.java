@@ -54,7 +54,8 @@ class ProgressServiceTest {
                 .thenReturn(List.of(
                         record(DAY1.atTime(8, 0), "1000", "50", "120", "30"),
                         record(DAY1.atTime(19, 0), "1150", "70", "130", "40"),
-                        // DAY2 has no records
+                        // DAY2 has a draft, but it must NOT count toward intake.
+                        uncheckedRecord(DAY1.plusDays(1).atTime(12, 0)),
                         record(DAY3.atTime(12, 0), "1935", "110", "225", "63")));
 
         ProgressResponse progress = service.getProgress(USER_ID, DAY1, DAY3);
@@ -130,6 +131,12 @@ class ProgressServiceTest {
                 .isEqualTo(ErrorCode.INVALID_DATE_RANGE);
     }
 
+    private static FoodRecord uncheckedRecord(LocalDateTime at) {
+        FoodRecord record = record(at, "900", "30", "100", "20");
+        record.setEaten(false);
+        return record;
+    }
+
     private static NutritionGoal goal() {
         NutritionGoal goal = new NutritionGoal();
         goal.setEnergyTarget(new BigDecimal("2150"));
@@ -142,6 +149,7 @@ class ProgressServiceTest {
     private static FoodRecord record(LocalDateTime at, String kcal, String p, String c, String f) {
         FoodRecord record = new FoodRecord();
         record.setConsumedAt(at);
+        record.setEaten(true);
         record.setServings(BigDecimal.ONE);
         record.setEnergy(new BigDecimal(kcal));
         record.setProtein(new BigDecimal(p));

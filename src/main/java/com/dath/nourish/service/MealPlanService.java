@@ -263,6 +263,11 @@ public class MealPlanService {
             PlannedMeal item = new PlannedMeal();
             item.setMealPlan(savedCopy);
             item.setFood(source.getFood());
+            item.setCustomFoodName(source.getCustomFoodName());
+            item.setManualEnergy(source.getManualEnergy());
+            item.setManualProtein(source.getManualProtein());
+            item.setManualCarb(source.getManualCarb());
+            item.setManualFat(source.getManualFat());
             item.setMealType(source.getMealType());
             item.setServings(source.getServings());
             items.add(item);
@@ -298,6 +303,7 @@ public class MealPlanService {
 
         Set<Long> excluded = new HashSet<>(prefs.excluded());
         plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId)
+                .stream().filter(m -> m.getFood() != null)
                 .forEach(m -> excluded.add(m.getFood().getFoodId()));
 
         NutritionValues current = mapper.nutritionOf(meal);
@@ -317,6 +323,7 @@ public class MealPlanService {
         PlannedMeal meal = findMealOfPlan(userId, planId, mealId);
         if (request.foodId() != null) {
             meal.setFood(findActiveFood(request.foodId(), "foodId"));
+            clearManualFood(meal);
         }
         if (request.servings() != null) {
             meal.setServings(request.servings());
@@ -339,16 +346,34 @@ public class MealPlanService {
         return mapper.toDetail(plan, meals, findGoal(userId));
     }
 
-    /** Turns inputs into (new or updated) planned meals; foods must exist and be active. */
+    /** Plan foods can be catalog foods or local manual entries (not global Food rows). */
     private List<PlannedMeal> buildItems(List<PlannedMealInput> inputs, Map<Long, PlannedMeal> existingById) {
         List<PlannedMeal> items = new ArrayList<>();
         for (int i = 0; i < inputs.size(); i++) {
             PlannedMealInput input = inputs.get(i);
             PlannedMeal item = input.id() != null ? existingById.get(input.id()) : new PlannedMeal();
-            Food food = item.getFood() != null && item.getFood().getFoodId().equals(input.foodId())
-                    ? item.getFood()
-                    : findActiveFood(input.foodId(), "meals[" + i + "].foodId");
-            item.setFood(food);
+            if (input.foodId() != null) {
+                if (input.manualNutrition() != null || input.customFoodName() != null) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
+                            "meals[" + i + "]", "Choose either catalog food or manual food.")));
+                }
+                Food food = item.getFood() != null && item.getFood().getFoodId().equals(input.foodId())
+                        ? item.getFood() : findActiveFood(input.foodId(), "meals[" + i + "].foodId");
+                item.setFood(food);
+                clearManualFood(item);
+            } else {
+                if (input.customFoodName() == null || input.customFoodName().isBlank()
+                        || input.manualNutrition() == null) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
+                            "meals[" + i + "]", "Manual food name and nutrition are required.")));
+                }
+                item.setFood(null);
+                item.setCustomFoodName(input.customFoodName().trim());
+                item.setManualEnergy(input.manualNutrition().calories());
+                item.setManualProtein(zero(input.manualNutrition().proteinGrams()));
+                item.setManualCarb(zero(input.manualNutrition().carbohydrateGrams()));
+                item.setManualFat(zero(input.manualNutrition().fatGrams()));
+            }
             item.setMealType(input.slot().name());
             item.setServings(input.servings());
             items.add(item);
@@ -356,12 +381,39 @@ public class MealPlanService {
         return items;
     }
 
+    private static BigDecimal zero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private static void clearManualFood(PlannedMeal item) {
+        item.setCustomFoodName(null);
+        item.setManualEnergy(null);
+        item.setManualProtein(null);
+        item.setManualCarb(null);
+        item.setManualFat(null);
+    }
+
     /** Rejects allergies and plans far above the calorie target (422); disliked foods only warn. */
     private void validateConstraints(Long userId, List<PlannedMeal> items) {
         Preferences prefs = loadPreferences(userId);
         List<MealPlanConstraintDetail> violations = new ArrayList<>();
         Set<Long> reported = new HashSet<>();
+        // Database ID matching is reliable. For manually typed foods, use a
+        // conservative name match to prevent obvious allergy bypasses.
+        List<FoodPreference> knownAllergies = preferenceRepository.findByEndUser_EndUserId(userId)
+                .stream().filter(p -> PreferenceType.ALLERGY.name().equals(p.getType())).toList();
         for (PlannedMeal item : items) {
+            if (item.getFood() == null) {
+                String typed = item.getCustomFoodName().trim().toLowerCase(java.util.Locale.ROOT);
+                for (FoodPreference allergy : knownAllergies) {
+                    String excludedName = allergy.getFood().getFoodName().trim().toLowerCase(java.util.Locale.ROOT);
+                    if (typed.equals(excludedName) || typed.contains(excludedName)) {
+                        violations.add(new MealPlanConstraintDetail("ALLERGY", allergy.getFood().getFoodId(),
+                                item.getCustomFoodName() + " matches a food listed as an allergy."));
+                    }
+                }
+                continue;
+            }
             Long foodId = item.getFood().getFoodId();
             if (!reported.add(foodId)) {
                 continue;
