@@ -99,3 +99,8 @@ For an existing MySQL schema, **back up your data** and review
 `planned_meal.food_id`. See `AUDIT_FIXES_DEMO_VI.md` for the detailed QA
 checklist, demo script and known incomplete features. Run the lightweight
 frontend regression check with `node tests/frontend_smoke.cjs`.
+
+
+## Responsive UI and regression tests
+
+See [UI_BACKEND_TEST_IMPROVEMENTS.md](UI_BACKEND_TEST_IMPROVEMENTS.md) for responsive layout improvements, the additional backend regression cases, WSL test commands, test results, and known limitations.

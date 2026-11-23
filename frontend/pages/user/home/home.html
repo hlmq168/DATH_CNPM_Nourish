@@ -14,6 +14,7 @@
 
     <link rel="stylesheet" href="../../../css/global.css">
     <link rel="stylesheet" href="../../../css/home.css">
+    <link rel="stylesheet" href="../../../css/responsive.css">
 </head>
 
 <body>
@@ -63,7 +64,7 @@
                     <div class="calorie-ring" id="calorieRing" role="img" aria-label="Daily calorie progress">
                         <div class="calorie-ring-inner">
 
-                            <strong id="consumedCalories">0</strong>
+                            <strong id="consumedCalories" aria-live="polite">0</strong>
 
                             <span id="calorieGoalLabel">
                                 of 0 kcal
@@ -167,14 +168,14 @@
 
 
                 <!-- Empty State -->
-                <div class="home-empty-state" id="homeEmptyState" hidden>
+                <div class="home-empty-state" id="homeEmptyState" role="status" hidden>
                     <p>No meals recorded for this day yet.</p>
                     <span>Use the + button to record your meal.</span>
                 </div>
 
 
                 <!-- Error State -->
-                <div class="home-error-state" id="homeErrorState" hidden>
+                <div class="home-error-state" id="homeErrorState" role="alert" hidden>
                     <p>Unable to load your daily meals.</p>
 
                     <button type="button" id="retryHomeButton">
@@ -196,7 +197,7 @@
         <!-- Bottom Navigation -->
         <nav class="bottom-navigation">
 
-            <a href="home.html" class="nav-item active">
+            <a href="home.html" class="nav-item active" aria-current="page">
                 <img src="../../../assets/icon/home_nav_icon_green.svg" alt="" class="nav-icon">
                 <span>Home</span>
             </a>

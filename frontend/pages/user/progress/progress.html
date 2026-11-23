@@ -12,6 +12,7 @@
 
     <link rel="stylesheet" href="../../../css/global.css">
     <link rel="stylesheet" href="../../../css/progress.css">
+    <link rel="stylesheet" href="../../../css/responsive.css">
 </head>
 
 <body>
@@ -34,12 +35,12 @@
                     <select id="weekSelect" aria-label="Select a week"></select>
                 </label>
 
-                <div class="progress-state" id="progressLoading" hidden>
+                <div class="progress-state" id="progressLoading" role="status" hidden>
                     <div class="loading-spinner"></div>
                     <p>Loading your progress...</p>
                 </div>
 
-                <div class="progress-state error" id="progressError" hidden>
+                <div class="progress-state error" id="progressError" role="alert" hidden>
                     <p id="progressErrorText">Unable to load your progress.</p>
                     <button type="button" id="retryButton">Try again</button>
                 </div>
@@ -144,7 +145,7 @@
                 <span>Meal Plans</span>
             </a>
 
-            <a href="progress.html" class="nav-item active">
+            <a href="progress.html" class="nav-item active" aria-current="page">
                 <img src="../../../assets/icon/progress_nav_icon_green.svg" alt="" class="nav-icon">
                 <span>Progress</span>
             </a>
