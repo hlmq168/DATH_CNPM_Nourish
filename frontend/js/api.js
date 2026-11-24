@@ -243,6 +243,20 @@ const userApi = {
             method: "PATCH",
             body: JSON.stringify(data)
         });
+    },
+
+    async changeUsername(data) {
+        return request("/users/me/security/username", {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
+    },
+
+    async changePassword(data) {
+        return request("/users/me/security/password", {
+            method: "PATCH",
+            body: JSON.stringify(data)
+        });
     }
 };
 

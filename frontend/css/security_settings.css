@@ -1,0 +1,67 @@
+.security-page {
+    max-width: 480px;
+}
+
+/* Security settings menu */
+.security-page .profile-header {
+    margin-bottom: 28px;
+}
+
+.security-options .section-title {
+    margin-bottom: 14px;
+}
+
+.security-options .profile-card {
+    margin-bottom: 12px;
+}
+
+/* Intro */
+.security-intro {
+    margin: 8px 0 20px;
+    color: #64748B;
+    font-size: 13px;
+    line-height: 19px;
+    text-align: center;
+}
+
+/* Forms */
+.current-value {
+    margin: 6px 0 0;
+    font-size: 20px;
+}
+
+.security-form .form-group {
+    margin-bottom: 14px;
+}
+
+.security-form .save-button {
+    margin-top: 8px;
+}
+
+/* Field hints */
+.field-hint {
+    display: block;
+    margin-top: 5px;
+    color: #64748B;
+    font-size: 12px;
+}
+
+/* Feedback messages */
+.security-feedback {
+    display: none;
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.security-feedback.show {
+    display: block;
+}
+
+.security-feedback.success {
+    color: #166534;
+}
+
+.security-feedback.error {
+    color: #B91C1C;
+}

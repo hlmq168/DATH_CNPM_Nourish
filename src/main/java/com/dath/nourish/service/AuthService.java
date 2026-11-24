@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -30,13 +32,18 @@ public class AuthService {
 
     @Transactional
     public UserSummaryResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(email)) {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
+        String username = request.username().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByUserNameIgnoreCase(username)) {
+            throw new ApiException(ErrorCode.USERNAME_ALREADY_EXISTS);
+        }
+
         User user = new User();
-        user.setUserName(request.name().trim());
+        user.setUserName(username);
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setIsActive(true);
@@ -44,32 +51,40 @@ public class AuthService {
 
         EndUser endUser = new EndUser();
         endUser.setUser(user);   // @MapsId copies the user's id
+        endUser.setName(request.name().trim());
         if (request.gender() != null) {
             endUser.setGender(request.gender().name());
         }
         endUser.setBirthDate(request.dateOfBirth());
         endUserRepository.save(endUser);
+        user.setEndUser(endUser);
 
         return toSummary(user);
     }
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
-        String email = request.email().trim().toLowerCase();
+        String identifier = request.email().trim().toLowerCase(Locale.ROOT);
+        boolean isEmail = identifier.contains("@");
 
-        // Throws AuthenticationException on a wrong password, unknown email or inactive account;
+        // Throws AuthenticationException on a wrong password, unknown identifier or inactive account;
         // GlobalExceptionHandler turns all of them into the same 401.
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, request.password()));
+                new UsernamePasswordAuthenticationToken(identifier, request.password()));
 
-        User user = userRepository.findByEmail(email)
+        User user = (isEmail
+                ? userRepository.findByEmail(identifier)
+                : userRepository.findByUserNameIgnoreCase(identifier))
                 .orElseThrow(() -> new ApiException(ErrorCode.INVALID_CREDENTIALS));
 
-        return new LoginResponse(jwtService.generateToken(email), "Bearer", toSummary(user));
+        return new LoginResponse(jwtService.generateToken(user.getEmail()), "Bearer", toSummary(user));
     }
 
     private UserSummaryResponse toSummary(User user) {
         String role = user.getAdmin() != null ? "ADMIN" : "USER";
-        return new UserSummaryResponse(user.getUserId(), user.getUserName(), user.getEmail(), role);
+        String name = user.getEndUser() != null && user.getEndUser().getName() != null
+                ? user.getEndUser().getName()
+                : user.getUserName();
+        return new UserSummaryResponse(user.getUserId(), name, user.getUserName(), user.getEmail(), role);
     }
 }
