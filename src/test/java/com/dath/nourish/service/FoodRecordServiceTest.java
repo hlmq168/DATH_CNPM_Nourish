@@ -71,6 +71,7 @@ class FoodRecordServiceTest {
         assertThat(response.nutrition().proteinGrams()).isEqualByComparingTo("76");
         assertThat(response.consumedAt()).isEqualTo(LUNCH_TIME);
         assertThat(response.comparison()).isNull();
+        assertThat(response.eaten()).isFalse();
     }
 
     @Test
@@ -182,6 +183,37 @@ class FoodRecordServiceTest {
     }
 
     @Test
+    void uncheckRecordKeepsEditedFoodAndNutrition() {
+        FoodRecord edited = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        edited.setFoodName("Edited meal");
+        edited.setEaten(true);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(edited));
+        when(recordRepository.save(edited)).thenReturn(edited);
+
+        FoodRecordResponse response = service.setEaten(USER_ID, 9001L, false);
+
+        assertThat(response.eaten()).isFalse();
+        assertThat(response.food().name()).isEqualTo("Edited meal");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("620");
+        verify(recordRepository).save(edited);
+        verify(recordRepository, never()).delete(any());
+    }
+
+    @Test
+    void futureRecordCannotBeMarkedAsEaten() {
+        FoodRecord future = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        future.setConsumedAt(LocalDateTime.now().plusDays(1));
+        future.setEaten(false);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(future));
+
+        assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, true))
+                .isInstanceOf(ApiException.class);
+        verify(recordRepository, never()).save(any());
+    }
+
+    @Test
     void updateServingsRecalculatesNutrition() {
         FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.of(record));
@@ -243,6 +275,77 @@ class FoodRecordServiceTest {
         service.deleteRecord(USER_ID, 9001L);
 
         verify(recordRepository).delete(record);
+    }
+
+
+    @Test
+    void creatingAFutureMealAsUncheckedKeepsItEditableForTomorrow() {
+        LocalDateTime tomorrow = LocalDateTime.now().plusDays(1);
+        when(foodRepository.findByFoodIdAndIsActiveTrue(510L)).thenReturn(Optional.of(beefPho()));
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        when(recordRepository.save(any(FoodRecord.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FoodRecordResponse created = service.createRecord(USER_ID,
+                new CreateFoodRecordRequest(MealType.LUNCH, 510L, null, BigDecimal.ONE, tomorrow));
+
+        assertThat(created.eaten()).isFalse();
+        assertThat(created.consumedAt().toLocalDate()).isEqualTo(tomorrow.toLocalDate());
+    }
+
+    @Test
+    void creatingAFutureMealAsEatenIsRejectedBeforeSaving() {
+        when(foodRepository.findByFoodIdAndIsActiveTrue(510L)).thenReturn(Optional.of(beefPho()));
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        CreateFoodRecordRequest request = new CreateFoodRecordRequest(MealType.LUNCH, 510L,
+                null, BigDecimal.ONE, LocalDateTime.now().plusDays(2), true);
+
+        assertThatThrownBy(() -> service.createRecord(USER_ID, request))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(recordRepository, never()).save(any());
+    }
+
+    @Test
+    void uncheckedRecordCanBeDeletedAndDoesNotRequirePriorCheck() {
+        FoodRecord draft = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        draft.setEaten(false);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(draft));
+
+        service.deleteRecord(USER_ID, 9001L);
+
+        verify(recordRepository).delete(draft);
+    }
+
+    @Test
+    void manualEditPreservesConsumptionStateAndChangesNutrition() {
+        FoodRecord edited = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        edited.setEaten(false);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(edited));
+        when(recordRepository.save(edited)).thenReturn(edited);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, "Homemade soup",
+                        new NutritionInput(new BigDecimal("180"), new BigDecimal("12"),
+                                new BigDecimal("15"), new BigDecimal("3")),
+                        new BigDecimal("2"), null));
+
+        assertThat(response.eaten()).isFalse();
+        assertThat(response.manualEntry()).isTrue();
+        assertThat(response.food().name()).isEqualTo("Homemade soup");
+        assertThat(response.nutrition().calories()).isEqualByComparingTo("360");
+        verify(recordRepository, never()).delete(any());
+    }
+
+    @Test
+    void uncheckingSomeoneElsesRecordIsNotAllowed() {
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, false))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.FOOD_RECORD_NOT_FOUND));
+        verify(recordRepository, never()).save(any());
     }
 
     private static Food beefPho() {

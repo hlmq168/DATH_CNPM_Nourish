@@ -247,6 +247,52 @@ class MealPlanServiceTest {
                         assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.MEAL_PLAN_NOT_FOUND));
     }
 
+
+    @Test
+    void manualPlanCanContainCustomFoodWithoutCreatingCatalogEntry() {
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> {
+            MealPlan p = inv.getArgument(0);
+            p.setPlanId(70L);
+            return p;
+        });
+        var custom = new PlannedMealInput(null, MealType.DINNER, null, new BigDecimal("2"),
+                "Homemade noodles", new com.dath.nourish.dto.request.foodrecord.NutritionInput(
+                        new BigDecimal("210"), new BigDecimal("12"),
+                        new BigDecimal("30"), new BigDecimal("5")));
+
+        MealPlanDetailResponse saved = service.createPlan(USER_ID,
+                new CreateMealPlanRequest("My custom plan", null, CreationType.MANUAL, List.of(custom)));
+
+        assertThat(saved.id()).isEqualTo(70L);
+        assertThat(saved.status()).isEqualTo("INACTIVE");
+        verify(plannedMealRepository).saveAll(anyList());
+        verify(foodRepository, never()).save(any());
+    }
+
+    @Test
+    void manualPlanWithoutFoodNameOrNutritionFailsBeforeSave() {
+        var invalid = new PlannedMealInput(null, MealType.DINNER, null,
+                BigDecimal.ONE, "", null);
+        assertThatThrownBy(() -> service.createPlan(USER_ID,
+                new CreateMealPlanRequest("Draft", null, CreationType.MANUAL, List.of(invalid))))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(planRepository, never()).save(any());
+    }
+
+    @Test
+    void manualPlanCannotSpecifyBothCatalogIdAndManualFood() {
+        var invalid = new PlannedMealInput(null, MealType.DINNER, 1L,
+                BigDecimal.ONE, "My noodles", new com.dath.nourish.dto.request.foodrecord.NutritionInput(
+                        BigDecimal.ONE, null, null, null));
+        assertThatThrownBy(() -> service.createPlan(USER_ID,
+                new CreateMealPlanRequest("Draft", null, CreationType.MANUAL, List.of(invalid))))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(planRepository, never()).save(any());
+    }
+
     private static MealPlan plan(Long id, LocalDate date, String status) {
         MealPlan p = new MealPlan();
         p.setPlanId(id);

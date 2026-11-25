@@ -310,7 +310,8 @@ function renderDateSelector() {
         document.getElementById("recordMealFab");
 
     if (recordMealFab) {
-        recordMealFab.hidden = selected > today;
+        // Drafts can be prepared for future days without a meal plan.
+        recordMealFab.hidden = false;
         recordMealFab.href =
             `home_record_meal.html?date=${formatDateKey(selectedDate)}`;
     }
@@ -472,10 +473,9 @@ function calculateDailyNutrition(records) {
         fatGrams: 0
     };
 
-    // Every food record is something the user ate (unticking a meal
-    // deletes its record), so the totals match the Progress tab.
-    // Planned meals only count once they are recorded.
-    records.forEach(record => {
+    // A saved record is NOT necessarily an eaten record. Progress uses
+    // the same condition, so Home and Progress totals stay consistent.
+    records.filter(record => record.eaten).forEach(record => {
         addNutritionToTotals(
             totals,
             record.nutrition || {}
@@ -819,10 +819,13 @@ function createCompletedRecordCard(record) {
     const foodName = getRecordFoodName(record);
     const calories = getRecordCalories(record);
     const comparisonText = getRecordComparisonText(record);
+    const eaten = record.eaten === true;
 
     // "As planned" is shown as a tag on the right, so only a difference
     // from the plan is mentioned under the food name.
-    const statusContent = comparisonText === "Differs from plan"
+    const statusContent = !eaten
+        ? `<p class="record-description">${formatNumber(calories)} kcal · Not eaten</p>`
+        : comparisonText === "Differs from plan"
         ? `
             <p class="record-description">
                 ${formatNumber(calories)} kcal
@@ -868,12 +871,13 @@ function createCompletedRecordCard(record) {
 
             <button
                 type="button"
-                class="record-completion-checkbox checked"
-                data-action="unlog-record"
+                class="record-completion-checkbox${eaten ? ' checked' : ''}"
+                data-action="toggle-record"
                 data-record-id="${escapeHTML(record.id)}"
-                aria-label="Mark as not eaten: ${escapeHTML(foodName)}"
-                aria-pressed="true"
-                title="Eaten - untick to remove this record"
+                aria-label="${eaten ? 'Mark as not eaten' : 'Mark as eaten'}: ${escapeHTML(foodName)}"
+                aria-pressed="${eaten}"
+                title="${eaten ? 'Mark as not eaten' : 'Mark as eaten'}"
+                ${!eaten && isFutureDay() ? 'disabled aria-disabled="true"' : ''}
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path
@@ -1074,8 +1078,13 @@ function renderMealRecords() {
         renderedCards.map(card => card.html).join("");
 
 
-    homeEmptyState.hidden =
-        renderedCards.length > 0;
+    homeEmptyState.hidden = renderedCards.length > 0;
+    const emptyHint = homeEmptyState.querySelector("span");
+    if (emptyHint) {
+        emptyHint.textContent = isFutureDay()
+            ? "Use + to add a meal draft for this day, or choose a meal plan above."
+            : "Use the + button to record a meal, with its checkbox initially unchecked.";
+    }
 }
 
 
@@ -1239,13 +1248,25 @@ async function logPlannedMeal(button) {
 
     try {
 
-        await foodRecordApi.createRecord({
-            mealType: getMealType(meal),
-            foodId: food.foodId,
-            plannedMealId: Number(plannedMealId),
-            servings: Number(food.servings) || 1,
+        const servings = Number(food.servings) || 1;
+        const common = {
+            eaten: true, mealType: getMealType(meal),
+            plannedMealId: Number(plannedMealId), servings,
             consumedAt: `${formatDateKey(selectedDate)}T${time}:00`
-        });
+        };
+        if (food.foodId != null) {
+            await foodRecordApi.createRecord({ ...common, foodId: food.foodId });
+        } else {
+            await foodRecordApi.createManualRecord({
+                ...common, customFoodName: food.name,
+                manualNutrition: {
+                    calories: (Number(food.calories) || 0) / servings,
+                    proteinGrams: (Number(food.protein) || 0) / servings,
+                    carbohydrateGrams: (Number(food.carbs) || 0) / servings,
+                    fatGrams: (Number(food.fat) || 0) / servings
+                }
+            });
+        }
 
         await loadHomeData();
 
@@ -1261,55 +1282,19 @@ async function logPlannedMeal(button) {
 
 
 // ==========================================
-// MARK AS NOT EATEN (DELETE THE RECORD)
+// CHECK/UNCHECK A RECORD WITHOUT DELETING IT
 // ==========================================
-
-async function unlogRecord(button) {
-
+async function toggleRecord(button) {
     const recordId = button.dataset.recordId;
-
-    const record = currentRecords.find(item =>
-        String(item.id) === String(recordId)
-    );
-
-    const name = record ? getRecordFoodName(record) : "this meal";
-
-    // Unticking means "I did not eat this". A meal that was changed from
-    // the plan loses those changes; to go back to the planned food while
-    // keeping it as eaten, use "Use planned" on the Edit Record screen.
-    let message;
-
-    if (getRecordPlannedMealId(record || {}) == null) {
-        message = `Mark ${name} as not eaten? This record will be removed.`;
-    } else if (record && !isRecordAsPlanned(record)) {
-        message =
-            `Mark ${name} as not eaten? Your changes to this planned meal will be lost ` +
-            "and it goes back to your plan.\n\n" +
-            "Tip: to switch back to the planned food but keep it as eaten, open the meal " +
-            "and tap \"Use planned\" instead.";
-    } else {
-        message = `Mark ${name} as not eaten? It goes back to your plan.`;
-    }
-
-    if (!confirm(message)) {
-        return;
-    }
-
+    const record = currentRecords.find(item => String(item.id) === String(recordId));
+    if (!record) return;
     button.disabled = true;
-
     try {
-
-        await foodRecordApi.deleteRecord(recordId);
-
+        await foodRecordApi.setEaten(recordId, !record.eaten);
         await loadHomeData();
-
     } catch (error) {
-
-        console.error("Failed to remove food record:", error);
-
         button.disabled = false;
-
-        alert(error.message || "Unable to remove this record.");
+        alert(error.message || "Unable to change meal status.");
     }
 }
 
@@ -1317,6 +1302,8 @@ async function unlogRecord(button) {
 // ==========================================
 // EVENT LISTENERS
 // ==========================================
+
+retryHomeButton.addEventListener("click", loadHomeData);
 
 previousDateButton.addEventListener(
     "click",
@@ -1347,15 +1334,11 @@ weekStrip.addEventListener("click", event => {
 
 mealRecordsContainer.addEventListener("click", event => {
 
-    // 1. Unticking an eaten meal removes its record, so the daily
-    //    totals and the Progress tab update straight away.
-    const unlogButton = event.target.closest(
-        '[data-action="unlog-record"]'
-    );
-
-    if (unlogButton) {
+    // 1. Toggle eaten state. Do not delete any saved food or edits.
+    const toggleButton = event.target.closest('[data-action="toggle-record"]');
+    if (toggleButton) {
         event.stopPropagation();
-        unlogRecord(unlogButton);
+        toggleRecord(toggleButton);
         return;
     }
 

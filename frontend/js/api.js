@@ -311,6 +311,13 @@ const foodRecordApi = {
         });
     },
 
+    async setEaten(recordId, eaten) {
+        return request(`/food-records/${encodeURIComponent(recordId)}/eaten`, {
+            method: "PATCH",
+            body: JSON.stringify({ eaten })
+        });
+    },
+
     async deleteRecord(recordId) {
         return request(`/food-records/${recordId}`, {
             method: "DELETE"

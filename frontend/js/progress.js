@@ -418,7 +418,7 @@ async function openDayDetail(dateKey) {
     showView(detailView);
 
     try {
-        const records = await foodRecordApi.getRecords(dateKey) || [];
+        const records = (await foodRecordApi.getRecords(dateKey) || []).filter(record => record.eaten);
 
         detailLoading.hidden = true;
 

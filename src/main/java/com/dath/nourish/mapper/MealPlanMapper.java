@@ -35,7 +35,15 @@ public class MealPlanMapper {
 
     /** Nutrition of a planned meal: the food's values for one serving times the planned servings. */
     public NutritionValues nutritionOf(PlannedMeal meal) {
-        return calculator.forServings(calculator.perServing(meal.getFood()), meal.getServings());
+        NutritionValues perServing = meal.getFood() != null
+                ? calculator.perServing(meal.getFood())
+                : new NutritionValues(meal.getManualEnergy(), zero(meal.getManualProtein()),
+                        zero(meal.getManualCarb()), zero(meal.getManualFat()));
+        return calculator.forServings(perServing, meal.getServings());
+    }
+
+    private static java.math.BigDecimal zero(java.math.BigDecimal value) {
+        return value == null ? java.math.BigDecimal.ZERO : value;
     }
 
     public NutritionValues totalOf(List<PlannedMeal> meals) {
@@ -80,8 +88,8 @@ public class MealPlanMapper {
         return new PlannedMealResponse(
                 meal.getPlanItemId(),
                 meal.getMealType(),
-                meal.getFood().getFoodId(),
-                meal.getFood().getFoodName(),
+                meal.getFood() != null ? meal.getFood().getFoodId() : null,
+                meal.getFood() != null ? meal.getFood().getFoodName() : meal.getCustomFoodName(),
                 meal.getServings(),
                 n.calories(), n.protein(), n.carb(), n.fat());
     }
@@ -91,8 +99,8 @@ public class MealPlanMapper {
         return new CurrentMealResponse(
                 meal.getPlanItemId(),
                 meal.getMealType(),
-                meal.getFood().getFoodId(),
-                meal.getFood().getFoodName(),
+                meal.getFood() != null ? meal.getFood().getFoodId() : null,
+                meal.getFood() != null ? meal.getFood().getFoodName() : meal.getCustomFoodName(),
                 meal.getServings(),
                 n.calories(), n.protein(), n.carb(), n.fat());
     }

@@ -29,11 +29,16 @@ public class FoodRecordMapper {
                 record.getServings(),
                 toNutrition(calculator.ofRecord(record)),
                 record.getConsumedAt(),
-                toComparison(record));
+                toComparison(record),
+                record.isEaten());
     }
 
     public NutritionResponse toNutrition(NutritionValues values) {
         return new NutritionResponse(values.calories(), values.protein(), values.carb(), values.fat());
+    }
+
+    private static BigDecimal orZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     /** Planned vs. actual calories when the record is linked to a planned meal (FR-14). */
@@ -47,11 +52,15 @@ public class FoodRecordMapper {
         NutritionValues plannedValues = null;
         if (planned.getFood() != null && planned.getFood().getEnergy() != null) {
             plannedValues = calculator.forServings(calculator.perServing(planned.getFood()), servings);
+        } else if (planned.getFood() == null && planned.getManualEnergy() != null) {
+            plannedValues = calculator.forServings(new NutritionValues(planned.getManualEnergy(),
+                    orZero(planned.getManualProtein()), orZero(planned.getManualCarb()),
+                    orZero(planned.getManualFat())), servings);
         }
         BigDecimal plannedCalories = plannedValues != null ? plannedValues.calories() : null;
         return new FoodRecordComparisonResponse(
                 planned.getPlanItemId(),
-                planned.getFood() != null ? planned.getFood().getFoodName() : null,
+                planned.getFood() != null ? planned.getFood().getFoodName() : planned.getCustomFoodName(),
                 plannedCalories,
                 actual,
                 plannedCalories != null ? actual.subtract(plannedCalories) : null,

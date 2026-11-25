@@ -1,0 +1,119 @@
+/* Nourish responsive system: loaded LAST after page-specific styles.
+   Mobile: 320-767 px; tablet: 768-1023 px; desktop: >=1024 px.
+   All overrides are scoped to the existing pages to preserve form and API behavior. */
+:root {
+  --ui-surface: #ffffff;
+  --ui-border: #dce6e9;
+  --ui-shadow: 0 6px 26px rgba(15, 23, 42, .055);
+  --ui-radius: 16px;
+}
+html { min-width: 0; scroll-behavior: smooth; }
+body { min-width: 0; }
+img, svg, video, canvas { max-width: 100%; }
+input, select, textarea, button { max-width: 100%; }
+:where(main, section, article, .nutrition-details, .meal-records, .profile-section,
+       .meal-plan-card, .progress-card, .meal-section) { min-width: 0; }
+:where(p, h1, h2, h3, a, .food-name, .card-label, .meal-name) { overflow-wrap: anywhere; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 3px;
+}
+:where(button, a, select) { -webkit-tap-highlight-color: transparent; }
+:where(button, a) { touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* Common card treatment without changing component semantics. */
+.home-page .nutrition-summary, .home-page .meal-record-card,
+.progress-page .progress-card, .profile-page .profile-card,
+.manage-meal-plan-page .meal-plan-card {
+  border-color: var(--ui-border);
+  box-shadow: var(--ui-shadow);
+}
+:where(.home-page, .progress-page, .manage-meal-plan-page) .nav-item {
+  transition: color .15s ease, background-color .15s ease;
+}
+:where(.home-page, .progress-page, .manage-meal-plan-page) .nav-item:hover,
+.bottom-nav .nav-item:hover { color: #0f766e; background: #f0fdfa; }
+/* Minimum touch targets without growing every tiny informational icon. */
+.home-page .week-day, .progress-page .chart-tab { min-height: 44px; }
+.home-page .date-arrow { min-width: 40px; min-height: 40px; }
+/* Prevent the 320px overflow caused by 7 hard-coded 38px day cells. */
+.home-page .week-strip { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.home-page .week-day { width: auto; min-width: 0; gap: 5px; }
+.home-page .week-day-name { font-size: clamp(9px, 2.8vw, 11px); }
+.home-page .week-day-number { font-size: clamp(12px, 3.6vw, 15px); }
+.home-page .nutrition-details, .home-page .meals-section { min-width: 0; }
+.home-page .nutrition-summary { min-width: 0; }
+.profile-page .user-info { height: auto; min-height: 56px; }
+/* Tiny phones: tighten padding and avoid multi-field crowding. */
+@media (max-width: 359px) {
+  .home-page .home-content, .progress-page .progress-content,
+  .record-meal-page .record-meal-content, .manual-record-page .manual-record-content,
+  .edit-record-page .edit-record-content, .compare-page .compare-content,
+  .create-meal-plan-page .create-meal-plan-content,
+  .update-plan-page .update-plan-content { padding-left: 12px; padding-right: 12px; }
+  .home-page .week-strip { gap: 3px; }
+  .home-page .week-day { padding: 8px 1px; border-radius: 8px; }
+  .home-page .nutrition-summary { padding: 10px; gap: 9px; }
+  .home-page .calorie-ring-container, .home-page .calorie-ring { width: 80px; height: 80px; }
+  .home-page .calorie-ring::before { width: 68px; height: 68px; }
+  .profile-page { padding-left: 12px; padding-right: 12px; }
+  .progress-page .detail-values { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 6px; }
+  .progress-page .chart-tabs { gap: 2px; padding: 2px; }
+  .progress-page .chart-tab { padding: 0 3px; font-size: 11px; }
+}
+/* Tablet: spacious single-column reading width; navigation is a centered dock. */
+@media (min-width: 768px) {
+  .home-page .home-content, .progress-page .progress-content { max-width: 920px; width: 100%; padding: 22px 36px 36px; margin-top: 8px; }
+  .home-page .home-header h1, .progress-page .progress-header h1,
+  .profile-page .profile-header h1 { font-size: 32px; line-height: 1.25; }
+  .home-page .week-strip { gap: 12px; margin-block: 15px 20px; }
+  .home-page .week-day { padding: 12px 4px; }
+  .home-page .nutrition-summary { padding: 24px; gap: 28px; }
+  .home-page .calorie-ring-container, .home-page .calorie-ring { width: 120px; height: 120px; }
+  .home-page .calorie-ring::before { width: 106px; height: 106px; }
+  .home-page .record-meal-fab { right: max(40px, calc((100vw - 920px) / 2 + 48px)); bottom: 106px; }
+  .home-page .bottom-navigation, .progress-page .bottom-navigation,
+  .manage-meal-plan-page .bottom-navigation {
+    max-width: 920px; width: calc(100% - 48px); margin: 0 auto 10px;
+    border: 1px solid var(--ui-border); border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, .09); overflow: hidden;
+  }
+  .profile-page { max-width: 760px; padding: 38px 36px 136px; }
+  .bottom-nav { width: min(calc(100% - 48px), 920px); left: 50%; transform: translateX(-50%); bottom: 10px; border-radius: 18px; box-shadow: var(--ui-shadow); overflow: hidden; }
+  .create-meal-plan-page, .update-plan-page, .edit-record-page, .compare-page { max-width: 800px; }
+  .dietary-page, .nutrition-goals-page, .nutrition-goals-stage2-page,
+  .nutrition-customize-page, .nutrition-confirmation-page, .personal-info-page { max-width: 780px; padding-left: 36px; padding-right: 36px; }
+  .record-meal-page .record-meal-content, .manual-record-page .manual-record-content { max-width: 800px; padding-left: 36px; padding-right: 36px; }
+  .create-meal-plan-page .create-meal-plan-content, .update-plan-page .update-plan-content,
+  .edit-record-page .edit-record-content, .compare-page .compare-content { padding-left: 36px; padding-right: 36px; }
+  .manage-meal-plan-page .main-content, .manage-meal-plan-details-page .main-content { max-width: 960px; padding-left: 36px; padding-right: 36px; }
+  .manage-meal-plan-page .meal-plans-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .progress-page .chart-tab { font-size: 14px; }
+  .progress-page .detail-values { gap: 12px; }
+  .auth-page .auth-container, .auth-page .register-container { max-width: 440px; }
+}
+/* Desktop: transform Home and Progress from phone-wide columns into genuine desktop compositions. */
+@media (min-width: 1024px) {
+  .home-page .home-content { max-width: 1140px; display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.45fr); gap: 12px 30px; align-content: start; padding: 22px 42px 38px; }
+  .home-page .home-header, .home-page .date-selector, .home-page .week-strip { grid-column: 1 / -1; }
+  .home-page .week-strip { max-width: 700px; justify-self: center; width: 100%; }
+  .home-page .nutrition-summary { grid-column: 1; align-self: start; flex-direction: column; align-items: stretch; gap: 22px; padding: 26px; }
+  .home-page .calorie-ring-container { align-self: center; }
+  .home-page .nutrition-details { width: 100%; }
+  .home-page .meals-section { grid-column: 2; grid-row: 4; align-self: start; }
+  .home-page .record-meal-fab { right: max(50px, calc((100vw - 1140px) / 2 + 60px)); }
+  .progress-page .progress-content { max-width: 1100px; padding-inline: 44px; }
+  .progress-page #summaryContent:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; align-items: start; }
+  .progress-page #summaryContent > .goal-score-card,
+  .progress-page #summaryContent > .goal-score-note,
+  .progress-page #summaryContent > .primary-action { grid-column: 1 / -1; }
+  .progress-page #summaryContent > .progress-card { margin: 0; }
+  .progress-page #chartView, .progress-page #detailView { max-width: 980px; margin-inline: auto; }
+  .profile-page { max-width: 900px; }
+  .profile-page .profile-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .profile-page .profile-section > .section-title { grid-column: 1 / -1; }
+  .profile-page .profile-card { margin-bottom: 0; }
+  .manage-meal-plan-page .main-content, .manage-meal-plan-details-page .main-content { max-width: 1120px; }
+}

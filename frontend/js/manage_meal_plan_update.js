@@ -29,7 +29,12 @@ const planNameInput = document.getElementById("planNameInput");
 // PAGE STATE
 // ==========================================
 
-const planId = new URLSearchParams(window.location.search).get("id");
+const planParams = new URLSearchParams(window.location.search);
+const planId = planParams.get("id");
+const isNewManualPlan = planParams.get("new") === "1";
+const isRecommendedDraft = isNewManualPlan && planParams.get("kind") === "recommended";
+const draftDate = /^\d{4}-\d{2}-\d{2}$/.test(planParams.get("date") || "")
+    ? planParams.get("date") : null;
 
 let currentMealPlan = null;
 
@@ -40,6 +45,7 @@ let nextLocalKey = 1;
 let openSearchSlot = null;
 let searchTimer = null;
 let searchCounter = 0;
+let acknowledgedDislike = null;
 
 
 // ==========================================
@@ -79,8 +85,11 @@ function showToast(message) {
 }
 
 function goToDetails() {
-    window.location.href =
-        `manage_meal_plan_details.html?id=${encodeURIComponent(planId)}`;
+    if (isNewManualPlan) {
+        window.location.href = `manage_meal_plan.html${draftDate ? `?date=${encodeURIComponent(draftDate)}` : ""}`;
+    } else {
+        window.location.href = `manage_meal_plan_details.html?id=${encodeURIComponent(planId)}`;
+    }
 }
 
 function findMeal(slot) {
@@ -205,8 +214,25 @@ function createSearchPanel(meal) {
                 </label>
             </div>
 
+            <div class="food-search-warning preference-warning" role="alert" hidden></div>
+
             <div class="food-search-results-list" aria-live="polite">
                 <p class="food-search-hint">Type at least 2 characters.</p>
+            </div>
+            <div class="manual-food-entry">
+                <p class="manual-food-title">Food not in the database?</p>
+                <input type="text" class="manual-food-name" maxlength="255"
+                       placeholder="Custom food name" aria-label="Custom food name">
+                <div class="manual-nutrition-grid">
+                    <label>Calories (kcal)<input type="number" class="manual-kcal" min="0" max="5000" step="any" placeholder="0"></label>
+                    <label>Protein (g)<input type="number" class="manual-protein" min="0" max="500" step="any" placeholder="0"></label>
+                    <label>Carbs (g)<input type="number" class="manual-carbs" min="0" max="1000" step="any" placeholder="0"></label>
+                    <label>Fat (g)<input type="number" class="manual-fat" min="0" max="500" step="any" placeholder="0"></label>
+                </div>
+                <p class="manual-food-hint">Nutrition values are per serving. Servings are selected above.</p>
+                <button type="button" class="add-manual-food-button" data-action="add-manual-food">
+                    + Add custom food
+                </button>
             </div>
         </div>
     `;
@@ -338,6 +364,7 @@ function removeFood(slot, foodKey) {
 
 function toggleSearchPanel(slot) {
     openSearchSlot = openSearchSlot === slot ? null : slot;
+    acknowledgedDislike = null;
     renderMealSections();
 }
 
@@ -392,13 +419,23 @@ async function addFood(slot, foodId, servings) {
         // Warn at selection time. Disliked foods are permitted in manual
         // plans; allergies remain blocked by both client and server.
         const warning = preferenceWarning.check({ foodId: food.id, name: food.name });
-        if (warning) {
-            if (warning.startsWith("Warning:")) {
-                alert(`${warning}\nFoods listed as allergies cannot be added to a meal plan.`);
-                return;
-            }
-            alert(`${warning}\nYou can still add this food to a manual plan.`);
+        const warningBox = mealSections.querySelector(
+            `.food-search-panel[data-slot="${slot}"] .food-search-warning`
+        );
+        if (warningBox) {
+            warningBox.textContent = warning.startsWith("Warning:")
+                ? `${warning} This food cannot be added to your meal plan.`
+                : warning ? `${warning} You can still add this food.` : "";
+            warningBox.hidden = !warning;
+            warningBox.classList.toggle("allergy", warning.startsWith("Warning:"));
         }
+        if (warning.startsWith("Warning:")) return;
+        if (warning && acknowledgedDislike !== `${slot}:${food.id}`) {
+            acknowledgedDislike = `${slot}:${food.id}`;
+            if (warningBox) warningBox.textContent += " Select the food again to confirm.";
+            return;
+        }
+        acknowledgedDislike = null;
 
         meal.foods.push({
             key: `new-${nextLocalKey++}`,
@@ -420,6 +457,61 @@ async function addFood(slot, foodId, servings) {
         console.error("Failed to add food:", error);
         showToast(error.message || "Unable to add this food.");
     }
+}
+
+
+function addManualFood(panel) {
+    const slot = panel.dataset.slot;
+    const meal = findMeal(slot);
+    if (!meal) return;
+    const name = panel.querySelector(".manual-food-name").value.trim();
+    const warningBox = panel.querySelector(".food-search-warning");
+    const showError = message => {
+        warningBox.hidden = false;
+        warningBox.textContent = message;
+        warningBox.classList.add("allergy");
+    };
+    if (!name) return showError("Enter a custom food name.");
+    const inputs = [
+        [".manual-kcal", 5000, true], [".manual-protein", 500, false],
+        [".manual-carbs", 1000, false], [".manual-fat", 500, false]
+    ];
+    const values = [];
+    for (const [selector, max, required] of inputs) {
+        const input = panel.querySelector(selector);
+        if (required && input.value.trim() === "") return showError("Calories are required.");
+        const value = input.value.trim() === "" ? 0 : Number(input.value);
+        if (!Number.isFinite(value) || value < 0 || value > max) {
+            return showError(`Invalid nutrition value. Allowed range: 0–${max}.`);
+        }
+        values.push(value);
+    }
+    const warning = preferenceWarning.check({ name });
+    if (warning.startsWith("Warning:")) {
+        return showError(`${warning} This food cannot be added to your meal plan.`);
+    }
+    if (warning && acknowledgedDislike !== `${slot}:${name.toLowerCase()}`) {
+        acknowledgedDislike = `${slot}:${name.toLowerCase()}`;
+        warningBox.textContent = `${warning} Select Add custom food again to confirm.`;
+        warningBox.hidden = false;
+        warningBox.classList.remove("allergy");
+        return;
+    }
+    acknowledgedDislike = null;
+    const servings = Number(panel.querySelector(".food-search-servings-select").value) || 1;
+    const [calories, proteinGrams, carbohydrateGrams, fatGrams] = values;
+    const manualNutrition = { calories, proteinGrams, carbohydrateGrams, fatGrams };
+    meal.foods.push({
+        key: `new-${nextLocalKey++}`, plannedMealId: null,
+        foodId: null, name, servings, manualNutrition,
+        calories: mealPlanView.round(calories * servings),
+        protein: mealPlanView.round(proteinGrams * servings),
+        carbs: mealPlanView.round(carbohydrateGrams * servings),
+        fat: mealPlanView.round(fatGrams * servings)
+    });
+    openSearchSlot = null;
+    renderAll();
+    showToast(`${name} added as a custom food.`);
 }
 
 
@@ -445,8 +537,12 @@ mealSections.addEventListener("click", event => {
     if (action === "pick-food") {
         const panel = actionButton.closest(".food-search-panel");
         const servings = panel.querySelector(".food-search-servings-select").value;
-
         addFood(panel.dataset.slot, actionButton.dataset.foodId, servings);
+    }
+
+    if (action === "add-manual-food") {
+        const panel = actionButton.closest(".food-search-panel");
+        addManualFood(panel);
     }
 });
 
@@ -475,12 +571,27 @@ mealSections.addEventListener("input", event => {
 
 async function saveChanges() {
     const meals = currentMealPlan.meals.flatMap(meal =>
-        meal.foods.map(food => ({
-            id: food.plannedMealId || null,
-            slot: meal.slot,
-            foodId: food.foodId,
-            servings: food.servings
-        }))
+        meal.foods.map(food => {
+            const input = {
+                id: food.plannedMealId || null,
+                slot: meal.slot,
+                servings: food.servings
+            };
+            if (food.foodId != null) {
+                input.foodId = food.foodId;
+            } else {
+                input.customFoodName = food.name;
+                // Existing manual foods are returned with total nutrition;
+                // convert back to per-serving when editing a plan.
+                input.manualNutrition = food.manualNutrition || {
+                    calories: (Number(food.calories) || 0) / food.servings,
+                    proteinGrams: (Number(food.protein) || 0) / food.servings,
+                    carbohydrateGrams: (Number(food.carbs) || 0) / food.servings,
+                    fatGrams: (Number(food.fat) || 0) / food.servings
+                };
+            }
+            return input;
+        })
     );
 
     saveButton.disabled = true;
@@ -495,10 +606,17 @@ async function saveChanges() {
             return;
         }
 
+        if (isNewManualPlan) {
+            const saved = await mealPlanApi.createPlan({
+                name, date: draftDate,
+                creationType: isRecommendedDraft ? "RECOMMENDED" : "MANUAL",
+                meals
+            });
+            window.location.href = `manage_meal_plan_details.html?id=${encodeURIComponent(saved.id)}`;
+            return;
+        }
         await mealPlanApi.updatePlan(planId, { name, meals });
-
         showToast("Meal plan changes saved.");
-
         setTimeout(goToDetails, 500);
     } catch (error) {
         console.error("Failed to save meal plan:", error);
@@ -520,7 +638,7 @@ async function initializeUpdatePage() {
         return;
     }
 
-    if (!planId) {
+    if (!planId && !isNewManualPlan) {
         window.location.href = "manage_meal_plan.html";
         return;
     }
@@ -529,15 +647,40 @@ async function initializeUpdatePage() {
     planSubtitle.textContent = "Loading plan...";
 
     try {
-        await Promise.all([
-            loadExistingMealPlan(),
-            preferenceWarning.load()
-        ]);
+        if (isNewManualPlan) {
+            const goalPromise = nutritionGoalApi.getGoal().catch(() => null);
+            const [goal] = await Promise.all([goalPromise, preferenceWarning.load()]);
+            const draft = isRecommendedDraft
+                ? JSON.parse(sessionStorage.getItem("nourish_recommendation_draft") || "null") : null;
+            if (isRecommendedDraft && !draft) {
+                throw new Error("Recommendation preview expired. Generate a new plan.");
+            }
+            sessionStorage.removeItem("nourish_recommendation_draft");
+            currentMealPlan = {
+                name: draft?.name || planParams.get("name") || "Manual plan",
+                date: mealPlanView.formatDate(draftDate),
+                nutrition: { calorieGoal: Number(goal?.dailyCalories || draft?.target?.calories) || 0 },
+                meals: mealPlanView.SLOTS.map(slot => ({
+                    slot, type: mealPlanView.slotLabel(slot),
+                    foods: (draft?.meals || []).filter(food => food.slot === slot).map(food => ({
+                        key: `new-${nextLocalKey++}`, plannedMealId: null, foodId: food.foodId,
+                        name: food.foodName || food.name || "Food", servings: Number(food.servings) || 1,
+                        calories: Number(food.calories) || 0,
+                        protein: Number(food.proteinGrams) || 0,
+                        carbs: Number(food.carbohydrateGrams) || 0,
+                        fat: Number(food.fatGrams) || 0
+                    }))
+                }))
+            };
+            document.querySelector(".page-header h1").textContent = isRecommendedDraft
+                ? "Review Recommended Plan" : "Create Manual Plan";
+            saveButton.textContent = "Save plan";
+        } else {
+            await Promise.all([loadExistingMealPlan(), preferenceWarning.load()]);
+        }
 
         planNameInput.value = currentMealPlan.name;
-
-        planSubtitle.textContent =
-            `${currentMealPlan.name} · ${currentMealPlan.date}`;
+        planSubtitle.textContent = `${currentMealPlan.name} · ${currentMealPlan.date}`;
 
         renderAll();
         saveButton.disabled = false;

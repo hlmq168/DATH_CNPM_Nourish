@@ -1218,8 +1218,18 @@ async function loadPlannedMeal() {
         ? `${pad(now.getHours())}:${pad(now.getMinutes())}`
         : (slotTimes[plannedMeal.slot] || "12:00");
 
-    selectedFood = await foodApi.getFood(plannedMeal.foodId);
-    setPerServingNutrition(selectedFood);
+    if (plannedMeal.foodId != null) {
+        selectedFood = await foodApi.getFood(plannedMeal.foodId);
+        setPerServingNutrition(selectedFood);
+    } else {
+        selectedFood = { id: null, name: plannedMeal.foodName, manual: true };
+        setPerServingNutrition({
+            calories: (Number(plannedMeal.calories) || 0) / selectedPortion,
+            proteinGrams: (Number(plannedMeal.proteinGrams) || 0) / selectedPortion,
+            carbohydrateGrams: (Number(plannedMeal.carbohydrateGrams) || 0) / selectedPortion,
+            fatGrams: (Number(plannedMeal.fatGrams) || 0) / selectedPortion
+        });
+    }
 
     recordSubtitle.textContent =
         `${getMealTypeLabel(plannedMeal.slot)} · Planned, not eaten yet`;
@@ -1253,39 +1263,9 @@ async function savePlannedMeal() {
         return;
     }
 
-    // A future-date edit updates that day's applied plan, NOT a Food Record.
-    // Thus the checkbox remains unchecked until the user actually eats.
-    const today = new Date();
-    const pad = n => String(n).padStart(2, "0");
-    const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-    if (date > todayKey) {
-        if (date !== params.get("date")) {
-            showMessage("Change the plan's scheduled date from Meal Plans, not this record editor.");
-            return;
-        }
-        if (!selectedFood?.id || selectedFood.manual) {
-            showMessage("Choose a food from the database to edit a future planned meal.");
-            return;
-        }
-        try {
-            saveChangesButton.disabled = true;
-            saveChangesButton.textContent = "Saving...";
-            const plan = await mealPlanApi.getActivePlanForDate(date);
-            if (!plan) throw new Error("No active plan exists for this date.");
-            await mealPlanApi.updateMeal(plan.id, plannedMealIdParam, {
-                foodId: selectedFood.id,
-                servings: Number(selectedPortion.toFixed(4)),
-                slot: selectedMealType
-            });
-            navigateHome(date);
-        } catch (error) {
-            showMessage(error.message || "Unable to update planned meal.");
-            saveChangesButton.disabled = false;
-            saveChangesButton.textContent = "Save changes";
-        }
-        return;
-    }
-    // A past/today planned meal becomes an eaten Food Record when saved.
+    // Editing a planned meal creates a separate unchecked record, including
+    // future dates. The original planned food must never be overwritten.
+    // Save this as an unchecked record; checking on Home marks it eaten.
     // Keep the planned date so the record remains linked to the correct day.
     if (date !== params.get("date")) {
         showMessage("Choose the same date as the planned meal.");

@@ -80,3 +80,27 @@ If the project folder path contains non-ASCII characters (e.g. Vietnamese), `mvn
 - **Saved plans and days**: a plan created without a date is only saved to the list ("Not scheduled"); `POST /api/meal-plans/{planId}/apply` uses it on a day. Applying a plan that is already used on another day copies it, so each day keeps its own plan and records. Without a name, plans get numbered default names ("Recommended plan 2").
 - **One active plan per day**: the plan applied to (or created for) a date becomes its active plan (shown on Home); deleting it re-activates the newest remaining plan of that date. Food records linked to a deleted plan are kept.
 - **Admin**: accounts are deactivated rather than deleted (inactive users cannot log in, and admins cannot deactivate themselves); deleting a food deactivates it so existing records keep their values.
+
+## November 2026 behaviour update
+
+A Food Record can be **unchecked (not yet eaten)** or **checked (eaten)**. New
+records default to unchecked. Checking only changes the `eaten` flag using
+`PATCH /api/food-records/{recordId}/eaten` with `{ "eaten": true/false }`.
+Only checked records affect daily nutrition and progress; deleting a record
+is independent of its check state.
+
+Both manual and recommended plans are now previewed locally and persisted only
+after **Save plan**. A plan can contain catalog foods and user-defined foods
+with nutrition values scoped to the plan. Draft records can be made for future
+dates, but may not be checked until that day.
+
+For an existing MySQL schema, **back up your data** and review
+`db/migrate_existing_mysql.sql`; custom planned meals need a nullable
+`planned_meal.food_id`. See `AUDIT_FIXES_DEMO_VI.md` for the detailed QA
+checklist, demo script and known incomplete features. Run the lightweight
+frontend regression check with `node tests/frontend_smoke.cjs`.
+
+
+## Responsive UI and regression tests
+
+See [UI_BACKEND_TEST_IMPROVEMENTS.md](UI_BACKEND_TEST_IMPROVEMENTS.md) for responsive layout improvements, the additional backend regression cases, WSL test commands, test results, and known limitations.
