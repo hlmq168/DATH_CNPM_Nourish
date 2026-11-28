@@ -41,6 +41,9 @@ public class FoodRecord {
     @Column(name = "servings")
     private BigDecimal servings;
 
+    @Column(name = "is_eaten", nullable = false, columnDefinition = "boolean default true")
+    private boolean eaten = true;
+
     @Column(name = "consumed_at")
     private LocalDateTime consumedAt;
 }

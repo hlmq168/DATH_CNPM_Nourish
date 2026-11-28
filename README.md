@@ -45,6 +45,8 @@ This deletes all local data.
 
 The food catalog and food records now reference reusable nutrition profiles. A newly created database needs no manual migration. This repository does not include a data-preserving migration for databases created with the previous schema. To reset a local/test database, drop and recreate the `nourish` database, then restart the app; this deletes all existing data. Do not use this reset procedure if you need to preserve existing records.
 
+The `is_eaten` record status is added automatically when Hibernate updates the current schema. Existing records default to eaten so their history and nutrition totals are preserved. For a manually managed database, select the Nourish schema and run `db/migrate_add_food_record_eaten.sql`. This small migration does not replace the missing migration from the older, pre-profile schema.
+
 ## Development accounts
 
 `src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123`:
@@ -72,7 +74,7 @@ If the project folder path contains non-ASCII characters (e.g. Vietnamese), `mvn
 | Dietary preferences (UC-04) | `GET/PATCH /api/users/me/dietary-preferences` |
 | Nutrition goals (UC-05) | `GET/POST/PATCH /api/nutrition-goals`, `POST /api/nutrition-goals/recommendations` |
 | Meal plans (UC-06, UC-07) | `POST /api/meal-plans/recommendations`, `GET/POST /api/meal-plans`, `GET/PATCH/DELETE /api/meal-plans/{planId}`, `GET /api/meal-plans/{planId}/meals/{mealId}/alternatives`, `PATCH /api/meal-plans/{planId}/meals/{mealId}` |
-| Foods and records (UC-08) | `GET /api/foods`, `GET /api/foods/{foodId}`, `GET/POST /api/food-records`, `POST /api/food-records/manual`, `GET/PATCH/DELETE /api/food-records/{recordId}` |
+| Foods and records (UC-08) | `GET /api/foods`, `GET /api/foods/{foodId}`, `GET/POST /api/food-records`, `POST /api/food-records/manual`, `GET/PATCH/DELETE /api/food-records/{recordId}`, `PATCH /api/food-records/{recordId}/eaten` |
 | Progress (UC-09) | `GET /api/nutrition/progress?from&to` |
 | Admin (UC-10, UC-11) | `GET /api/admin/users`, `GET /api/admin/users/{userId}`, `PATCH /api/admin/users/{userId}/status`, `GET/POST /api/admin/foods`, `GET/PATCH/DELETE /api/admin/foods/{foodId}` |
 

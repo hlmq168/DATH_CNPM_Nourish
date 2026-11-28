@@ -544,6 +544,89 @@
     background-color: #FFFFFF;
 }
 
+.meal-record-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.meal-record-row > .meal-record-card,
+.meal-record-row > .meal-record-group {
+    flex: 1;
+    min-width: 0;
+}
+
+.repeat-meal-button {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #99F6E4;
+    border-radius: 12px;
+    background: #F0FDFA;
+    color: #0F766E;
+    font-size: 24px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.repeat-meal-button:hover {
+    background: #CCFBF1;
+}
+
+.repeat-meal-button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 2px;
+}
+
+.meal-record-group {
+    display: grid;
+    gap: 8px;
+}
+
+.meal-record-group-summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.meal-record-group-summary::-webkit-details-marker {
+    display: none;
+}
+
+.meal-record-group-summary::marker {
+    content: "";
+}
+
+.group-completion-indicator {
+    cursor: default;
+}
+
+.meal-record-group-chevron {
+    flex-shrink: 0;
+    color: #64748B;
+    transform: rotate(135deg);
+    transition: transform 0.2s ease;
+}
+
+.meal-record-group[open] .meal-record-group-chevron {
+    transform: rotate(-45deg);
+}
+
+.meal-record-group-entries {
+    display: grid;
+    gap: 8px;
+    margin-left: 18px;
+    padding-left: 10px;
+    border-left: 2px solid #D1FAE5;
+}
+
+.meal-record-group-entries .meal-record-row > .meal-record-card {
+    min-width: 0;
+}
+
 /* ==========================================
    MEAL COMPLETION CHECKBOX
 ========================================== */

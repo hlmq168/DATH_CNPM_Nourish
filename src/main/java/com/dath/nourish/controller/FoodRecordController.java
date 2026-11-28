@@ -2,6 +2,7 @@ package com.dath.nourish.controller;
 
 import com.dath.nourish.dto.request.foodrecord.CreateFoodRecordRequest;
 import com.dath.nourish.dto.request.foodrecord.ManualFoodRecordRequest;
+import com.dath.nourish.dto.request.foodrecord.SetEatenRequest;
 import com.dath.nourish.dto.request.foodrecord.UpdateFoodRecordRequest;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;
 import com.dath.nourish.security.CustomUserDetails;
@@ -65,6 +66,14 @@ public class FoodRecordController {
                                            @PathVariable Long recordId,
                                            @Valid @RequestBody UpdateFoodRecordRequest request) {
         return recordService.updateRecord(user.getId(), recordId, request);
+    }
+
+    @Operation(summary = "Mark a food record as eaten or not eaten without deleting it")
+    @PatchMapping("/{recordId}/eaten")
+    public FoodRecordResponse setEaten(@AuthenticationPrincipal CustomUserDetails user,
+                                       @PathVariable Long recordId,
+                                       @Valid @RequestBody SetEatenRequest request) {
+        return recordService.setEaten(user.getId(), recordId, request.eaten());
     }
 
     @Operation(summary = "Delete a food record")

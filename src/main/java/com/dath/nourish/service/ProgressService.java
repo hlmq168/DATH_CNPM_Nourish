@@ -61,6 +61,7 @@ public class ProgressService {
                 .findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                         userId, start.atStartOfDay(), end.plusDays(1).atStartOfDay())
                 .stream()
+                .filter(FoodRecord::isEaten)
                 .collect(Collectors.groupingBy(r -> r.getConsumedAt().toLocalDate()));
 
         // One entry per day, including days without records, so the client can chart the period.

@@ -83,6 +83,7 @@ class FoodRecordServiceTest {
         assertThat(response.nutrition().proteinGrams()).isEqualByComparingTo("76");
         assertThat(response.consumedAt()).isEqualTo(LUNCH_TIME);
         assertThat(response.comparison()).isNull();
+        assertThat(response.eaten()).isTrue();
     }
 
     @Test
@@ -199,6 +200,21 @@ class FoodRecordServiceTest {
     }
 
     @Test
+    void setEatenFalsePreservesTheRecordAndReturnsItsUpdatedState() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.setEaten(USER_ID, 9001L, false);
+
+        assertThat(response.eaten()).isFalse();
+        assertThat(record.isEaten()).isFalse();
+        verify(recordRepository).save(record);
+        verify(recordRepository, never()).delete(any());
+    }
+
+    @Test
     void anotherUsersRecordIsNotFound() {
         when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.empty());
 
@@ -208,7 +224,10 @@ class FoodRecordServiceTest {
                 .isEqualTo(ErrorCode.FOOD_RECORD_NOT_FOUND);
         assertThatThrownBy(() -> service.deleteRecord(USER_ID, 9001L))
                 .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, false))
+                .isInstanceOf(ApiException.class);
         verify(recordRepository, never()).delete(any());
+        verify(recordRepository, never()).save(any());
     }
 
     @Test

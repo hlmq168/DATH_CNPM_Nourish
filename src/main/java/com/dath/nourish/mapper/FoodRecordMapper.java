@@ -32,7 +32,8 @@ public class FoodRecordMapper {
                 toPerServing(record.getNutritionProfile()),
                 toNutrition(calculator.ofRecord(record)),
                 record.getConsumedAt(),
-                toComparison(record));
+                toComparison(record),
+                record.isEaten());
     }
 
     private NutritionPerServingResponse toPerServing(NutritionProfile profile) {
