@@ -2,6 +2,7 @@ package com.dath.nourish.controller;
 
 import com.dath.nourish.dto.request.foodrecord.CreateFoodRecordRequest;
 import com.dath.nourish.dto.request.foodrecord.ManualFoodRecordRequest;
+import com.dath.nourish.dto.request.foodrecord.SetEatenRequest;
 import com.dath.nourish.dto.request.foodrecord.UpdateFoodRecordRequest;
 import com.dath.nourish.dto.request.foodrecord.SetEatenRequest;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;

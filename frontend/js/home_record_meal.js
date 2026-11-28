@@ -175,6 +175,9 @@ let linkedPlannedMealId = null;
 const requestedPlannedMealId =
     new URLSearchParams(window.location.search).get("plannedMealId");
 
+const requestedFoodId =
+    new URLSearchParams(window.location.search).get("foodId");
+
 // Planned meals of the date that already have a food record.
 let loggedPlannedMealIds = new Set();
 
@@ -879,7 +882,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadPreferences();
 
-    loadMealPlanForDate().then(() => {
+    loadMealPlanForDate().then(async () => {
+        if (requestedFoodId) {
+            plannedMealCard.hidden = true;
+            await handleFoodSelection(requestedFoodId);
+
+            const plannedMealId = Number(requestedPlannedMealId);
+            if (Number.isSafeInteger(plannedMealId) && plannedMealId > 0) {
+                linkedPlannedMealId = plannedMealId;
+            }
+            return;
+        }
+
         // Opened from a planned meal on Home: select it straight away.
         if (
             requestedPlannedMealId &&

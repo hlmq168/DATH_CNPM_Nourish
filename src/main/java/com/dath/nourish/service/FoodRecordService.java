@@ -180,6 +180,13 @@ public class FoodRecordService {
     }
 
     @Transactional
+    public FoodRecordResponse setEaten(Long userId, Long recordId, boolean eaten) {
+        FoodRecord record = findOwnedRecord(userId, recordId);
+        record.setEaten(eaten);
+        return recordMapper.toResponse(recordRepository.save(record));
+    }
+
+    @Transactional
     public void deleteRecord(Long userId, Long recordId) {
         FoodRecord record = findOwnedRecord(userId, recordId);
         record.setDeleted(true);

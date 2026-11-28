@@ -50,6 +50,8 @@ class ProgressServiceTest {
     void progressHasOneEntryPerDayAndAveragesOverLoggedDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.of(goal()));
+        FoodRecord uneaten = record(DAY1.plusDays(1).atTime(12, 0), "999", "99", "99", "99");
+        uneaten.setEaten(false);
         when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 USER_ID, DAY1.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(

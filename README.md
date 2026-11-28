@@ -45,6 +45,8 @@ This deletes all local data.
 
 The food catalog and food records now reference reusable nutrition profiles. A newly created database needs no manual migration. This repository does not include a data-preserving migration for databases created with the previous schema. To reset a local/test database, drop and recreate the `nourish` database, then restart the app; this deletes all existing data. Do not use this reset procedure if you need to preserve existing records.
 
+The `is_eaten` record status is added automatically when Hibernate updates the current schema. Existing records default to eaten so their history and nutrition totals are preserved. For a manually managed database, select the Nourish schema and run `db/migrate_add_food_record_eaten.sql`. This small migration does not replace the missing migration from the older, pre-profile schema.
+
 ## Development accounts
 
 `src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123`:
