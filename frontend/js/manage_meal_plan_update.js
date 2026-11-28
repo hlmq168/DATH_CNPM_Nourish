@@ -219,21 +219,61 @@ function createSearchPanel(meal) {
             <div class="food-search-results-list" aria-live="polite">
                 <p class="food-search-hint">Type at least 2 characters.</p>
             </div>
-            <div class="manual-food-entry">
-                <p class="manual-food-title">Food not in the database?</p>
-                <input type="text" class="manual-food-name" maxlength="255"
-                       placeholder="Custom food name" aria-label="Custom food name">
-                <div class="manual-nutrition-grid">
-                    <label>Calories (kcal)<input type="number" class="manual-kcal" min="0" max="5000" step="any" placeholder="0"></label>
-                    <label>Protein (g)<input type="number" class="manual-protein" min="0" max="500" step="any" placeholder="0"></label>
-                    <label>Carbs (g)<input type="number" class="manual-carbs" min="0" max="1000" step="any" placeholder="0"></label>
-                    <label>Fat (g)<input type="number" class="manual-fat" min="0" max="500" step="any" placeholder="0"></label>
-                </div>
-                <p class="manual-food-hint">Nutrition values are per serving. Servings are selected above.</p>
-                <button type="button" class="add-manual-food-button" data-action="add-manual-food">
-                    + Add custom food
-                </button>
-            </div>
+            <div class="manual-food-prompt" hidden>
+    <button
+        type="button"
+        class="manual-food-trigger"
+        data-action="show-manual-food"
+    >
+        Can't find it? Enter nutrition manually
+    </button>
+</div>
+
+<div class="manual-food-entry" hidden>
+    <p class="manual-food-title">Enter food information</p>
+
+    <input
+        type="text"
+        class="manual-food-name"
+        maxlength="255"
+        placeholder="Custom food name"
+        aria-label="Custom food name"
+    >
+
+    <div class="manual-nutrition-grid">
+        <label>
+            Calories (kcal)
+            <input type="number" class="manual-kcal" min="0" max="5000" step="any" placeholder="0">
+        </label>
+
+        <label>
+            Protein (g)
+            <input type="number" class="manual-protein" min="0" max="500" step="any" placeholder="0">
+        </label>
+
+        <label>
+            Carbs (g)
+            <input type="number" class="manual-carbs" min="0" max="1000" step="any" placeholder="0">
+        </label>
+
+        <label>
+            Fat (g)
+            <input type="number" class="manual-fat" min="0" max="500" step="any" placeholder="0">
+        </label>
+    </div>
+
+    <p class="manual-food-hint">
+        Nutrition values are per serving. Servings are selected above.
+    </p>
+
+    <button
+        type="button"
+        class="add-manual-food-button"
+        data-action="add-manual-food"
+    >
+        + Add custom food
+    </button>
+</div>
         </div>
     `;
 }
@@ -371,6 +411,13 @@ function toggleSearchPanel(slot) {
 async function searchFoods(query, resultsElement) {
     const requestId = ++searchCounter;
 
+    const panel = resultsElement.closest(".food-search-panel");
+    const manualPrompt = panel.querySelector(".manual-food-prompt");
+    const manualEntry = panel.querySelector(".manual-food-entry");
+
+    manualPrompt.hidden = true;
+    manualEntry.hidden = true;
+
     resultsElement.innerHTML = `<p class="food-search-hint">Searching...</p>`;
 
     try {
@@ -381,7 +428,11 @@ async function searchFoods(query, resultsElement) {
         const foods = response?.items || [];
 
         if (foods.length === 0) {
-            resultsElement.innerHTML = `<p class="food-search-hint">No matching foods found.</p>`;
+            resultsElement.innerHTML = `
+                <p class="food-search-hint">No matching foods found.</p>
+            `;
+
+            manualPrompt.hidden = false;
             return;
         }
 
@@ -399,11 +450,15 @@ async function searchFoods(query, resultsElement) {
                 </span>
             </button>
         `).join("");
+
     } catch (error) {
         if (requestId !== searchCounter) return;
 
-        resultsElement.innerHTML =
-            `<p class="food-search-hint">${escapeHTML(error.message || "Unable to search foods.")}</p>`;
+        resultsElement.innerHTML = `
+            <p class="food-search-hint">
+                ${escapeHTML(error.message || "Unable to search foods.")}
+            </p>
+        `;
     }
 }
 
@@ -540,6 +595,18 @@ mealSections.addEventListener("click", event => {
         addFood(panel.dataset.slot, actionButton.dataset.foodId, servings);
     }
 
+    if (action === "show-manual-food") {
+        const panel = actionButton.closest(".food-search-panel");
+
+        const manualEntry = panel.querySelector(".manual-food-entry");
+        const manualPrompt = panel.querySelector(".manual-food-prompt");
+
+        manualEntry.hidden = false;
+        manualPrompt.hidden = true;
+
+        panel.querySelector(".manual-food-name").focus();
+    }
+
     if (action === "add-manual-food") {
         const panel = actionButton.closest(".food-search-panel");
         addManualFood(panel);
@@ -551,17 +618,31 @@ mealSections.addEventListener("input", event => {
 
     const panel = event.target.closest(".food-search-panel");
     const resultsElement = panel.querySelector(".food-search-results-list");
+    const manualPrompt = panel.querySelector(".manual-food-prompt");
+    const manualEntry = panel.querySelector(".manual-food-entry");
+
     const query = event.target.value.trim();
+
+    // Hide the previous manual-entry state when the query changes.
+    manualPrompt.hidden = true;
+    manualEntry.hidden = true;
 
     clearTimeout(searchTimer);
 
     if (query.length < 2) {
         searchCounter++;
-        resultsElement.innerHTML = `<p class="food-search-hint">Type at least 2 characters.</p>`;
+
+        resultsElement.innerHTML = `
+            <p class="food-search-hint">Type at least 2 characters.</p>
+        `;
+
         return;
     }
 
-    searchTimer = setTimeout(() => searchFoods(query, resultsElement), 300);
+    searchTimer = setTimeout(
+        () => searchFoods(query, resultsElement),
+        300
+    );
 });
 
 

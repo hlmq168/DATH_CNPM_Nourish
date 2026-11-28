@@ -823,20 +823,18 @@ function createCompletedRecordCard(record) {
 
     // "As planned" is shown as a tag on the right, so only a difference
     // from the plan is mentioned under the food name.
-    const statusContent = !eaten
-        ? `<p class="record-description">${formatNumber(calories)} kcal · Not eaten</p>`
-        : comparisonText === "Differs from plan"
+    const statusContent = comparisonText === "Differs from plan"
         ? `
-            <p class="record-description">
-                ${formatNumber(calories)} kcal
-                · ${escapeHTML(comparisonText)}
-            </p>
-        `
+        <p class="record-description">
+            ${formatNumber(calories)} kcal
+            · ${escapeHTML(comparisonText)}
+        </p>
+    `
         : `
-            <p class="record-description">
-                ${formatNumber(calories)} kcal
-            </p>
-        `;
+        <p class="record-description">
+            ${formatNumber(calories)} kcal
+        </p>
+    `;
 
     // The compare icon only appears when the meal differs from the plan.
     const actionContent = record.comparison && !isRecordAsPlanned(record)
@@ -916,7 +914,7 @@ function createCompletedRecordCard(record) {
 // RENDER PLANNED MEAL CARD
 // ==========================================
 
-function createPlannedMealCard(meal) {
+function createPlannedMealCard(meal, existingRecord = null) {
 
     const mealType = getMealType(meal);
     const food = getPlannedFood(meal);
@@ -931,7 +929,20 @@ function createPlannedMealCard(meal) {
     const futureDay = isFutureDay();
     const recordLink = `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
         `&date=${formatDateKey(selectedDate)}`;
-    const checkbox = `
+    const checkbox = existingRecord
+        ? `
+        <button
+            type="button"
+            class="record-completion-checkbox"
+            data-action="toggle-record"
+            data-record-id="${escapeHTML(existingRecord.id)}"
+            aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+            aria-pressed="false"
+            title="Mark as eaten"
+            ${futureDay ? 'disabled aria-disabled="true"' : ''}
+        ></button>
+    `
+        : `
         <button
             type="button"
             class="record-completion-checkbox"
@@ -1016,11 +1027,36 @@ function renderMealRecords() {
                 String(matchingRecord.id)
             );
 
-            renderedCards.push({
-                mealType: getMealType(matchingRecord),
-                time: getMealTimeMinutes(matchingRecord),
-                html: createCompletedRecordCard(matchingRecord)
-            });
+            if (matchingRecord.eaten === true) {
+
+                // Checked: display the actual food record
+                renderedCards.push({
+                    mealType: getMealType(matchingRecord),
+                    time: getMealTimeMinutes(matchingRecord),
+                    html: createCompletedRecordCard(matchingRecord)
+                });
+
+            } else if (isRecordAsPlanned(matchingRecord)) {
+
+                // Unchecked + same as planned:
+                // restore the original planned meal
+                renderedCards.push({
+                    mealType: getMealType(meal),
+                    time: getMealTimeMinutes(meal),
+                    html: createPlannedMealCard(meal, matchingRecord)
+                });
+
+            } else {
+
+                // Unchecked + modified meal:
+                // preserve the actual modified food record
+                renderedCards.push({
+                    mealType: getMealType(matchingRecord),
+                    time: getMealTimeMinutes(matchingRecord),
+                    html: createCompletedRecordCard(matchingRecord)
+                });
+
+            }
 
         } else {
 

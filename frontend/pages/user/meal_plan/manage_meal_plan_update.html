@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Meal Plan | Nourish</title>
 
     <link rel="stylesheet" href="../../../css/global.css">
-    <link rel="stylesheet" href="../../../css/manage_meal_plan_update.css">
     <link rel="stylesheet" href="../../../css/responsive.css">
+    <link rel="stylesheet" href="../../../css/manage_meal_plan_update.css">
 </head>
 
 <body>
@@ -18,15 +19,10 @@
 
             <!-- Back Button -->
             <div class="page-navigation">
-                <button type="button" class="back-button" id="backButton"
-                        aria-label="Go back">
-                    <svg viewBox="0 0 24 24" fill="none"
-                         xmlns="http://www.w3.org/2000/svg">
-                        <path d="M15 18L9 12L15 6"
-                              stroke="currentColor"
-                              stroke-width="2"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"/>
+                <button type="button" class="back-button" id="backButton" aria-label="Go back">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
                     </svg>
                 </button>
             </div>
@@ -50,9 +46,7 @@
 
             <!-- Warning Message -->
             <div class="warning-card" id="warningCard" hidden>
-                <img src="../../../assets/icon/icon_alert.svg"
-                     alt=""
-                     class="warning-icon">
+                <img src="../../../assets/icon/icon_alert.svg" alt="" class="warning-icon">
 
                 <div class="warning-content">
                     <h3 id="warningTitle">Nutrition below your goal</h3>
@@ -84,15 +78,11 @@
 
             <!-- Actions -->
             <div class="footer-actions">
-                <button type="button"
-                        class="secondary-button"
-                        id="cancelButton">
+                <button type="button" class="secondary-button" id="cancelButton">
                     Cancel
                 </button>
 
-                <button type="button"
-                        class="primary-button"
-                        id="saveButton">
+                <button type="button" class="primary-button" id="saveButton">
                     Save changes
                 </button>
             </div>
@@ -112,4 +102,5 @@
     <script src="../../../js/api.js"></script>
     <script src="../../../js/manage_meal_plan_update.js"></script>
 </body>
+
 </html>
