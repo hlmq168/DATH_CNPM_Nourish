@@ -1112,8 +1112,23 @@ function renderMealRecords() {
 
     // Render all cards.
 
-    mealRecordsContainer.innerHTML =
-        renderedCards.map(card => card.html).join("");
+    let previousMealType = null;
+
+    mealRecordsContainer.innerHTML = renderedCards
+        .map(card => {
+            const currentMealType = card.mealType;
+
+            const separator =
+                previousMealType !== null &&
+                    previousMealType !== currentMealType
+                    ? '<div class="meal-category-divider" aria-hidden="true"></div>'
+                    : "";
+
+            previousMealType = currentMealType;
+
+            return separator + card.html;
+        })
+        .join("");
 
 
     homeEmptyState.hidden = renderedCards.length > 0;

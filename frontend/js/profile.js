@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (user) {
             const usernameEl = document.querySelector(".user-details h2");
             const emailEl = document.querySelector(".user-details p");
-            const avatarEl = document.querySelector(".profile-avatar");
 
             const username = user.username || user.name;
             if (usernameEl && username) {
@@ -18,9 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             if (emailEl && user.email) {
                 emailEl.textContent = user.email;
-            }
-            if (avatarEl && username) {
-                avatarEl.textContent = username.slice(0, 2).toUpperCase();
             }
         }
     }

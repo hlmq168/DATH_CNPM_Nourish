@@ -91,32 +91,10 @@ body {
 }
 
 .profile-avatar {
-    width: 72px;
-    height: 72px;
+    width: 56px;
+    height: 56px;
 
     display: block;
-    object-fit: cover;
-    border-radius: 50%;
-}
-
-.avatar-edit-button {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-
-    width: 28px;
-    height: 28px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    cursor: pointer;
-}
-
-.avatar-edit-button img {
-    width: 28px;
-    height: 28px;
     object-fit: contain;
 }
 
@@ -197,6 +175,19 @@ body {
 .form-group .read-only-value {
     display: flex;
     align-items: center;
+}
+
+.form-group input[readonly],
+.form-group .read-only-value {
+    background-color: #F1F5F9;
+    color: #64748B;
+    border-color: #E2E8F0;
+    cursor: default;
+}
+
+.form-group input[readonly]:focus {
+    border-color: #E2E8F0;
+    box-shadow: none;
 }
 
 /* ================================

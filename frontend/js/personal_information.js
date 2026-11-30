@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
         function fillForm(profile) {
             fields.fullName.value = profile.name || "";
             fields.username.textContent = profile.username || "";
-            fields.email.value = profile.email || "";
+            fields.email.textContent = profile.email || "";
             fields.gender.value = profile.gender ? String(profile.gender).toLowerCase() : "";
             fields.dateOfBirth.value = profile.dateOfBirth || "";
         }
