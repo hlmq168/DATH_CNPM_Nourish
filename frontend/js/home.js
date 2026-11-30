@@ -837,8 +837,10 @@ function createCompletedRecordCard(record) {
     `;
 
     // The compare icon only appears when the meal differs from the plan.
-    const actionContent = record.comparison && !isRecordAsPlanned(record)
-        ? `
+
+    const actionContent =
+        record.comparison && !isRecordAsPlanned(record)
+            ? `
             <a
                 href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}&mode=plan"
                 class="record-action-button record-compare-button"
@@ -850,13 +852,13 @@ function createCompletedRecordCard(record) {
                 >
             </a>
         `
-        : comparisonText === "As planned"
-            ? `
+            : eaten && comparisonText === "As planned"
+                ? `
                 <span class="record-tag">
                     As planned
                 </span>
             `
-            : "";
+                : "";
 
     return `
         <article
@@ -914,8 +916,8 @@ function createCompletedRecordCard(record) {
 // RENDER PLANNED MEAL CARD
 // ==========================================
 
-function createPlannedMealCard(meal, existingRecord = null) {
 
+function createPlannedMealCard(meal, existingRecord = null) {
     const mealType = getMealType(meal);
     const food = getPlannedFood(meal);
 
@@ -923,36 +925,40 @@ function createPlannedMealCard(meal, existingRecord = null) {
     const calories = Number(food.calories) || 0;
     const time = meal.time || meal.scheduledTime || "";
 
-    // Every planned card opens the Edit Record editor, including future days.
-    // A future meal may be edited as a plan, but cannot be checked as eaten.
     const plannedMealId = meal.plannedMealId ?? meal.id;
     const futureDay = isFutureDay();
-    const recordLink = `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
+
+    const recordLink =
+        `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
         `&date=${formatDateKey(selectedDate)}`;
+
+    // Reuse an existing uneaten record instead of creating a duplicate.
     const checkbox = existingRecord
         ? `
-        <button
-            type="button"
-            class="record-completion-checkbox"
-            data-action="toggle-record"
-            data-record-id="${escapeHTML(existingRecord.id)}"
-            aria-label="Mark as eaten: ${escapeHTML(foodName)}"
-            aria-pressed="false"
-            title="Mark as eaten"
-            ${futureDay ? 'disabled aria-disabled="true"' : ''}
-        ></button>
-    `
+            <button
+                type="button"
+                class="record-completion-checkbox"
+                data-action="toggle-record"
+                data-record-id="${escapeHTML(existingRecord.id)}"
+                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+                aria-pressed="false"
+                title="Mark as eaten"
+                ${futureDay ? 'disabled aria-disabled="true"' : ''}
+            ></button>
+        `
         : `
-        <button
-            type="button"
-            class="record-completion-checkbox"
-            data-action="log-planned"
-            data-planned-meal-id="${escapeHTML(plannedMealId)}"
-            aria-label="Mark as eaten: ${escapeHTML(foodName)}"
-            title="${futureDay ? 'You can mark this meal as eaten on its date' : 'Mark as eaten'}"
-            ${futureDay ? 'disabled aria-disabled="true"' : ''}
-        ></button>
-    `;
+            <button
+                type="button"
+                class="record-completion-checkbox"
+                data-action="log-planned"
+                data-planned-meal-id="${escapeHTML(plannedMealId)}"
+                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
+                title="${futureDay
+            ? 'You can mark this meal as eaten on its date'
+            : 'Mark as eaten'}"
+                ${futureDay ? 'disabled aria-disabled="true"' : ''}
+            ></button>
+        `;
 
     return `
         <article
@@ -962,11 +968,9 @@ function createPlannedMealCard(meal, existingRecord = null) {
             tabindex="0"
             aria-label="Edit ${escapeHTML(foodName)}"
         >
-
             ${checkbox}
 
             <div class="record-information">
-
                 <p class="record-meal-type">
                     ${escapeHTML(mealType)} · PLANNED
                     ${time ? ` · ${escapeHTML(time)}` : ""}
@@ -979,9 +983,7 @@ function createPlannedMealCard(meal, existingRecord = null) {
                 <p class="record-description">
                     ${formatNumber(calories)} kcal
                 </p>
-
             </div>
-
         </article>
     `;
 }
@@ -1241,12 +1243,12 @@ async function loadHomeData() {
 // CHANGE SELECTED DATE
 // ==========================================
 
-function changeSelectedDate(amount) {
-
+function changeSelectedDate(weekAmount) {
     selectedDate = addDays(
         selectedDate,
-        amount
+        weekAmount * 7
     );
+
     renderDateSelector();
     loadHomeData();
 }
@@ -1320,17 +1322,72 @@ async function logPlannedMeal(button) {
 // ==========================================
 // CHECK/UNCHECK A RECORD WITHOUT DELETING IT
 // ==========================================
+
+
 async function toggleRecord(button) {
     const recordId = button.dataset.recordId;
-    const record = currentRecords.find(item => String(item.id) === String(recordId));
+
+    const record = currentRecords.find(
+        item => String(item.id) === String(recordId)
+    );
+
     if (!record) return;
+
+    const nextEaten = !record.eaten;
+    const card = button.closest(".meal-record-card");
+
     button.disabled = true;
+
     try {
-        await foodRecordApi.setEaten(recordId, !record.eaten);
-        await loadHomeData();
+        // Persist the new state first.
+        await foodRecordApi.setEaten(recordId, nextEaten);
+
+        // Synchronize local data with the backend.
+        record.eaten = nextEaten;
+
+        // Check whether this record belongs to a planned meal.
+        const plannedMealId = getRecordPlannedMealId(record);
+
+        const plannedMeal = getPlannedMeals().find(
+            meal =>
+                String(meal.plannedMealId ?? meal.id) ===
+                String(plannedMealId)
+        );
+
+        // Replace ONLY the affected card.
+        // Replace ONLY the affected card.
+        if (card) {
+            let updatedCardHTML;
+
+            if (plannedMeal && !nextEaten && isRecordAsPlanned(record)) {
+
+                // Original food: restore the planned meal.
+                updatedCardHTML = createPlannedMealCard(
+                    plannedMeal,
+                    record
+                );
+
+            } else {
+
+                // Modified food OR checked record:
+                // Preserve the actual food record.
+                updatedCardHTML = createCompletedRecordCard(record);
+
+            }
+
+            card.outerHTML = updatedCardHTML;
+        }
+
+        // Update calorie and macronutrient totals.
+        renderNutritionSummary();
+
     } catch (error) {
         button.disabled = false;
-        alert(error.message || "Unable to change meal status.");
+
+        alert(
+            error.message ||
+            "Unable to change meal status."
+        );
     }
 }
 
