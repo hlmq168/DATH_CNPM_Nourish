@@ -13,7 +13,10 @@ const summaryView = document.getElementById("summaryView");
 const chartView = document.getElementById("chartView");
 const detailView = document.getElementById("detailView");
 
-const weekSelect = document.getElementById("weekSelect");
+const previousWeekButton = document.getElementById("previousWeekButton");
+const nextWeekButton = document.getElementById("nextWeekButton");
+const selectedWeekLabel = document.getElementById("selectedWeekLabel");
+const selectedWeekDescription = document.getElementById("selectedWeekDescription");
 const progressLoading = document.getElementById("progressLoading");
 const progressError = document.getElementById("progressError");
 const progressErrorText = document.getElementById("progressErrorText");
@@ -47,7 +50,8 @@ const WEEKS_TO_SHOW = 8;
 const MEAL_ORDER = ["BREAKFAST", "LUNCH", "SNACK", "DINNER"];
 
 let currentProgress = null;
-
+let selectedWeekStart = null;
+let currentWeekStart = null;
 
 // ==========================================
 // HELPERS
@@ -131,27 +135,71 @@ function showView(view) {
 // WEEK SELECTOR
 // ==========================================
 
-function renderWeekOptions() {
-    const thisWeek = startOfWeek(new Date());
+// ==========================================
+// WEEK SELECTOR
+// ==========================================
 
-    const options = [];
+function renderWeekNavigator() {
+    currentWeekStart = startOfWeek(new Date());
 
-    for (let i = 0; i < WEEKS_TO_SHOW; i++) {
-        const from = addDays(thisWeek, -7 * i);
-        const to = addDays(from, 6);
-        const label = i === 0 ? `This week · ${formatRange(from, to)}` : formatRange(from, to);
+    // Initially select the current week.
+    selectedWeekStart = new Date(currentWeekStart);
 
-        options.push(`<option value="${toDateKey(from)}">${escapeHTML(label)}</option>`);
+    updateWeekNavigator();
+}
+
+function updateWeekNavigator() {
+    const selectedWeekEnd = addDays(selectedWeekStart, 6);
+
+    const isCurrentWeek =
+        toDateKey(selectedWeekStart) === toDateKey(currentWeekStart);
+
+    const earliestWeek = addDays(
+        currentWeekStart,
+        -7 * (WEEKS_TO_SHOW - 1)
+    );
+
+    selectedWeekLabel.textContent = isCurrentWeek
+        ? `This week · ${formatRange(selectedWeekStart, selectedWeekEnd)}`
+        : formatRange(selectedWeekStart, selectedWeekEnd);
+
+    selectedWeekDescription.textContent = isCurrentWeek
+        ? "Current week"
+        : "Weekly nutrition summary";
+
+    // Previous means moving to an older week.
+    previousWeekButton.disabled =
+        selectedWeekStart <= earliestWeek;
+
+    // Next means moving toward the current week.
+    nextWeekButton.disabled = isCurrentWeek;
+}
+
+function changeSelectedWeek(weekOffset) {
+    const nextWeek = addDays(selectedWeekStart, weekOffset * 7);
+
+    const earliestWeek = addDays(
+        currentWeekStart,
+        -7 * (WEEKS_TO_SHOW - 1)
+    );
+
+    // Prevent navigation outside the available 8-week range.
+    if (nextWeek < earliestWeek || nextWeek > currentWeekStart) {
+        return;
     }
 
-    weekSelect.innerHTML = options.join("");
+    selectedWeekStart = nextWeek;
+
+    updateWeekNavigator();
+    loadProgress();
 }
 
 function getSelectedWeek() {
-    const from = parseDateKey(weekSelect.value);
-    return { from, to: addDays(from, 6) };
-}
+    const from = new Date(selectedWeekStart);
+    const to = addDays(from, 6);
 
+    return { from, to };
+}
 
 // ==========================================
 // GOAL SCORE
@@ -291,7 +339,10 @@ function renderChart(progress) {
     chartRangeFull.textContent = formatRange(from, to);
     document.getElementById("chartTitle").textContent = metric.title;
     document.getElementById("chartSubtitle").textContent = metric.subtitle;
-    document.getElementById("chartLegendText").textContent = metric.legend;
+    document.getElementById("chartLegendText").textContent =
+        goal > 0
+            ? `Daily goal: ${formatNumber(goal, metric.unit === "g" ? 1 : 0)} ${metric.unit}`
+            : "Daily goal not set";
 
     document.querySelectorAll(".chart-tab").forEach(tab => {
         const active = tab.dataset.metric === chartMetric;
@@ -325,9 +376,16 @@ function renderChart(progress) {
         return `
             <div class="chart-row">
                 <div class="chart-row-header">
-                    <span>${escapeHTML(weekdayShort(date))}<small>${escapeHTML(formatShort(date))}</small></span>
-                    <strong>${formatNumber(value, metric.unit === "g" ? 1 : 0)} ${metric.unit}</strong>
-                </div>
+    <span>
+        ${escapeHTML(weekdayShort(date))}
+        <small>${escapeHTML(formatShort(date))}</small>
+    </span>
+
+    <span class="chart-intake-value">
+        <small>Intake</small>
+        <strong>${formatNumber(value, metric.unit === "g" ? 1 : 0)} ${metric.unit}</strong>
+    </span>
+</div>
                 <div class="chart-track">
                     <div class="chart-bar metric-${chartMetric} ${isOver ? "over" : ""}" style="width: ${width}%"></div>
                     ${goalLine}
@@ -470,7 +528,13 @@ async function openDayDetail(dateKey) {
 // EVENTS
 // ==========================================
 
-weekSelect.addEventListener("change", loadProgress);
+previousWeekButton.addEventListener("click", () => {
+    changeSelectedWeek(-1);
+});
+
+nextWeekButton.addEventListener("click", () => {
+    changeSelectedWeek(1);
+});
 
 retryButton.addEventListener("click", loadProgress);
 
@@ -504,6 +568,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    renderWeekOptions();
+    renderWeekNavigator();
     loadProgress();
 });

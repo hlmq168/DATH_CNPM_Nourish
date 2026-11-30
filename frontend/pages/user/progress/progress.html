@@ -30,10 +30,26 @@
                     <p>Your weekly nutrition summary</p>
                 </header>
 
-                <label class="week-selector">
-                    <img src="../../../assets/icon/icon_calendar_green.svg" alt="" class="week-selector-icon">
-                    <select id="weekSelect" aria-label="Select a week"></select>
-                </label>
+                <div class="week-selector">
+                    <button type="button" class="week-nav-button" id="previousWeekButton"
+                        aria-label="Go to previous week" title="Previous week">
+                        <span class="week-chevron week-chevron-left"></span>
+                    </button>
+
+                    <div class="week-selector-current">
+                        <img src="../../../assets/icon/icon_calendar_green.svg" alt="" class="week-selector-icon">
+
+                        <div class="week-selector-text">
+                            <span id="selectedWeekLabel">Loading week...</span>
+                            <small id="selectedWeekDescription"></small>
+                        </div>
+                    </div>
+
+                    <button type="button" class="week-nav-button" id="nextWeekButton" aria-label="Go to next week"
+                        title="Next week">
+                        <span class="week-chevron week-chevron-right"></span>
+                    </button>
+                </div>
 
                 <div class="progress-state" id="progressLoading" role="status" hidden>
                     <div class="loading-spinner"></div>
@@ -89,10 +105,14 @@
 
                 <section class="progress-card">
                     <div class="chart-tabs" role="tablist" aria-label="Nutrient">
-                        <button type="button" class="chart-tab active" data-metric="calories" role="tab" aria-selected="true">Calories</button>
-                        <button type="button" class="chart-tab" data-metric="protein" role="tab" aria-selected="false">Protein</button>
-                        <button type="button" class="chart-tab" data-metric="carbs" role="tab" aria-selected="false">Carbs</button>
-                        <button type="button" class="chart-tab" data-metric="fat" role="tab" aria-selected="false">Fat</button>
+                        <button type="button" class="chart-tab active" data-metric="calories" role="tab"
+                            aria-selected="true">Calories</button>
+                        <button type="button" class="chart-tab" data-metric="protein" role="tab"
+                            aria-selected="false">Protein</button>
+                        <button type="button" class="chart-tab" data-metric="carbs" role="tab"
+                            aria-selected="false">Carbs</button>
+                        <button type="button" class="chart-tab" data-metric="fat" role="tab"
+                            aria-selected="false">Fat</button>
                     </div>
 
                     <h2 id="chartTitle">Energy Consumed (kcal)</h2>
