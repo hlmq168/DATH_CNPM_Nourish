@@ -978,20 +978,6 @@ async function saveChanges() {
             requestData
         );
 
-        // Mark this record as edited so Home can hide the PLANNED label.
-        const editedRecordIds = JSON.parse(
-            localStorage.getItem("nourish_edited_record_ids") || "[]"
-        );
-
-        if (!editedRecordIds.includes(String(recordId))) {
-            editedRecordIds.push(String(recordId));
-        }
-
-        localStorage.setItem(
-            "nourish_edited_record_ids",
-            JSON.stringify(editedRecordIds)
-        );
-
         // Navigate to the Before vs After screen.
         window.location.href =
             `home_compare_meal.html?recordId=${encodeURIComponent(recordId)}`;
@@ -1054,26 +1040,6 @@ async function deleteRecord() {
         confirmDeleteButton.textContent = "Deleting...";
 
         await foodRecordApi.deleteRecord(recordId);
-
-        // Remember the linked PlannedMeal ID so Home won't show it again.
-        const plannedMealId =
-            currentRecord?.comparison?.plannedMealId ??
-            currentRecord?.plannedMealId;
-
-        if (plannedMealId != null) {
-            const deletedPlannedMealIds = JSON.parse(
-                localStorage.getItem("nourish_deleted_planned_meal_ids") || "[]"
-            );
-
-            if (!deletedPlannedMealIds.includes(String(plannedMealId))) {
-                deletedPlannedMealIds.push(String(plannedMealId));
-            }
-
-            localStorage.setItem(
-                "nourish_deleted_planned_meal_ids",
-                JSON.stringify(deletedPlannedMealIds)
-            );
-        }
 
         navigateHome(consumedDateInput.value);
 

@@ -80,6 +80,8 @@ let currentGoal = null;
 
 let currentMealPlan = null;
 
+let deletedPlannedMealIds = new Set();
+
 const MEAL_ORDER = [
     "BREAKFAST",
     "LUNCH",
@@ -459,6 +461,15 @@ async function loadFoodRecords() {
         normalizeRecordsResponse(response);
 }
 
+async function loadDeletedPlannedMealIds() {
+    const dateKey = formatDateKey(selectedDate);
+
+    const ids = await foodRecordApi.getDeletedPlannedMealIds(dateKey);
+
+    deletedPlannedMealIds = new Set(
+        (Array.isArray(ids) ? ids : []).map(String)
+    );
+}
 
 // ==========================================
 // CALCULATE DAILY NUTRITION
@@ -722,21 +733,13 @@ function getRecordPlannedMealId(record) {
 }
 
 function isRecordEdited(record) {
-    const editedRecordIds = JSON.parse(
-        localStorage.getItem("nourish_edited_record_ids") || "[]"
-    );
-
-    return editedRecordIds.includes(String(record.id));
+    return record.isEdited === true;
 }
 
 function isPlannedMealDeleted(plannedMealId) {
     if (plannedMealId == null) return false;
 
-    const deletedPlannedMealIds = JSON.parse(
-        localStorage.getItem("nourish_deleted_planned_meal_ids") || "[]"
-    );
-
-    return deletedPlannedMealIds.includes(String(plannedMealId));
+    return deletedPlannedMealIds.has(String(plannedMealId));
 }
 
 // ==========================================
@@ -1248,7 +1251,8 @@ async function loadHomeData() {
         await Promise.all([
             loadFoodRecords(),
             loadNutritionGoal(),
-            loadMealPlanForDate()
+            loadMealPlanForDate(),
+            loadDeletedPlannedMealIds()
         ]);
 
 

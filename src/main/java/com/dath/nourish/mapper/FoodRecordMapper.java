@@ -30,7 +30,8 @@ public class FoodRecordMapper {
                 toNutrition(calculator.ofRecord(record)),
                 record.getConsumedAt(),
                 toComparison(record),
-                record.isEaten());
+                record.isEaten(),
+                record.isEdited());
     }
 
     public NutritionResponse toNutrition(NutritionValues values) {

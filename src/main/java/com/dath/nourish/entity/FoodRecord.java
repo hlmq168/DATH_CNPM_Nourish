@@ -42,6 +42,12 @@ public class FoodRecord {
     @Column(name = "is_eaten", nullable = false, columnDefinition = "boolean default true")
     private boolean eaten = true;
 
+    @Column(name = "is_edited", nullable = false, columnDefinition = "boolean default false")
+    private boolean isEdited = false;
+
+    @Column(name = "is_deleted", nullable = false, columnDefinition = "boolean default false")
+    private boolean isDeleted = false;
+
     @Column(name = "consumed_at")
     private LocalDateTime consumedAt;
 

@@ -29,9 +29,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * UC-08 Track Daily Meals (FR-12 to FR-15). A record stores a snapshot of the nutrition it
+ * UC-08 Track Daily Meals (FR-12 to FR-15). A record stores a snapshot of the
+ * nutrition it
  * contributed, so later edits to the food database do not change past intake.
- * Every lookup is scoped to the authenticated user, so other users' records are reported as 404.
+ * Every lookup is scoped to the authenticated user, so other users' records are
+ * reported as 404.
  */
 @Service
 @RequiredArgsConstructor
@@ -44,13 +46,18 @@ public class FoodRecordService {
     private final FoodRecordMapper recordMapper;
     private final NutritionCalculator calculator;
 
-    /** Records of one day (oldest first), or all records (newest first) when {@code date} is null. */
+    /**
+     * Records of one day (oldest first), or all records (newest first) when
+     * {@code date} is null.
+     */
     @Transactional(readOnly = true)
     public List<FoodRecordResponse> getRecords(Long userId, LocalDate date) {
         List<FoodRecord> records = date == null
-                ? recordRepository.findByEndUser_EndUserIdOrderByConsumedAtDesc(userId)
-                : recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
-                        userId, date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+                ? recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseOrderByConsumedAtDesc(userId)
+                : recordRepository
+                        .findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                                userId, date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+
         return records.stream().map(recordMapper::toResponse).toList();
     }
 
@@ -149,6 +156,7 @@ public class FoodRecordService {
         if (perServing != null) {
             applyNutrition(record, perServing, servings);
         }
+        record.setEdited(true);
         return recordMapper.toResponse(recordRepository.save(record));
     }
 
@@ -170,7 +178,17 @@ public class FoodRecordService {
 
     @Transactional
     public void deleteRecord(Long userId, Long recordId) {
-        recordRepository.delete(findOwnedRecord(userId, recordId));
+        FoodRecord record = findOwnedRecord(userId, recordId);
+        record.setDeleted(true);
+        recordRepository.save(record);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> getDeletedPlannedMealIds(Long userId, LocalDate date) {
+        return recordRepository.findDeletedPlannedMealIds(
+                userId,
+                date.atStartOfDay(),
+                date.plusDays(1).atStartOfDay());
     }
 
     private void applyNutrition(FoodRecord record, NutritionValues perServing, BigDecimal servings) {
@@ -185,7 +203,8 @@ public class FoodRecordService {
     private void renameManualRecord(FoodRecord record, String name) {
         if (record.getFood() != null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
-                    "customFoodName", "Only manually entered records can be renamed; send foodId to change the food.")));
+                    "customFoodName",
+                    "Only manually entered records can be renamed; send foodId to change the food.")));
         }
         if (name.isBlank()) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
@@ -195,7 +214,7 @@ public class FoodRecordService {
     }
 
     private FoodRecord findOwnedRecord(Long userId, Long recordId) {
-        return recordRepository.findByRecordIdAndEndUser_EndUserId(recordId, userId)
+        return recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(recordId, userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.FOOD_RECORD_NOT_FOUND));
     }
 
@@ -213,9 +232,10 @@ public class FoodRecordService {
     }
 
     private void validatePlannedRecord(Long userId, PlannedMeal planned, LocalDateTime consumedAt) {
-        if (planned == null) return;
+        if (planned == null)
+            return;
         validatePlannedDate(planned, consumedAt);
-        if (recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserId(
+        if (recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserIdAndIsDeletedFalse(
                 planned.getPlanItemId(), userId)) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
                     new ValidationErrorDetail("plannedMealId", "This planned meal has already been recorded.")));
@@ -224,7 +244,8 @@ public class FoodRecordService {
 
     private static void validatePlannedDate(PlannedMeal planned, LocalDateTime consumedAt) {
         LocalDate scheduled = planned.getMealPlan() != null
-                ? planned.getMealPlan().getPlanDate() : null;
+                ? planned.getMealPlan().getPlanDate()
+                : null;
         if (scheduled != null && !scheduled.equals(consumedAt.toLocalDate())) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
                     new ValidationErrorDetail("consumedAt", "Record date must match the applied meal plan date.")));

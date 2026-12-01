@@ -286,6 +286,14 @@ const foodRecordApi = {
         return request(`/food-records${query}`, { method: "GET" });
     },
 
+    async getDeletedPlannedMealIds(date) {
+        const query = `?date=${encodeURIComponent(date)}`;
+        return request(
+            `/food-records/deleted-planned-meal-ids${query}`,
+            { method: "GET" }
+        );
+    },
+
     async getRecord(recordId) {
         return request(`/food-records/${recordId}`, { method: "GET" });
     },
