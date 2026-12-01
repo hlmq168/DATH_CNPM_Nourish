@@ -92,7 +92,7 @@ const confirmDeleteButton =
 
 const params = new URLSearchParams(window.location.search);
 
-const recordId = params.get("recordId");
+let recordId = params.get("recordId");
 
 let currentRecord = null;
 
@@ -557,8 +557,7 @@ async function loadRecord() {
     }
 
 
-    recordSubtitle.textContent =
-        formatRecordSubtitle(record);
+    recordSubtitle.hidden = true;
 
     renderFoodInformation();
 
@@ -952,12 +951,6 @@ async function saveChanges() {
 
     hideMessage();
 
-    // Opened from a planned meal on Home: saving records it as eaten.
-    if (isPlannedMode()) {
-        await savePlannedMeal();
-        return;
-    }
-
     let requestData;
 
     try {
@@ -983,6 +976,20 @@ async function saveChanges() {
         await foodRecordApi.updateRecord(
             recordId,
             requestData
+        );
+
+        // Mark this record as edited so Home can hide the PLANNED label.
+        const editedRecordIds = JSON.parse(
+            localStorage.getItem("nourish_edited_record_ids") || "[]"
+        );
+
+        if (!editedRecordIds.includes(String(recordId))) {
+            editedRecordIds.push(String(recordId));
+        }
+
+        localStorage.setItem(
+            "nourish_edited_record_ids",
+            JSON.stringify(editedRecordIds)
         );
 
         // Navigate to the Before vs After screen.
@@ -1047,6 +1054,26 @@ async function deleteRecord() {
         confirmDeleteButton.textContent = "Deleting...";
 
         await foodRecordApi.deleteRecord(recordId);
+
+        // Remember the linked PlannedMeal ID so Home won't show it again.
+        const plannedMealId =
+            currentRecord?.comparison?.plannedMealId ??
+            currentRecord?.plannedMealId;
+
+        if (plannedMealId != null) {
+            const deletedPlannedMealIds = JSON.parse(
+                localStorage.getItem("nourish_deleted_planned_meal_ids") || "[]"
+            );
+
+            if (!deletedPlannedMealIds.includes(String(plannedMealId))) {
+                deletedPlannedMealIds.push(String(plannedMealId));
+            }
+
+            localStorage.setItem(
+                "nourish_deleted_planned_meal_ids",
+                JSON.stringify(deletedPlannedMealIds)
+            );
+        }
 
         navigateHome(consumedDateInput.value);
 
@@ -1165,14 +1192,10 @@ function formatPlannedLine(servings, calories, protein, carbs, fat) {
 }
 
 
-async function loadPlannedMeal() {
 
+async function loadPlannedMeal() {
     saveChangesButton.disabled = true;
-    // No Food Record exists yet. Keep the Edit Record layout, but never
-    // allow Delete record to delete the underlying Planned Meal.
-    deleteRecordButton.hidden = false;
     deleteRecordButton.disabled = true;
-    deleteRecordButton.title = "No eaten record exists to delete yet.";
 
     const date = params.get("date");
 
@@ -1180,139 +1203,119 @@ async function loadPlannedMeal() {
         throw new Error("Missing date of the planned meal.");
     }
 
-    const [plan] = await Promise.all([
+    const [planResponse, recordsResponse] = await Promise.all([
         mealPlanApi.getActivePlanForDate(date),
-        preferenceWarning.load()
+        foodRecordApi.getRecords(date)
     ]);
 
-    plannedMeal = (plan?.meals || []).find(meal =>
-        String(meal.id) === String(plannedMealIdParam)
+    const plan = mealPlanView.toPlan(planResponse);
+
+    const plannedMeals = plan.meals.flatMap(slot =>
+        slot.foods.map(food => ({
+            ...food,
+            id: food.plannedMealId,
+            slot: slot.slot,
+            time: slot.time
+        }))
+    );
+
+    plannedMeal = plannedMeals.find(meal =>
+        String(meal.plannedMealId ?? meal.id) ===
+        String(plannedMealIdParam)
     );
 
     if (!plannedMeal) {
-        throw new Error("This planned meal is no longer in the plan of this day.");
+        throw new Error(
+            "This planned meal is no longer in the plan of this day."
+        );
     }
 
-    differenceLabel = "Planned";
+    // Reuse an existing record if this planned meal has already
+    // been converted into a FoodRecord.
+    const records = normalizeFoodResponse(recordsResponse);
 
-    const title = document.getElementById("editRecordTitle");
-    if (title) {
-        title.textContent = "Edit Record";
-    }
+    const existingRecord = records.find(record => {
+        const linkedPlannedMealId =
+            record.comparison?.plannedMealId ??
+            record.plannedMealId;
 
-    selectedMealType = plannedMeal.slot;
-    updateMealType(selectedMealType);
+        return String(linkedPlannedMealId) ===
+            String(plannedMealIdParam);
+    });
 
-    selectedPortion = Number(plannedMeal.servings) || 1;
-    originalCalories = Number(plannedMeal.calories) || 0;
-    originalFoodId = null;
-
-    // Default time: now for today, otherwise the usual time of the slot.
-    const slotTimes = { BREAKFAST: "07:00", LUNCH: "12:00", SNACK: "15:30", DINNER: "19:00" };
-    const now = new Date();
-    const pad = value => String(value).padStart(2, "0");
-    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-
-    consumedDateInput.value = date;
-    consumedTimeInput.value = date === today
-        ? `${pad(now.getHours())}:${pad(now.getMinutes())}`
-        : (slotTimes[plannedMeal.slot] || "12:00");
-
-    if (plannedMeal.foodId != null) {
-        selectedFood = await foodApi.getFood(plannedMeal.foodId);
-        setPerServingNutrition(selectedFood);
+    if (existingRecord) {
+        recordId = String(existingRecord.id);
     } else {
-        selectedFood = { id: null, name: plannedMeal.foodName, manual: true };
-        setPerServingNutrition({
-            calories: (Number(plannedMeal.calories) || 0) / selectedPortion,
-            proteinGrams: (Number(plannedMeal.proteinGrams) || 0) / selectedPortion,
-            carbohydrateGrams: (Number(plannedMeal.carbohydrateGrams) || 0) / selectedPortion,
-            fatGrams: (Number(plannedMeal.fatGrams) || 0) / selectedPortion
-        });
-    }
+        // No record exists yet: create an unchecked FoodRecord
+        // using the original planned meal information.
+        const slotTimes = {
+            BREAKFAST: "07:00",
+            LUNCH: "12:00",
+            SNACK: "15:30",
+            DINNER: "19:00"
+        };
 
-    recordSubtitle.textContent =
-        `${getMealTypeLabel(plannedMeal.slot)} · Planned, not eaten yet`;
+        const now = new Date();
+        const pad = value => String(value).padStart(2, "0");
 
-    saveChangesButton.textContent = "Save changes";
+        const today =
+            `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
-    // Match the Edit Record screen (right-hand reference screenshot).
-    // The planned-food comparison and Use planned action are visible even
-    // before the user has logged any consumption.
-    plannedReferenceName.textContent = plannedMeal.foodName || selectedFood.name;
-    plannedReferenceNutrition.textContent = formatPlannedLine(
-        plannedMeal.servings, plannedMeal.calories, plannedMeal.proteinGrams,
-        plannedMeal.carbohydrateGrams, plannedMeal.fatGrams
-    );
-    plannedReference.hidden = false;
-    usePlannedButton.disabled = false;
+        const time = date === today
+            ? `${pad(now.getHours())}:${pad(now.getMinutes())}`
+            : (slotTimes[plannedMeal.slot] || "12:00");
 
-    renderFoodInformation();
-    renderNutrition();
-    saveChangesButton.disabled = false;
-}
+        const common = {
+            mealType: plannedMeal.slot,
+            plannedMealId: Number(plannedMealIdParam),
+            servings: Number(plannedMeal.servings) || 1,
+            consumedAt: `${date}T${time}:00`,
+            eaten: false
+        };
 
+        let createdRecord;
 
-async function savePlannedMeal() {
-
-    const date = consumedDateInput.value;
-    const time = consumedTimeInput.value;
-
-    if (!date || !time) {
-        showMessage("Please select both date and time.");
-        return;
-    }
-
-    // Editing a planned meal creates a separate unchecked record, including
-    // future dates. The original planned food must never be overwritten.
-    // Save this as an unchecked record; checking on Home marks it eaten.
-    // Keep the planned date so the record remains linked to the correct day.
-    if (date !== params.get("date")) {
-        showMessage("Choose the same date as the planned meal.");
-        return;
-    }
-
-    const common = {
-        mealType: selectedMealType,
-        plannedMealId: Number(plannedMealIdParam),
-        servings: Number(selectedPortion.toFixed(4)),
-        consumedAt: `${date}T${time}:00`
-    };
-
-    try {
-
-        saveChangesButton.disabled = true;
-        saveChangesButton.textContent = "Saving...";
-
-        if (selectedFood?.manual) {
-            await foodRecordApi.createManualRecord({
+        if (plannedMeal.foodId != null) {
+            createdRecord = await foodRecordApi.createRecord({
                 ...common,
-                customFoodName: selectedFood.name,
-                manualNutrition: {
-                    calories: perServingNutrition.calories,
-                    proteinGrams: perServingNutrition.proteinGrams,
-                    carbohydrateGrams: perServingNutrition.carbohydrateGrams,
-                    fatGrams: perServingNutrition.fatGrams
-                }
+                foodId: plannedMeal.foodId
             });
         } else {
-            await foodRecordApi.createRecord({
+            createdRecord = await foodRecordApi.createManualRecord({
                 ...common,
-                foodId: selectedFood.id
+                customFoodName: plannedMeal.foodName,
+                manualNutrition: {
+                    calories:
+                        Number(plannedMeal.calories) /
+                        (Number(plannedMeal.servings) || 1),
+                    proteinGrams:
+                        Number(plannedMeal.proteinGrams) /
+                        (Number(plannedMeal.servings) || 1),
+                    carbohydrateGrams:
+                        Number(plannedMeal.carbohydrateGrams) /
+                        (Number(plannedMeal.servings) || 1),
+                    fatGrams:
+                        Number(plannedMeal.fatGrams) /
+                        (Number(plannedMeal.servings) || 1)
+                }
             });
         }
 
-        navigateHome(date);
+        if (!createdRecord?.id) {
+            throw new Error(
+                "The food record was created, but its ID was not returned."
+            );
+        }
 
-    } catch (error) {
-
-        console.error("Failed to record planned meal:", error);
-
-        showMessage(error.message || "Unable to record this meal.");
-
-        saveChangesButton.disabled = false;
-        saveChangesButton.textContent = "Save changes";
+        recordId = String(createdRecord.id);
     }
+
+    // From this point onward, the page behaves like a normal
+    // FoodRecord editing page.
+    differenceLabel = "Was";
+
+    await loadRecord();
+    renderPlannedReference();
 }
 
 
