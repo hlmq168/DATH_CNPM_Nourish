@@ -295,9 +295,20 @@
     font-size: 14px;
 }
 
-.average-item-header span:last-child {
+.average-item-value {
     color: #64748B;
     font-size: 12px;
+}
+
+.average-item-intake {
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+}
+
+.average-item-intake.over-goal {
+    color: #D97706;
+    font-weight: 700;
 }
 
 .progress-track {
@@ -320,6 +331,9 @@
 .progress-fill.carbs { background-color: #06B6D4; }
 .progress-fill.fat { background-color: #A855F7; }
 
+.progress-fill.over-goal {
+    background-color: #EAB308;
+}
 
 /* ---------- Daily list ---------- */
 

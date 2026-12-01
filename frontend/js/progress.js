@@ -216,17 +216,18 @@ function calculateGoalScore(summary) {
         summary.proteinPercentage,
         summary.carbohydratePercentage,
         summary.fatPercentage
-    ].filter(value => value !== null && value !== undefined);
+    ]
+        .filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+        .map(Number);
 
     if (percentages.length === 0) {
         return null;
     }
 
-    const closeness = percentages.map(value =>
-        Math.max(0, 100 - Math.abs(100 - Number(value)))
-    );
-
-    return closeness.reduce((sum, value) => sum + value, 0) / closeness.length;
+    // Average the actual intake percentages.
+    // This allows the overall score to exceed 100%.
+    return percentages.reduce((sum, value) => sum + value, 0)
+        / percentages.length;
 }
 
 
@@ -235,17 +236,36 @@ function calculateGoalScore(summary) {
 // ==========================================
 
 function createAverageItem(label, value, goal, unit, className) {
-    const percentage = goal > 0 ? Math.min(100, (value / goal) * 100) : 0;
-    const goalText = goal > 0 ? ` / ${formatNumber(goal)} ${unit}` : ` ${unit}`;
+    const average = Number(value) || 0;
+    const target = Number(goal) || 0;
+
+    const isOverGoal = target > 0 && average > target;
+
+    const percentage = target > 0
+        ? Math.min(100, (average / target) * 100)
+        : 0;
+
+    const goalText = target > 0
+        ? ` / ${formatNumber(target)} ${unit}`
+        : ` ${unit}`;
 
     return `
         <div class="average-item">
             <div class="average-item-header">
                 <span>${label}</span>
-                <span>${formatNumber(value, 1)}${goalText}</span>
+
+                <span class="average-item-value">
+                    <strong class="average-item-intake ${isOverGoal ? "over-goal" : ""}">
+                        ${formatNumber(average, 1)}
+                    </strong>${goalText}
+                </span>
             </div>
+
             <div class="progress-track">
-                <div class="progress-fill ${className}" style="width: ${percentage}%"></div>
+                <div
+                    class="progress-fill ${className}"
+                    style="width: ${percentage}%"
+                ></div>
             </div>
         </div>
     `;
@@ -257,6 +277,15 @@ function renderSummary(progress) {
 
     const score = calculateGoalScore(summary);
 
+    const exceededGoal = [
+        [summary.averageCalories, goal.dailyCalories],
+        [summary.averageProteinGrams, goal.proteinGrams],
+        [summary.averageCarbohydrateGrams, goal.carbohydrateGrams],
+        [summary.averageFatGrams, goal.fatGrams]
+    ].some(([average, target]) =>
+        Number(target) > 0 && Number(average) > Number(target)
+    );
+
     if (score === null) {
         goalScoreCard.classList.add("muted");
         goalScore.textContent = "–";
@@ -266,8 +295,13 @@ function renderSummary(progress) {
         goalScoreNote.textContent = "";
     } else {
         goalScoreCard.classList.remove("muted");
+
         goalScore.textContent = `${formatNumber(score, 2)}%`;
-        goalScoreLabel.textContent = "of your goals reached";
+
+        goalScoreLabel.textContent = score > 100
+            ? `Overall goal exceeded by ${formatNumber(score - 100, 2)}%`
+            : "of your goals reached";
+
         goalScoreNote.textContent =
             `Based on ${summary.daysLogged} logged day${summary.daysLogged === 1 ? "" : "s"}; ` +
             "days without records are not counted.";
