@@ -516,7 +516,7 @@ public class MealPlanService {
 
     /** "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct. */
     private String defaultName(Long userId, CreationType type) {
-        String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "My meal plan";
+        String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "Manual Plan";
         long existing = planRepository.countByEndUser_EndUserIdAndNameStartingWith(userId, base);
         return existing == 0 ? base : base + " " + (existing + 1);
     }

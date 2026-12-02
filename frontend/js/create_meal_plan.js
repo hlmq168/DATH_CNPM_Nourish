@@ -246,7 +246,7 @@ async function continueToNextScreen() {
             }
             sessionStorage.setItem("nourish_recommendation_draft", JSON.stringify({
                 date: planDate,
-                name: getPlanName() || "Recommended plan",
+                name: getPlanName(),
                 target: recommendation.target,
                 meals: recommendation.meals || []
             }));

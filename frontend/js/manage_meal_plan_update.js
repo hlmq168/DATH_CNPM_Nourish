@@ -680,7 +680,7 @@ async function saveChanges() {
     try {
         const name = planNameInput.value.trim();
 
-        if (!name) {
+        if (!name && !isNewManualPlan) {
             showToast("Please enter a plan name.");
             saveButton.disabled = false;
             planNameInput.focus();
@@ -738,7 +738,9 @@ async function initializeUpdatePage() {
             }
             sessionStorage.removeItem("nourish_recommendation_draft");
             currentMealPlan = {
-                name: draft?.name || planParams.get("name") || "Manual plan",
+                name: isRecommendedDraft
+                    ? (draft?.name || planParams.get("name") || "")
+                    : (draft?.name || planParams.get("name") || ""),
                 date: mealPlanView.formatDate(draftDate),
                 nutrition: { calorieGoal: Number(goal?.dailyCalories || draft?.target?.calories) || 0 },
                 meals: mealPlanView.SLOTS.map(slot => ({
