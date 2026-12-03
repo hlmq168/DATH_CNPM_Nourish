@@ -56,6 +56,9 @@ const selectedMealType =
 const requestedPlannedMealId =
     params.get("plannedMealId");
 
+const requestedServings =
+    Number(params.get("servings")) || 1;
+
 const consumedDate =
     params.get("date") || getLocalDateString();
 
@@ -348,7 +351,7 @@ similarFoodsContainer.addEventListener("click", async event => {
         const requestData = {
             mealType: selectedMealType,
             foodId: food.id,
-            servings: 1,
+            servings: requestedServings,
             consumedAt: getConsumedAt()
         };
 
@@ -440,7 +443,7 @@ function createManualRecordRequest() {
             ? Number(requestedPlannedMealId)
             : null,
 
-        servings: 1,
+        servings: requestedServings,
 
         manualNutrition: nutrition,
 

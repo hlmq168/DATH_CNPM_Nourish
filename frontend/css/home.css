@@ -495,10 +495,32 @@
     color: #0F766E;
 }
 
+.active-plan-link.choose-plan-action {
+    max-width: 190px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #99F6E4;
+    border-radius: 10px;
+    background-color: #F0FDFA;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.active-plan-link.choose-plan-action:hover {
+    background-color: #CCFBF1;
+}
+
 .active-plan-link span:first-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.active-plan-notice {
+    margin: -4px 0 12px;
+    color: #A16207;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .small-chevron {
@@ -555,6 +577,14 @@
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.meal-record-group-row {
+    align-items: flex-start;
+}
+
+.meal-record-group-row > .repeat-meal-button {
+    margin-top: 16px;
 }
 
 .meal-record-row > .meal-record-card,

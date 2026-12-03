@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,6 +30,7 @@ import com.dath.nourish.dto.response.mealplan.MealPlanResponse;
 import com.dath.nourish.dto.response.mealplan.RecommendationResponse;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodPreference;
+import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.MealPlan;
 import com.dath.nourish.entity.NutritionGoal;
 import com.dath.nourish.entity.PlannedMeal;
@@ -227,21 +229,52 @@ public class MealPlanService {
      */
     @Transactional
     public MealPlanDetailResponse applyPlan(Long userId, Long planId, LocalDate date) {
+        return applyPlan(userId, planId, date, false);
+    }
+
+    @Transactional
+    public MealPlanDetailResponse applyPlan(
+            Long userId, Long planId, LocalDate date, boolean confirmReplace) {
         MealPlan plan = findOwnedPlan(userId, planId);
         if (date == null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
                     new ValidationErrorDetail("date", "An application date is required.")));
         }
-        if (date.equals(plan.getPlanDate())) {
-            activateForDate(userId, plan, date);
-            planRepository.save(plan);
+        if (date.equals(plan.getPlanDate()) && plan.getPlanDate() != null) {
+            List<MealPlan> activePlans = planRepository
+                    .findByEndUser_EndUserIdAndPlanDateAndStatus(userId, date, Status.ACTIVE.name());
+            MealPlan otherActivePlan = activePlans.stream()
+                    .filter(active -> !active.getPlanId().equals(plan.getPlanId()))
+                    .findFirst()
+                    .orElse(null);
+            if (otherActivePlan != null) {
+                replaceActivePlanRecords(userId, otherActivePlan, confirmReplace);
+            }
+            if (!Status.ACTIVE.name().equals(plan.getStatus()) || otherActivePlan != null) {
+                activateForDate(userId, plan, date);
+                planRepository.save(plan);
+            }
             return toDetail(userId, plan);
         }
+
         // A dated plan may itself be a copy; link subsequent applications
         // back to its template while retaining the selected plan's contents.
         MealPlan template = plan.getTemplatePlan() != null ? plan.getTemplatePlan() : plan;
         var existing = planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
                 userId, template.getPlanId(), date);
+
+        MealPlan activePlan = planRepository
+                .findByEndUser_EndUserIdAndPlanDateAndStatus(userId, date, Status.ACTIVE.name())
+                .stream()
+                .filter(active -> existing.isEmpty()
+                        || !active.getPlanId().equals(existing.get().getPlanId()))
+                .findFirst()
+                .orElse(null);
+
+        if (activePlan != null) {
+            replaceActivePlanRecords(userId, activePlan, confirmReplace);
+        }
+
         if (existing.isPresent()) {
             MealPlan applied = existing.get();
             activateForDate(userId, applied, date);
@@ -254,6 +287,7 @@ public class MealPlanService {
         copy.setName(plan.getName());
         copy.setCreationType(plan.getCreationType());
         copy.setTemplatePlan(template);
+        copy.setTemplateSourceId(template.getPlanId());
         copy.setPlanDate(date);
         activateForDate(userId, copy, date);
         MealPlan savedCopy = planRepository.save(copy);
@@ -276,10 +310,42 @@ public class MealPlanService {
         return toDetail(userId, savedCopy);
     }
 
+    private void replaceActivePlanRecords(Long userId, MealPlan activePlan, boolean confirmReplace) {
+        List<PlannedMeal> meals = plannedMealRepository
+                .findByMealPlan_PlanIdOrderByPlanItemIdAsc(activePlan.getPlanId());
+        List<FoodRecord> records = recordRepository
+                .findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(
+                        activePlan.getPlanId(), userId);
+
+        Set<Long> checkedMealIds = records.stream()
+                .filter(FoodRecord::isEaten)
+                .map(record -> record.getPlannedMeal().getPlanItemId())
+                .collect(Collectors.toSet());
+
+        if (!meals.isEmpty() && checkedMealIds.size() >= meals.size()) {
+            throw new ApiException(ErrorCode.PLAN_ALREADY_RECORDED);
+        }
+
+        if (!checkedMealIds.isEmpty() && !confirmReplace) {
+            throw new ApiException(ErrorCode.PLAN_REPLACEMENT_CONFIRMATION_REQUIRED);
+        }
+
+        List<FoodRecord> uncheckedRecords = records.stream()
+                .filter(record -> !record.isEaten())
+                .toList();
+        uncheckedRecords.forEach(record -> record.setDeleted(true));
+        if (!uncheckedRecords.isEmpty()) {
+            recordRepository.saveAll(uncheckedRecords);
+        }
+    }
+
     @Transactional
     public void deletePlan(Long userId, Long planId) {
         MealPlan plan = findOwnedPlan(userId, planId);
         for (MealPlan applied : planRepository.findByTemplatePlan_PlanIdAndEndUser_EndUserId(planId, userId)) {
+            if (applied.getTemplateSourceId() == null) {
+                applied.setTemplateSourceId(planId);
+            }
             applied.setTemplatePlan(null);
             planRepository.save(applied);
         }
@@ -343,7 +409,47 @@ public class MealPlanService {
 
     private MealPlanDetailResponse toDetail(Long userId, MealPlan plan) {
         List<PlannedMeal> meals = plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(plan.getPlanId());
-        return mapper.toDetail(plan, meals, findGoal(userId));
+        MealPlan sourceTemplate = plan.getTemplatePlan();
+        Long sourceTemplateId = sourceTemplate != null
+                ? sourceTemplate.getPlanId()
+                : plan.getTemplateSourceId();
+        boolean templateDeleted = sourceTemplateId != null && sourceTemplate == null;
+        boolean templateModified = sourceTemplate != null && (
+                !Objects.equals(plan.getName(), sourceTemplate.getName())
+                        || !snapshotOf(meals).equals(snapshotOf(
+                                plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(
+                                        sourceTemplate.getPlanId()))));
+
+        return mapper.toDetail(
+                plan, meals, findGoal(userId), sourceTemplateId, templateModified, templateDeleted);
+    }
+
+    private static Map<PlannedMealSnapshot, Long> snapshotOf(List<PlannedMeal> meals) {
+        return meals.stream().map(meal -> new PlannedMealSnapshot(
+                        meal.getMealType(),
+                        meal.getFood() == null ? null : meal.getFood().getFoodId(),
+                        meal.getCustomFoodName(),
+                        normalized(meal.getServings()),
+                        normalized(meal.getManualEnergy()),
+                        normalized(meal.getManualProtein()),
+                        normalized(meal.getManualCarb()),
+                        normalized(meal.getManualFat())))
+                .collect(Collectors.groupingBy(snapshot -> snapshot, Collectors.counting()));
+    }
+
+    private static BigDecimal normalized(BigDecimal value) {
+        return value == null ? null : value.stripTrailingZeros();
+    }
+
+    private record PlannedMealSnapshot(
+            String mealType,
+            Long foodId,
+            String customFoodName,
+            BigDecimal servings,
+            BigDecimal manualEnergy,
+            BigDecimal manualProtein,
+            BigDecimal manualCarb,
+            BigDecimal manualFat) {
     }
 
     /** Plan foods can be catalog foods or local manual entries (not global Food rows). */

@@ -26,6 +26,7 @@ const errorPlansMessage =
 const retryLoadButton =
     document.getElementById("retryLoadButton");
 
+const planListTabs = document.querySelectorAll("[data-plan-list]");
 
 // ==========================================
 // HELPER FUNCTIONS
@@ -117,7 +118,7 @@ function createMealPlanCard(plan) {
 
             <p class="plan-meta">
                 ${formatCalories(plan.calories)} kcal
-                · ${Number(plan.mealCount)} meals
+                · ${Number(plan.mealCount)} foods
             </p>
 
             <div class="progress-track">
@@ -137,15 +138,27 @@ function createMealPlanCard(plan) {
 // RENDER ALL MEAL PLANS
 // ==========================================
 
-function renderMealPlans(mealPlans) {
+let mealPlansByList = { saved: [], schedule: [] };
+let selectedPlanList = "saved";
 
-    plansCount.textContent =
-        `YOUR PLANS (${mealPlans.length})`;
+function renderSelectedPlanList() {
+    const mealPlans = mealPlansByList[selectedPlanList];
+    const isSavedList = selectedPlanList === "saved";
+
+    plansCount.textContent = isSavedList
+        ? `SAVED PLANS (${mealPlans.length})`
+        : `SCHEDULE (${mealPlans.length})`;
 
     if (mealPlans.length === 0) {
 
         mealPlansContainer.innerHTML = "";
 
+        emptyPlansMessage.querySelector("h3").textContent = isSavedList
+            ? "No saved plans yet"
+            : "No scheduled plans yet";
+        emptyPlansMessage.querySelector("p").textContent = isSavedList
+            ? "Create a plan to reuse it on any date."
+            : "Plans you apply to a date will appear here.";
         emptyPlansMessage.hidden = false;
 
         return;
@@ -156,6 +169,14 @@ function renderMealPlans(mealPlans) {
     mealPlansContainer.innerHTML = mealPlans
         .map(plan => createMealPlanCard(plan))
         .join("");
+}
+
+function renderMealPlans(mealPlans) {
+    mealPlansByList = {
+        saved: mealPlans.filter(plan => !plan.dateISO),
+        schedule: mealPlans.filter(plan => Boolean(plan.dateISO))
+    };
+    renderSelectedPlanList();
 }
 
 
@@ -204,6 +225,7 @@ function toCardData(plan, calorieGoal) {
         id: plan.id,
         name: plan.name,
         status: mealPlanView.statusLabel(plan),
+        dateISO: plan.date,
         date: mealPlanView.formatDate(plan.date),
         calories: Math.round(calories),
         mealCount: plan.mealCount,
@@ -244,6 +266,18 @@ function initializeMealPlansPage() {
 
 
     loadMealPlans();
+
+    planListTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            selectedPlanList = tab.dataset.planList;
+            planListTabs.forEach(item => {
+                const isSelected = item === tab;
+                item.classList.toggle("active", isSelected);
+                item.setAttribute("aria-selected", String(isSelected));
+            });
+            renderSelectedPlanList();
+        });
+    });
 
     if (retryLoadButton) {
 

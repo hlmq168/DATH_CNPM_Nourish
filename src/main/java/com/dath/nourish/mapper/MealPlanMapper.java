@@ -56,7 +56,7 @@ public class MealPlanMapper {
 
     public MealPlanResponse toSummary(MealPlan plan, List<PlannedMeal> meals) {
         NutritionValues total = totalOf(meals);
-        int mealCount = (int) meals.stream().map(PlannedMeal::getMealType).distinct().count();
+        int mealCount = meals.size();
         return new MealPlanResponse(
                 plan.getPlanId(),
                 plan.getName(),
@@ -70,7 +70,13 @@ public class MealPlanMapper {
                 mealCount);
     }
 
-    public MealPlanDetailResponse toDetail(MealPlan plan, List<PlannedMeal> meals, NutritionGoal goal) {
+    public MealPlanDetailResponse toDetail(
+            MealPlan plan,
+            List<PlannedMeal> meals,
+            NutritionGoal goal,
+            Long sourceTemplateId,
+            boolean templateModified,
+            boolean templateDeleted) {
         List<PlannedMealResponse> items = meals.stream().sorted(DAY_ORDER).map(this::toPlannedMeal).toList();
         return new MealPlanDetailResponse(
                 plan.getPlanId(),
@@ -80,7 +86,10 @@ public class MealPlanMapper {
                 plan.getStatus(),
                 toNutrition(totalOf(meals)),
                 toTarget(goal),
-                items);
+                items,
+                sourceTemplateId,
+                templateModified,
+                templateDeleted);
     }
 
     public PlannedMealResponse toPlannedMeal(PlannedMeal meal) {

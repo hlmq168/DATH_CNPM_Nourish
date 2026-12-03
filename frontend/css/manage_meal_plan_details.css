@@ -161,6 +161,12 @@
     color: #64748B;
 }
 
+.plan-header .plan-snapshot-notice {
+    color: #A16207;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 
 /* ==========================================
    PLAN ACTIONS

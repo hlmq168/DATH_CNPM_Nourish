@@ -129,11 +129,191 @@ test("keeps all logs linked to a planned meal together in its Home card", () => 
     const renderedHtml = vm.runInContext("mealRecordsContainer.innerHTML", context);
 
     assert.match(renderedHtml, /5 logs/);
+    assert.match(renderedHtml, /class="meal-record-row meal-record-group-row"/);
     assert.equal(
         (renderedHtml.match(/data-action="toggle-record"/g) || []).length,
         5
     );
     assert.equal((renderedHtml.match(/class="meal-record-group"/g) || []).length, 1);
+    assert.equal((renderedHtml.match(/data-action="repeat-record"/g) || []).length, 1);
+});
+
+test("uses the scheduled time only for linked records in a mixed group", () => {
+    const context = loadHomeScript();
+    context.records = [
+        record(52, {
+            mealType: "DINNER",
+            consumedAt: "2026-12-03T16:54:00",
+            comparison: { plannedMealId: 61 },
+            isEdited: true,
+            eaten: false
+        }),
+        record(54, {
+            id: 54,
+            mealType: "DINNER",
+            consumedAt: "2026-12-03T17:15:00",
+            isEdited: true,
+            eaten: false
+        })
+    ];
+    vm.runInContext(`
+        currentRecords = records;
+        currentMealPlan = {
+            meals: [{
+                id: 61,
+                mealType: "DINNER",
+                time: "19:00",
+                foods: [{ foodId: 8, name: "Beef pho" }]
+            }]
+        };
+        renderMealRecords();
+    `, context);
+
+    const renderedHtml = vm.runInContext("mealRecordsContainer.innerHTML", context);
+
+    assert.match(renderedHtml, /DINNER\s+· PLANNED\s+· 19:00\s+· NOT EATEN/);
+    assert.match(renderedHtml, /17:15\s+· NOT EATEN/);
+    assert.doesNotMatch(renderedHtml, /17:15\s+· PLANNED/);
+    assert.doesNotMatch(renderedHtml, /17:15\s+· NOT EATEN[\s\S]*19:00\s+· NOT EATEN/);
+});
+
+test("shows the repeat action for a single record linked to a planned meal", () => {
+    const context = loadHomeScript();
+    context.records = [record(1, { comparison: { plannedMealId: 71 } })];
+    vm.runInContext(`
+        currentRecords = records;
+        currentMealPlan = {
+            meals: [{
+                id: 71,
+                mealType: "LUNCH",
+                foods: [{ foodId: 8, name: "Beef pho" }]
+            }]
+        };
+        renderMealRecords();
+    `, context);
+
+    const renderedHtml = vm.runInContext("mealRecordsContainer.innerHTML", context);
+    assert.equal((renderedHtml.match(/data-action="repeat-record"/g) || []).length, 1);
+});
+
+test("shows an unchecked plan-linked record instead of duplicating its planned meal", () => {
+    const context = loadHomeScript();
+    context.records = [
+        record(52, {
+            mealType: "DINNER",
+            food: { id: 1, name: "Beef pho" },
+            foodName: "Beef pho",
+            consumedAt: "2026-12-03T16:54:00",
+            comparison: { plannedMealId: 61 },
+            eaten: false
+        }),
+        record(53, {
+            mealType: "DINNER",
+            food: { id: 1, name: "Beef pho" },
+            foodName: "Beef pho",
+            consumedAt: "2026-12-03T17:00:00",
+            comparison: { plannedMealId: 61 },
+            eaten: false
+        })
+    ];
+    vm.runInContext(`
+        currentRecords = records;
+        currentMealPlan = {
+            id: 12,
+            name: "Dinner plan",
+            meals: [{
+                id: 61,
+                plannedMealId: 61,
+                mealType: "DINNER",
+                time: "19:00",
+                foods: [{ foodId: 1, name: "Beef pho", calories: 450 }]
+            }]
+        };
+        renderMealRecords();
+    `, context);
+
+    const renderedHtml = vm.runInContext("mealRecordsContainer.innerHTML", context);
+
+    assert.doesNotMatch(renderedHtml, /data-action="log-planned"/);
+    assert.match(renderedHtml, /data-record-id="52"/);
+    assert.match(renderedHtml, /data-record-id="53"/);
+    assert.equal((renderedHtml.match(/class="meal-record-card"/g) || []).length, 2);
+    assert.equal(
+        (renderedHtml.match(/DINNER\s+· PLANNED\s+· 19:00\s+· NOT EATEN/g) || []).length,
+        2
+    );
+});
+
+test("groups an unlinked record under the matching planned food", () => {
+    const context = loadHomeScript();
+    context.records = [
+        record(1),
+        record(2, {
+            mealType: "SNACK",
+            food: { id: 99, name: "Apple" },
+            foodName: "Apple"
+        }),
+        record(3, { consumedAt: "2026-11-28T15:00:00" })
+    ];
+    vm.runInContext(`
+        currentRecords = records;
+        currentMealPlan = {
+            id: 12,
+            name: "Lunch plan",
+            meals: [{
+                id: 71,
+                mealType: "LUNCH",
+                foods: [{ foodId: 8, name: "Beef pho" }]
+            }]
+        };
+        renderMealRecords();
+    `, context);
+
+    const renderedHtml = vm.runInContext("mealRecordsContainer.innerHTML", context);
+
+    assert.equal((renderedHtml.match(/class="meal-record-group"/g) || []).length, 1);
+    assert.equal((renderedHtml.match(/data-action="toggle-record"[^>]*data-record-id="1"/g) || []).length, 1);
+    assert.equal((renderedHtml.match(/data-action="toggle-record"[^>]*data-record-id="2"/g) || []).length, 1);
+    assert.equal((renderedHtml.match(/data-action="toggle-record"[^>]*data-record-id="3"/g) || []).length, 1);
+    assert.match(renderedHtml, /2 logs/);
+    assert.match(renderedHtml, /PLANNED · Last logged/);
+    assert.match(renderedHtml, /data-action="log-planned"/);
+    assert.match(renderedHtml, /data-record-link="home_edit_record\.html\?plannedMealId=71/);
+    assert.equal((renderedHtml.match(/class="meal-record-card"/g) || []).length, 4);
+});
+
+test("adds another planned food as an unlinked record from its plus action", () => {
+    const context = loadHomeScript();
+    vm.runInContext(`
+        selectedDate = new Date(2026, 10, 28);
+        currentMealPlan = {
+            meals: [{
+                id: 71,
+                mealType: "LUNCH",
+                foods: [{ foodId: 8, name: "Beef pho", servings: 1.5 }]
+            }]
+        };
+    `, context);
+
+    const plannedCard = vm.runInContext(
+        "createPlannedMealCard(currentMealPlan.meals[0])",
+        context
+    );
+    assert.match(plannedCard, /data-action="repeat-planned-meal"/);
+    assert.match(plannedCard, /aria-label="Add another Beef pho"/);
+
+    vm.runInContext(
+        `openAdditionalPlannedMeal({ dataset: { plannedMealId: "71" } })`,
+        context
+    );
+    const recordUrl = new URL(context.window.location.href, "http://localhost");
+    assert.equal(recordUrl.pathname, "/home_record_meal.html");
+    assert.equal(recordUrl.searchParams.get("date"), "2026-11-28");
+    assert.equal(recordUrl.searchParams.get("mealType"), "LUNCH");
+    assert.equal(recordUrl.searchParams.get("foodId"), "8");
+    assert.equal(recordUrl.searchParams.get("servings"), "1.5");
+    assert.equal(recordUrl.searchParams.get("additional"), "1");
+    assert.equal(recordUrl.searchParams.has("plannedMealId"), false);
 });
 
 test("uneaten duplicate logs remain visible but are excluded from totals", () => {
@@ -158,6 +338,107 @@ test("uneaten duplicate logs remain visible but are excluded from totals", () =>
     assert.match(groupedCard, /2 eaten servings · 1,240 kcal/);
     assert.match(groupedCard, /NOT EATEN/);
     assert.equal(totals.calories, 1240);
+});
+
+test("refreshes the grouped summary as its logs are checked or unchecked", async () => {
+    const context = loadHomeScript();
+    const records = [
+        record(1),
+        record(2, { consumedAt: "2026-11-28T13:00:00" })
+    ];
+    const groupDetails = {
+        open: true,
+        closest() {
+            return { className: "meal-record-row" };
+        }
+    };
+    const card = {
+        closest(selector) {
+            if (selector === ".meal-record-card") return this;
+            if (selector === "details.meal-record-group") return groupDetails;
+            return null;
+        }
+    };
+    const updatedGroupDetails = { open: false };
+    const updatedCard = {
+        closest(selector) {
+            return selector === "details.meal-record-group"
+                ? updatedGroupDetails
+                : null;
+        },
+        querySelector() {
+            return { focus() {} };
+        }
+    };
+    const homeContent = { scrollTop: 0 };
+    const document = context.document;
+    document.querySelector = () => homeContent;
+    context.window.scrollY = 0;
+    context.window.scrollTo = () => {};
+    context.requestAnimationFrame = callback => callback();
+    context.CSS = { escape: value => value };
+    context.renderNutritionSummary = () => {};
+    context.records = records;
+    vm.runInContext(`
+        currentRecords = records;
+        selectedDate = new Date(2026, 10, 28);
+        currentMealPlan = {
+            meals: [{
+                id: 71,
+                mealType: "LUNCH",
+                time: "07:00",
+                foods: [{ foodId: 8, name: "Beef pho", calories: 620 }]
+            }]
+        };
+        renderNutritionSummary = () => {};
+    `, context);
+    context.foodRecordApi = {
+        async setEaten(id, eaten) {
+            return { eaten, consumedAt: records.find(item => item.id === Number(id)).consumedAt };
+        },
+        async updateRecord(id, update) {
+            return {
+                ...records.find(item => item.id === Number(id)),
+                ...update,
+                eaten: true
+            };
+        }
+    };
+    const mealRecordsContainer = vm.runInContext("mealRecordsContainer", context);
+    mealRecordsContainer.querySelector = () => updatedCard;
+
+    for (const item of records) {
+        await context.toggleRecord({
+            dataset: { recordId: String(item.id) },
+            closest() { return card; }
+        });
+    }
+
+    assert.match(mealRecordsContainer.innerHTML, /0 of 2 eaten/);
+    assert.doesNotMatch(
+        mealRecordsContainer.innerHTML,
+        /record-completion-checkbox checked group-completion-indicator/
+    );
+    assert.match(mealRecordsContainer.innerHTML, /data-action="log-planned"/);
+    assert.match(mealRecordsContainer.innerHTML, /LUNCH · PLANNED\s+· 07:00/);
+    assert.match(mealRecordsContainer.innerHTML, /12:00\s+· NOT EATEN/);
+    assert.equal(updatedGroupDetails.open, true);
+
+    for (const item of records) {
+        await context.toggleRecord({
+            dataset: { recordId: String(item.id) },
+            closest() { return card; }
+        });
+    }
+
+    assert.match(mealRecordsContainer.innerHTML, /2 of 2 eaten/);
+    assert.match(
+        mealRecordsContainer.innerHTML,
+        /record-completion-checkbox checked group-completion-indicator/
+    );
+    assert.match(mealRecordsContainer.innerHTML, /data-action="log-planned"/);
+    assert.match(mealRecordsContainer.innerHTML, /LUNCH · PLANNED\s+· 07:00/);
+    assert.equal(updatedGroupDetails.open, true);
 });
 
 test("repeat action pre-fills the existing food or manual nutrition in a new log form", () => {
@@ -190,7 +471,8 @@ test("repeat action pre-fills the existing food or manual nutrition in a new log
     assert.equal(foodUrl.searchParams.get("date"), "2026-11-28");
     assert.equal(foodUrl.searchParams.get("mealType"), "LUNCH");
     assert.equal(foodUrl.searchParams.get("foodId"), "8");
-    assert.equal(foodUrl.searchParams.get("plannedMealId"), "71");
+    assert.equal(foodUrl.searchParams.get("plannedMealId"), null);
+    assert.equal(foodUrl.searchParams.get("servings"), "1");
 
     vm.runInContext(
         'openRepeatRecord({ dataset: { recordId: "2" } })',

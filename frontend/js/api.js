@@ -466,10 +466,10 @@ const mealPlanApi = {
     },
 
     /** Uses a saved plan on a day (yyyy-MM-dd); a plan already used on another day is copied. */
-    async applyPlan(planId, date) {
+    async applyPlan(planId, date, confirmReplace = false) {
         return request(`/meal-plans/${encodeURIComponent(planId)}/apply`, {
             method: "POST",
-            body: JSON.stringify({ date })
+            body: JSON.stringify({ date, confirmReplace })
         });
     },
 
@@ -587,6 +587,9 @@ const mealPlanView = {
             status: this.statusLabel(detail),
             apiStatus: detail.status,
             creationMethod: String(detail.creationType || "").toLowerCase(),
+            sourceTemplateId: detail.sourceTemplateId,
+            templateModified: detail.templateModified === true,
+            templateDeleted: detail.templateDeleted === true,
             nutrition: {
                 calories: this.round(total.calories),
                 calorieGoal: Number(target.calories) || 0,

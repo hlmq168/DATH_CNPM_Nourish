@@ -300,6 +300,12 @@
     font-size: 12px;
 }
 
+.average-item-excess {
+    display: block;
+    color: #D97706;
+    font-weight: 600;
+}
+
 .average-item-intake {
     color: inherit;
     font-size: inherit;

@@ -82,7 +82,7 @@ public class FoodRecordService {
         record.setConsumedAt(consumedAt);
         record.setEaten(Boolean.TRUE.equals(request.eaten()));
         validateEatenDate(record);
-        applyNutrition(record, calculator.perServing(food), request.servings());
+        record.setServings(request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -101,7 +101,11 @@ public class FoodRecordService {
         record.setConsumedAt(consumedAt);
         record.setEaten(Boolean.TRUE.equals(request.eaten()));
         validateEatenDate(record);
-        applyNutrition(record, toValues(request.manualNutrition()), request.servings());
+        NutritionValues perServing = toValues(request.manualNutrition());
+        record.setNutritionProfile(profileService.getOrCreate(
+                BigDecimal.ONE, "serving", perServing.calories(), perServing.protein(),
+                perServing.carb(), perServing.fat()));
+        record.setServings(request.servings());
 
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -119,16 +123,18 @@ public class FoodRecordService {
         }
         if (request.consumedAt() != null) {
             LocalDateTime newDate = request.consumedAt().truncatedTo(ChronoUnit.SECONDS);
-            // Keep a linked record on the day of the applied plan.
-            if (record.getPlannedMeal() != null) {
-                validatePlannedDate(record.getPlannedMeal(), newDate);
+            if (record.getPlannedMeal() != null
+                    && !record.getConsumedAt().toLocalDate().equals(newDate.toLocalDate())) {
+                record.setPlannedMeal(null);
             }
             record.setConsumedAt(newDate);
+            if (record.isEaten() && newDate.toLocalDate().isAfter(LocalDate.now())) {
+                record.setEaten(false);
+            }
             validateEatenDate(record);
         }
 
         BigDecimal servings = request.servings() != null ? request.servings() : record.getServings();
-        NutritionValues perServing = null;
 
         if (request.foodId() != null) {
             // Switch to another food from the database.
@@ -150,15 +156,8 @@ public class FoodRecordService {
             if (request.customFoodName() != null) {
                 renameManualRecord(record, request.customFoodName());
             }
-            if (request.servings() != null) {
-                // Only the portion changed: rescale the values stored for one serving.
-                perServing = calculator.perServingOfRecord(record);
-            }
         }
-
-        if (perServing != null) {
-            applyNutrition(record, perServing, servings);
-        }
+        record.setServings(servings);
         record.setEdited(true);
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -180,13 +179,6 @@ public class FoodRecordService {
     }
 
     @Transactional
-    public FoodRecordResponse setEaten(Long userId, Long recordId, boolean eaten) {
-        FoodRecord record = findOwnedRecord(userId, recordId);
-        record.setEaten(eaten);
-        return recordMapper.toResponse(recordRepository.save(record));
-    }
-
-    @Transactional
     public void deleteRecord(Long userId, Long recordId) {
         FoodRecord record = findOwnedRecord(userId, recordId);
         record.setDeleted(true);
@@ -199,15 +191,6 @@ public class FoodRecordService {
                 userId,
                 date.atStartOfDay(),
                 date.plusDays(1).atStartOfDay());
-    }
-
-    private void applyNutrition(FoodRecord record, NutritionValues perServing, BigDecimal servings) {
-        NutritionValues total = calculator.forServings(perServing, servings);
-        record.setServings(servings);
-        record.setEnergy(total.calories());
-        record.setProtein(total.protein());
-        record.setCarb(total.carb());
-        record.setFat(total.fat());
     }
 
     private void renameManualRecord(FoodRecord record, String name) {

@@ -32,9 +32,11 @@ import com.dath.nourish.dto.response.mealplan.RecommendationResponse;
 import com.dath.nourish.entity.EndUser;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodPreference;
+import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.MealPlan;
 import com.dath.nourish.entity.NutritionGoal;
 import com.dath.nourish.entity.NutritionProfile;
+import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.enums.CreationType;
 import com.dath.nourish.enums.MealType;
 import com.dath.nourish.mapper.MealPlanMapper;
@@ -96,7 +98,7 @@ class MealPlanServiceTest {
                 null, DATE, CreationType.MANUAL, List.of(input(MealType.BREAKFAST, 1L), input(MealType.LUNCH, 2L))));
 
         assertThat(response.id()).isEqualTo(35L);
-        assertThat(response.name()).isEqualTo("My meal plan");
+        assertThat(response.name()).isEqualTo("Manual Plan");
         assertThat(response.status()).isEqualTo("ACTIVE");
         verify(plannedMealRepository).saveAll(anyList());
     }
@@ -171,6 +173,107 @@ class MealPlanServiceTest {
 
         assertThat(response.id()).isEqualTo(45L);
         verify(plannedMealRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void planDetailsFlagWhenTheSavedTemplateHasChanged() {
+        MealPlan template = plan(40L, null, "INACTIVE");
+        MealPlan copy = plan(45L, DATE, "ACTIVE");
+        copy.setTemplatePlan(template);
+        copy.setName("Saved plan");
+        PlannedMeal snapshotMeal = plannedMeal(101L, copy, pho);
+        PlannedMeal currentMeal = plannedMeal(102L, template, rice);
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(45L, USER_ID))
+                .thenReturn(Optional.of(copy));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(45L))
+                .thenReturn(List.of(snapshotMeal));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(40L))
+                .thenReturn(List.of(currentMeal));
+
+        MealPlanDetailResponse response = service.getPlan(USER_ID, 45L);
+
+        assertThat(response.sourceTemplateId()).isEqualTo(40L);
+        assertThat(response.templateModified()).isTrue();
+        assertThat(response.templateDeleted()).isFalse();
+    }
+
+    @Test
+    void planDetailsReportWhenTheSavedTemplateWasDeleted() {
+        MealPlan copy = plan(45L, DATE, "ACTIVE");
+        copy.setTemplateSourceId(40L);
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(45L, USER_ID))
+                .thenReturn(Optional.of(copy));
+
+        MealPlanDetailResponse response = service.getPlan(USER_ID, 45L);
+
+        assertThat(response.sourceTemplateId()).isEqualTo(40L);
+        assertThat(response.templateModified()).isFalse();
+        assertThat(response.templateDeleted()).isTrue();
+    }
+
+    @Test
+    void applyingPlanWithNoCheckedMealsDeletesOldPlanRecordsAutomatically() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal oldMeal = plannedMeal(101L, oldPlan, pho);
+        FoodRecord uncheckedRecord = foodRecord(oldMeal, false);
+        stubPlanSwitch(template, oldPlan, List.of(oldMeal), List.of(uncheckedRecord));
+
+        service.applyPlan(USER_ID, 40L, DATE);
+
+        assertThat(uncheckedRecord.isDeleted()).isTrue();
+        verify(recordRepository).saveAll(List.of(uncheckedRecord));
+    }
+
+    @Test
+    void applyingPlanWithSomeCheckedMealsRequiresConfirmation() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal checkedMeal = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal uncheckedMeal = plannedMeal(102L, oldPlan, rice);
+        stubPlanSwitch(template, oldPlan, List.of(checkedMeal, uncheckedMeal), List.of(
+                foodRecord(checkedMeal, true), foodRecord(uncheckedMeal, false)));
+
+        assertThatThrownBy(() -> service.applyPlan(USER_ID, 40L, DATE))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode())
+                                .isEqualTo(ErrorCode.PLAN_REPLACEMENT_CONFIRMATION_REQUIRED));
+        verify(planRepository, never()).save(any());
+        verify(recordRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void confirmedPlanSwitchKeepsCheckedRecordsAndDeletesUncheckedRecords() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal checkedMeal = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal uncheckedMeal = plannedMeal(102L, oldPlan, rice);
+        FoodRecord checkedRecord = foodRecord(checkedMeal, true);
+        FoodRecord uncheckedRecord = foodRecord(uncheckedMeal, false);
+        stubPlanSwitch(template, oldPlan, List.of(checkedMeal, uncheckedMeal),
+                List.of(checkedRecord, uncheckedRecord));
+
+        service.applyPlan(USER_ID, 40L, DATE, true);
+
+        assertThat(checkedRecord.isDeleted()).isFalse();
+        assertThat(uncheckedRecord.isDeleted()).isTrue();
+        verify(recordRepository).saveAll(List.of(uncheckedRecord));
+    }
+
+    @Test
+    void applyingAnotherPlanIsBlockedWhenEveryOldMealIsChecked() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal first = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal second = plannedMeal(102L, oldPlan, rice);
+        stubPlanSwitch(template, oldPlan, List.of(first, second), List.of(
+                foodRecord(first, true), foodRecord(second, true)));
+
+        assertThatThrownBy(() -> service.applyPlan(USER_ID, 40L, DATE))
+                .isInstanceOfSatisfying(ApiException.class, ex ->
+                        assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.PLAN_ALREADY_RECORDED));
+        verify(planRepository, never()).save(any());
+        verify(recordRepository, never()).saveAll(anyList());
     }
 
     @Test
@@ -303,6 +406,47 @@ class MealPlanServiceTest {
         p.setCreationType("MANUAL");
         p.setEndUser(new EndUser());
         return p;
+    }
+
+    private void stubPlanSwitch(
+            MealPlan template, MealPlan oldPlan, List<PlannedMeal> oldMeals, List<FoodRecord> oldRecords) {
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(40L, USER_ID))
+                .thenReturn(Optional.of(template));
+        when(planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
+                USER_ID, 40L, DATE)).thenReturn(Optional.empty());
+        when(planRepository.findByEndUser_EndUserIdAndPlanDateAndStatus(USER_ID, DATE, "ACTIVE"))
+                .thenReturn(List.of(oldPlan));
+        lenient().when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> {
+            MealPlan saved = inv.getArgument(0);
+            if (saved.getPlanId() == null) {
+                saved.setPlanId(60L);
+            }
+            return saved;
+        });
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(50L))
+                .thenReturn(oldMeals);
+        lenient().when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(40L))
+                .thenReturn(List.of());
+        when(recordRepository
+                .findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(50L, USER_ID))
+                .thenReturn(oldRecords);
+    }
+
+    private static PlannedMeal plannedMeal(Long id, MealPlan plan, Food food) {
+        PlannedMeal meal = new PlannedMeal();
+        meal.setPlanItemId(id);
+        meal.setMealPlan(plan);
+        meal.setFood(food);
+        meal.setMealType("BREAKFAST");
+        meal.setServings(BigDecimal.ONE);
+        return meal;
+    }
+
+    private static FoodRecord foodRecord(PlannedMeal meal, boolean eaten) {
+        FoodRecord record = new FoodRecord();
+        record.setPlannedMeal(meal);
+        record.setEaten(eaten);
+        return record;
     }
 
     private static PlannedMealInput input(MealType slot, Long foodId) {

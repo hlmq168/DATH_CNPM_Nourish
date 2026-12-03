@@ -725,14 +725,10 @@ function initializeNutritionGoalsStage2() {
                 JSON.stringify(currentGoals)
             );
 
-            // Adjusting an existing goal: re-enter weight, height and
-            // activity first, then customise the recalculated targets.
-            if (sessionStorage.getItem("goalsFromCalculation") !== "true") {
-                sessionStorage.setItem("goalAdjustMode", "true");
-                window.location.href = "nutrition_goals.html";
-                return;
-            }
-
+            // Existing goals are already loaded into the editable form.
+            // Do not recalculate them unless the user explicitly starts
+            // a new recommendation flow.
+            sessionStorage.removeItem("goalAdjustMode");
             window.location.href = "nutrition_goals_stage3.html";
         });
     }

@@ -49,7 +49,7 @@ let selectedMealType = "DINNER";
 
 let selectedFood = null;
 
-let selectedPortion = 0;
+let selectedPortion = 1;
 
 let currentMealPlan = null;
 
@@ -168,15 +168,17 @@ mealTypeButtons.forEach(button => {
 // LOAD THE MEAL PLAN OF THE SELECTED DATE (API)
 // ==========================================
 
-// Planned meal currently linked to the selected food (sent as plannedMealId).
-let linkedPlannedMealId = null;
-
 // Planned meal card opened from Home (?plannedMealId=...).
 const requestedPlannedMealId =
     new URLSearchParams(window.location.search).get("plannedMealId");
 
 const requestedFoodId =
     new URLSearchParams(window.location.search).get("foodId");
+const requestedServings =
+    Number(new URLSearchParams(window.location.search).get("servings")) || 1;
+const isAdditionalRecord =
+    requestedFoodId !== null ||
+    new URLSearchParams(window.location.search).get("additional") === "1";
 
 // Planned meals of the date that already have a food record.
 let loggedPlannedMealIds = new Set();
@@ -195,7 +197,11 @@ async function loadMealPlanForDate() {
     loggedPlannedMealIds = new Set();
 
     if (!date) {
-        loadPlannedMeal();
+        if (isAdditionalRecord) {
+            plannedMealCard.hidden = true;
+        } else {
+            loadPlannedMeal();
+        }
         return;
     }
 
@@ -213,7 +219,7 @@ async function loadMealPlanForDate() {
 
         (records || []).forEach(record => {
             const plannedId = record.comparison?.plannedMealId;
-            if (plannedId != null) {
+            if (plannedId != null && record.eaten) {
                 loggedPlannedMealIds.add(String(plannedId));
             }
         });
@@ -222,12 +228,21 @@ async function loadMealPlanForDate() {
         console.error("Failed to load the meal plan of this date:", error);
     }
 
-    loadPlannedMeal();
+    if (isAdditionalRecord) {
+        plannedMealCard.hidden = true;
+    } else {
+        loadPlannedMeal();
+    }
 }
 
 
 function loadPlannedMeal() {
     plannedMeal = null;
+
+    if (isAdditionalRecord) {
+        plannedMealCard.hidden = true;
+        return;
+    }
 
     const meals = (currentMealPlan?.meals || [])
         .filter(meal => meal.slot === selectedMealType);
@@ -257,6 +272,7 @@ function loadPlannedMeal() {
         `${formatNumber(plannedMeal.calories)} kcal · P ${formatNumber(plannedMeal.proteinGrams)}g · C ${formatNumber(plannedMeal.carbohydrateGrams)}g · F ${formatNumber(plannedMeal.fatGrams)}g`;
 
     plannedMealCard.hidden = false;
+    usePlannedButton.textContent = "Use";
 }
 
 
@@ -496,11 +512,7 @@ clearSearchButton.addEventListener("click", () => {
 function selectFood(food) {
     selectedFood = food;
 
-    // A food picked from search is not linked to the plan.
-    linkedPlannedMealId = null;
-
-    // Start with one serving.
-    selectedPortion = getFoodServingSize(food);
+    selectedPortion = 1;
 
     foodSearchResults.hidden = true;
     foodSearchResults.innerHTML = "";
@@ -578,13 +590,10 @@ usePlannedButton.addEventListener("click", async () => {
 
         selectFood(foodDetails);
 
-        // Use the planned portion and link the record to the planned meal,
-        // so Home can compare planned and actual intake.
-        selectedPortion =
-            getFoodServingSize(foodDetails) * (Number(plannedMeal.servings) || 1);
-        linkedPlannedMealId = plannedMeal.id;
+        // Use the planned food as a template for an independent record.
+        selectedPortion = Number(plannedMeal.servings) || 1;
 
-        updatePortionDisplay();
+        renderCalculatedNutrition();
         hideRecordMessage();
 
     } catch (error) {
@@ -601,59 +610,19 @@ usePlannedButton.addEventListener("click", async () => {
 // PORTION CALCULATION
 // ==========================================
 
-function getPortionStep(food) {
-    const unit = getFoodUnit(food).toLowerCase();
-
-    if (unit === "g" || unit === "gram" || unit === "grams") {
-        return 50;
-    }
-
-    if (unit === "ml" || unit === "milliliter") {
-        return 50;
-    }
-
-    return 0.5;
-}
-
-
-function getPortionPrecision(value) {
-    return Number.isInteger(value) ? 0 : 1;
-}
-
-
-function updatePortionDisplay() {
-    if (!selectedFood) {
-        return;
-    }
-
-    const unit = getFoodUnit(selectedFood);
-
-    portionValue.textContent =
-        `${formatNumber(selectedPortion)} ${unit}`;
-
-    decreasePortionButton.disabled =
-        selectedPortion <= 0;
-
-    renderCalculatedNutrition();
-}
-
-
 function changePortion(direction) {
     if (!selectedFood) {
         return;
     }
 
-    const step = getPortionStep(selectedFood);
-
-    const nextValue =
-        selectedPortion + direction * step;
+    const nextValue = selectedPortion + direction * 0.5;
 
     selectedPortion = Math.max(
-        step,
-        Number(nextValue.toFixed(getPortionPrecision(step)))
+        0.5,
+        Math.min(20, Number(nextValue.toFixed(2)))
     );
 
-    updatePortionDisplay();
+    renderCalculatedNutrition();
 }
 
 
@@ -688,13 +657,7 @@ function calculateNutrition(food, servings) {
 
 
 function getSelectedServings() {
-    if (!selectedFood) {
-        return 0;
-    }
-
-    const servingSize = getFoodServingSize(selectedFood);
-
-    return selectedPortion / servingSize;
+    return selectedFood ? selectedPortion : 0;
 }
 
 
@@ -711,7 +674,8 @@ function renderCalculatedNutrition() {
     );
 
     portionValue.textContent =
-        `${formatNumber(selectedPortion)} ${getFoodUnit(selectedFood)}`;
+        `${formatNumber(selectedPortion)} ${selectedPortion === 1 ? "serving" : "servings"}`;
+    decreasePortionButton.disabled = selectedPortion <= 0.5;
 
     calculatedCalories.textContent =
         formatNumber(nutrition.calories);
@@ -753,7 +717,6 @@ function showPreferenceWarning() {
 function removeSelectedFood() {
     selectedFood = null;
     selectedPortion = 0;
-    linkedPlannedMealId = null;
     showPreferenceWarning();
 
     selectedFoodSection.hidden = true;
@@ -810,7 +773,7 @@ function createRecordRequest() {
 
         foodId: selectedFood.id,
 
-        plannedMealId: linkedPlannedMealId,
+        plannedMealId: null,
 
         servings: Number(servings.toFixed(4)),
 
@@ -886,11 +849,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (requestedFoodId) {
             plannedMealCard.hidden = true;
             await handleFoodSelection(requestedFoodId);
-
-            const plannedMealId = Number(requestedPlannedMealId);
-            if (Number.isSafeInteger(plannedMealId) && plannedMealId > 0) {
-                linkedPlannedMealId = plannedMealId;
-            }
+            selectedPortion = Math.max(0.5, Math.min(20, requestedServings));
+            renderCalculatedNutrition();
             return;
         }
 

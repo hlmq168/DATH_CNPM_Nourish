@@ -10,6 +10,7 @@
 
 const planNameElement = document.getElementById("planName");
 const planDateStatusElement = document.getElementById("planDateStatus");
+const planSnapshotNotice = document.getElementById("planSnapshotNotice");
 const totalCaloriesElement = document.getElementById("totalCalories");
 const calorieGoalElement = document.getElementById("calorieGoal");
 const calorieProgressElement = document.getElementById("calorieProgress");
@@ -98,6 +99,12 @@ function renderPlanInformation(plan) {
 
     planDateStatusElement.textContent =
         `${plan.date} · ${plan.status}`;
+    planSnapshotNotice.textContent = plan.templateDeleted
+        ? "The original saved plan was deleted; this snapshot remains available."
+        : plan.templateModified
+            ? "The original saved plan has changed; this date keeps its earlier snapshot."
+            : "";
+    planSnapshotNotice.hidden = !planSnapshotNotice.textContent;
 
     // Suggest the day the user came for (?date=...), else this plan's day, else today.
     const applyDateInput = document.getElementById("applyDateInput");
@@ -178,7 +185,7 @@ function renderMacronutrients(nutrition) {
 // RENDER FOOD ROW
 // ==========================================
 
-function createFoodRow(food) {
+function createFoodRow(food, mealId) {
     return `
         <div class="food-row">
             <div class="food-icon-container">
@@ -200,6 +207,17 @@ function createFoodRow(food) {
             <span class="food-calories">
                 ${formatNumber(Math.round(food.calories))} kcal
             </span>
+
+            <button
+                type="button"
+                class="replace-button"
+                data-action="replace-meal"
+                data-meal-id="${escapeHTML(mealId)}"
+                data-planned-meal-id="${escapeHTML(food.plannedMealId)}"
+            >
+                <img src="../../../assets/icon/swap.svg" alt="" class="replace-icon">
+                <span>Replace</span>
+            </button>
         </div>
     `;
 }
@@ -213,8 +231,21 @@ function createMealSection(meal) {
     const hasFood = meal.foods.length > 0;
 
     const foodRows = hasFood
-        ? meal.foods.map(food => createFoodRow(food)).join("")
+        ? meal.foods.map(food => createFoodRow(food, meal.id)).join("")
         : `<p class="food-macros">No food planned yet.</p>`;
+    const headerAction = hasFood
+        ? ""
+        : `
+            <button
+                type="button"
+                class="replace-button"
+                data-action="replace-meal"
+                data-meal-id="${escapeHTML(meal.id)}"
+            >
+                <img src="../../../assets/icon/swap.svg" alt="" class="replace-icon">
+                <span>Add</span>
+            </button>
+        `;
 
     return `
         <section class="meal-section">
@@ -224,18 +255,7 @@ function createMealSection(meal) {
                     · ${escapeHTML(meal.time)}
                 </h3>
 
-                <button
-                    type="button"
-                    class="replace-button"
-                    data-action="replace-meal"
-                    data-meal-id="${escapeHTML(meal.id)}"
-                >
-                    <img src="../../../assets/icon/swap.svg"
-                         alt=""
-                         class="replace-icon">
-
-                    <span>${hasFood ? "Replace" : "Add"}</span>
-                </button>
+                ${headerAction}
             </div>
 
             ${foodRows}
@@ -374,6 +394,7 @@ const cancelReplacement = document.getElementById("cancelReplacement");
 const confirmReplacement = document.getElementById("confirmReplacement");
 
 let selectedMealId = null;
+let selectedPlannedMealId = null;
 let selectedReplacement = null;
 let replacementOptions = [];
 
@@ -384,8 +405,10 @@ function findMeal(mealId) {
     );
 }
 
-function getSelectedFoodId(meal) {
-    return meal.foods.length > 0 ? meal.foods[0].foodId : null;
+function findPlannedFood(meal, plannedMealId) {
+    return meal.foods.find(
+        food => String(food.plannedMealId) === String(plannedMealId)
+    );
 }
 
 
@@ -393,7 +416,7 @@ function getSelectedFoodId(meal) {
 // OPEN REPLACE MEAL MODAL
 // ==========================================
 
-async function openReplaceMealModal(mealId) {
+async function openReplaceMealModal(mealId, plannedMealId) {
     const meal = findMeal(mealId);
 
     if (!meal) {
@@ -402,15 +425,20 @@ async function openReplaceMealModal(mealId) {
     }
 
     // An empty slot has nothing to replace: add food on the edit screen.
-    if (meal.foods.length === 0) {
+    if (meal.foods.length === 0 || !plannedMealId) {
         window.location.href =
             `manage_meal_plan_update.html?id=${encodeURIComponent(currentMealPlan.id)}`;
         return;
     }
 
-    const currentFood = meal.foods[0];
+    const currentFood = findPlannedFood(meal, plannedMealId);
+    if (!currentFood) {
+        console.error("Planned food not found:", plannedMealId);
+        return;
+    }
 
     selectedMealId = meal.id;
+    selectedPlannedMealId = currentFood.plannedMealId;
     selectedReplacement = null;
     replacementOptions = [];
 
@@ -428,7 +456,7 @@ async function openReplaceMealModal(mealId) {
     try {
         const response = await mealPlanApi.getAlternatives(
             currentMealPlan.id,
-            currentFood.plannedMealId
+            selectedPlannedMealId
         );
 
         const alternatives = (response.alternatives || []).map(alt => ({
@@ -446,7 +474,7 @@ async function openReplaceMealModal(mealId) {
             ...alternatives
         ];
 
-        renderReplacementOptions(meal);
+        renderReplacementOptions(meal, currentFood);
     } catch (error) {
         console.error("Failed to load alternatives:", error);
 
@@ -463,8 +491,8 @@ async function openReplaceMealModal(mealId) {
 // RENDER REPLACEMENT OPTIONS
 // ==========================================
 
-function renderReplacementOptions(meal) {
-    const currentFoodId = getSelectedFoodId(meal);
+function renderReplacementOptions(meal, currentFood) {
+    const currentFoodId = currentFood.foodId;
 
     replacementList.innerHTML = "";
 
@@ -531,6 +559,9 @@ replacementList.addEventListener("change", event => {
 
     if (!meal) return;
 
+    const currentFood = findPlannedFood(meal, selectedPlannedMealId);
+    if (!currentFood) return;
+
     selectedReplacement = replacementOptions.find(
         food => String(food.id) === String(event.target.value)
     );
@@ -542,7 +573,7 @@ replacementList.addEventListener("change", event => {
     event.target.closest(".replacement-option").classList.add("selected");
 
     const isUnchanged =
-        String(getSelectedFoodId(meal)) === String(selectedReplacement?.id);
+        String(currentFood.foodId) === String(selectedReplacement?.id);
 
     confirmReplacement.disabled =
         !selectedReplacement || isUnchanged;
@@ -560,9 +591,10 @@ async function confirmMealReplacement() {
 
     const meal = findMeal(selectedMealId);
 
-    if (!meal || meal.foods.length === 0) return;
+    if (!meal) return;
 
-    const currentFood = meal.foods[0];
+    const currentFood = findPlannedFood(meal, selectedPlannedMealId);
+    if (!currentFood) return;
 
     if (String(currentFood.foodId) === String(selectedReplacement.id)) {
         return;
@@ -573,7 +605,7 @@ async function confirmMealReplacement() {
     try {
         const updated = await mealPlanApi.updateMeal(
             currentMealPlan.id,
-            currentFood.plannedMealId,
+            selectedPlannedMealId,
             {
                 foodId: selectedReplacement.id,
                 servings: selectedReplacement.servings
@@ -601,6 +633,7 @@ function closeReplaceMealModal() {
     document.body.classList.remove("modal-open");
 
     selectedMealId = null;
+    selectedPlannedMealId = null;
     selectedReplacement = null;
 }
 
@@ -617,7 +650,10 @@ mealsContainer.addEventListener("click", event => {
 
     if (!replaceButton) return;
 
-    openReplaceMealModal(replaceButton.dataset.mealId);
+    openReplaceMealModal(
+        replaceButton.dataset.mealId,
+        replaceButton.dataset.plannedMealId
+    );
 });
 
 
@@ -729,7 +765,24 @@ if (applyPlanButton && applyDateInput) {
         applyPlanButton.disabled = true;
 
         try {
-            const applied = await mealPlanApi.applyPlan(currentMealPlan.id, date);
+            let applied;
+            try {
+                applied = await mealPlanApi.applyPlan(currentMealPlan.id, date);
+            } catch (error) {
+                if (error.code === "PLAN_REPLACEMENT_CONFIRMATION_REQUIRED") {
+                    const confirmed = window.confirm(
+                        "Some meals in the current plan are already recorded. " +
+                        "Those checked records will be kept; unchecked meals will be replaced. " +
+                        "The kept records may no longer match the new plan or nutrition goals. Continue?"
+                    );
+                    if (!confirmed) {
+                        return;
+                    }
+                    applied = await mealPlanApi.applyPlan(currentMealPlan.id, date, true);
+                } else {
+                    throw error;
+                }
+            }
 
             if (String(applied.id) !== String(currentMealPlan.id)) {
                 // A copy was created for the new day: show it.

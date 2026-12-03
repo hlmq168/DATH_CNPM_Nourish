@@ -244,10 +244,16 @@ function createAverageItem(label, value, goal, unit, className) {
     const percentage = target > 0
         ? Math.min(100, (average / target) * 100)
         : 0;
+    const excessPercentage = isOverGoal
+        ? ((average - target) / target) * 100
+        : 0;
 
     const goalText = target > 0
         ? ` / ${formatNumber(target)} ${unit}`
         : ` ${unit}`;
+    const excessText = isOverGoal
+        ? `<span class="average-item-excess">Exceeds goal by ${formatNumber(excessPercentage, 1)}%</span>`
+        : "";
 
     return `
         <div class="average-item">
@@ -258,6 +264,7 @@ function createAverageItem(label, value, goal, unit, className) {
                     <strong class="average-item-intake ${isOverGoal ? "over-goal" : ""}">
                         ${formatNumber(average, 1)}
                     </strong>${goalText}
+                    ${excessText}
                 </span>
             </div>
 

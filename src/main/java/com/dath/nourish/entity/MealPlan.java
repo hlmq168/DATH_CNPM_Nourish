@@ -31,6 +31,9 @@ public class MealPlan {
     @JoinColumn(name = "template_plan_id")
     private MealPlan templatePlan;
 
+    @Column(name = "template_source_id")
+    private Long templateSourceId;
+
     @Column(name = "creation_type")
     private String creationType;
 

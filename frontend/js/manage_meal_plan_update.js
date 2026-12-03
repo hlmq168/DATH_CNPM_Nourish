@@ -124,13 +124,10 @@ function calculatePlanTotals() {
     let totalMeals = 0;
 
     currentMealPlan.meals.forEach(meal => {
-        if (meal.foods.length > 0) {
-            totalMeals++;
-
-            meal.foods.forEach(food => {
-                totalCalories += Number(food.calories) || 0;
-            });
-        }
+        totalMeals += meal.foods.length;
+        meal.foods.forEach(food => {
+            totalCalories += Number(food.calories) || 0;
+        });
     });
 
     return {
@@ -335,7 +332,7 @@ function updatePlanSummary() {
         : 0;
 
     mealCountElement.textContent =
-        `Plan total · ${totalMeals} meals`;
+        `Plan total · ${totalMeals} foods`;
 
     calorieSummaryElement.textContent = calorieGoal > 0
         ? `${formatNumber(Math.round(totalCalories))} / ${formatNumber(calorieGoal)} kcal`

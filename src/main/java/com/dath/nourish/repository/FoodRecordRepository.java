@@ -36,6 +36,9 @@ public interface FoodRecordRepository extends JpaRepository<FoodRecord, Long> {
     List<FoodRecord> findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
             Long endUserId, LocalDateTime from, LocalDateTime to);
 
+    List<FoodRecord> findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(
+            Long planId, Long endUserId);
+
     // Only find records that have not been deleted.
     Optional<FoodRecord> findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(
             Long recordId, Long endUserId);

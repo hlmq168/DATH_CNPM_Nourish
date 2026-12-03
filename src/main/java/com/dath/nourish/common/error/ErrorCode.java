@@ -18,6 +18,10 @@ public enum ErrorCode {
     PLANNED_MEAL_NOT_FOUND(HttpStatus.NOT_FOUND, "Planned meal was not found."),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email is already registered."),
     USERNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "Username is already taken."),
+    PLAN_REPLACEMENT_CONFIRMATION_REQUIRED(
+            HttpStatus.CONFLICT, "Some meals in the current plan are already recorded; confirm replacing its unchecked meals."),
+    PLAN_ALREADY_RECORDED(
+            HttpStatus.CONFLICT, "All meals in the current plan have been recorded. Apply it on another date if needed."),
     INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "Current password is incorrect."),
     NUTRITION_GOAL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Nutrition goals already exist for this user."),
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "The requested date range is invalid."),

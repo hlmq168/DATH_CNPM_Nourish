@@ -11,6 +11,7 @@ import com.dath.nourish.entity.EndUser;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.MealPlan;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.enums.MealType;
 import com.dath.nourish.mapper.FoodRecordMapper;
@@ -121,7 +122,7 @@ class FoodRecordServiceTest {
         when(foodRepository.findByFoodIdAndIsActiveTrue(510L)).thenReturn(Optional.of(beefPho()));
         when(plannedMealRepository.findByPlanItemIdAndMealPlan_EndUser_EndUserId(302L, USER_ID))
                 .thenReturn(Optional.of(planned));
-        when(recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserId(302L, USER_ID))
+        when(recordRepository.existsByPlannedMeal_PlanItemIdAndEndUser_EndUserIdAndIsDeletedFalse(302L, USER_ID))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.createRecord(USER_ID,
@@ -199,7 +200,7 @@ class FoodRecordServiceTest {
         FoodRecord edited = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         edited.setFoodName("Edited meal");
         edited.setEaten(true);
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.of(edited));
         when(recordRepository.save(edited)).thenReturn(edited);
 
@@ -217,7 +218,7 @@ class FoodRecordServiceTest {
         FoodRecord future = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         future.setConsumedAt(LocalDateTime.now().plusDays(1));
         future.setEaten(false);
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.of(future));
 
         assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, true))
@@ -228,7 +229,7 @@ class FoodRecordServiceTest {
     @Test
     void updateServingsRecalculatesNutrition() {
         FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.of(record));
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID)).thenReturn(Optional.of(record));
         when(recordRepository.save(record)).thenReturn(record);
 
         FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
@@ -243,9 +244,71 @@ class FoodRecordServiceTest {
     }
 
     @Test
+    void movingAnEatenRecordToFutureSavesItAsAnUncheckedDraft() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        record.setEaten(true);
+        LocalDateTime future = LocalDateTime.now().plusDays(1).withSecond(0).withNano(0);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, null, null, null, future));
+
+        assertThat(response.consumedAt()).isEqualTo(future);
+        assertThat(response.eaten()).isFalse();
+        verify(recordRepository).save(record);
+    }
+
+    @Test
+    void movingPlannedRecordToAnotherDateUnlinksItFromThePlanSnapshot() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        MealPlan appliedPlan = new MealPlan();
+        appliedPlan.setPlanDate(LUNCH_TIME.toLocalDate());
+        PlannedMeal plannedMeal = new PlannedMeal();
+        plannedMeal.setPlanItemId(302L);
+        plannedMeal.setMealPlan(appliedPlan);
+        record.setPlannedMeal(plannedMeal);
+        LocalDateTime movedDate = LUNCH_TIME.plusDays(1);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, null, null, null, movedDate));
+
+        assertThat(response.consumedAt()).isEqualTo(movedDate);
+        assertThat(response.comparison()).isNull();
+        assertThat(record.getPlannedMeal()).isNull();
+        verify(recordRepository).save(record);
+    }
+
+    @Test
+    void changingTimeOnPlannedRecordKeepsItsPlanLink() {
+        FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
+        MealPlan appliedPlan = new MealPlan();
+        appliedPlan.setPlanDate(LUNCH_TIME.toLocalDate());
+        PlannedMeal plannedMeal = new PlannedMeal();
+        plannedMeal.setPlanItemId(302L);
+        plannedMeal.setMealPlan(appliedPlan);
+        record.setPlannedMeal(plannedMeal);
+        LocalDateTime changedTime = LUNCH_TIME.withHour(13);
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
+                .thenReturn(Optional.of(record));
+        when(recordRepository.save(record)).thenReturn(record);
+
+        FoodRecordResponse response = service.updateRecord(USER_ID, 9001L,
+                new UpdateFoodRecordRequest(null, null, null, null, null, changedTime));
+
+        assertThat(response.consumedAt()).isEqualTo(changedTime);
+        assertThat(response.comparison()).isNotNull();
+        assertThat(record.getPlannedMeal()).isSameAs(plannedMeal);
+    }
+
+    @Test
     void updateFoodRecalculatesWithNewFoodAndCurrentServings() {
         FoodRecord record = savedRecord(beefPho(), "2", "1240", "76", "160", "28");
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.of(record));
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID)).thenReturn(Optional.of(record));
         when(foodRepository.findByFoodIdAndIsActiveTrue(11L))
                 .thenReturn(Optional.of(food(11L, "Apple", "95", "0.5", "25", "0.3")));
         when(recordRepository.save(record)).thenReturn(record);
@@ -269,7 +332,7 @@ class FoodRecordServiceTest {
     @Test
     void setEatenFalsePreservesTheRecordAndReturnsItsUpdatedState() {
         FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.of(record));
         when(recordRepository.save(record)).thenReturn(record);
 
@@ -283,7 +346,7 @@ class FoodRecordServiceTest {
 
     @Test
     void anotherUsersRecordIsNotFound() {
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.empty());
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getRecord(USER_ID, 9001L))
                 .isInstanceOf(ApiException.class)
@@ -298,13 +361,15 @@ class FoodRecordServiceTest {
     }
 
     @Test
-    void deleteRemovesOwnedRecord() {
+    void deleteSoftDeletesOwnedRecord() {
         FoodRecord record = savedRecord(beefPho(), "1", "620", "38", "80", "14");
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID)).thenReturn(Optional.of(record));
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID)).thenReturn(Optional.of(record));
 
         service.deleteRecord(USER_ID, 9001L);
 
-        verify(recordRepository).delete(record);
+        assertThat(record.isDeleted()).isTrue();
+        verify(recordRepository).save(record);
+        verify(recordRepository, never()).delete(any());
     }
 
 
@@ -336,22 +401,24 @@ class FoodRecordServiceTest {
     }
 
     @Test
-    void uncheckedRecordCanBeDeletedAndDoesNotRequirePriorCheck() {
+    void uncheckedRecordCanBeSoftDeletedWithoutPriorCheck() {
         FoodRecord draft = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         draft.setEaten(false);
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.of(draft));
 
         service.deleteRecord(USER_ID, 9001L);
 
-        verify(recordRepository).delete(draft);
+        assertThat(draft.isDeleted()).isTrue();
+        verify(recordRepository).save(draft);
+        verify(recordRepository, never()).delete(any());
     }
 
     @Test
     void manualEditPreservesConsumptionStateAndChangesNutrition() {
         FoodRecord edited = savedRecord(beefPho(), "1", "620", "38", "80", "14");
         edited.setEaten(false);
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.of(edited));
         when(recordRepository.save(edited)).thenReturn(edited);
 
@@ -370,7 +437,7 @@ class FoodRecordServiceTest {
 
     @Test
     void uncheckingSomeoneElsesRecordIsNotAllowed() {
-        when(recordRepository.findByRecordIdAndEndUser_EndUserId(9001L, USER_ID))
+        when(recordRepository.findByRecordIdAndEndUser_EndUserIdAndIsDeletedFalse(9001L, USER_ID))
                 .thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.setEaten(USER_ID, 9001L, false))
                 .isInstanceOfSatisfying(ApiException.class, ex ->
