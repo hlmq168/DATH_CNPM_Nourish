@@ -43,14 +43,14 @@ This deletes all local data.
 
 ## Development accounts
 
-`src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123`:
+`src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123` (log in with the email or the username):
 
-| Email | Role |
-|---|---|
-| `admin@nourish.com` | Admin |
-| `user1@nourish.com` | User |
-| `user2@nourish.com` | User |
-| `user3@nourish.com` | User (deactivated) |
+| Email | Username | Role |
+|---|---|---|
+| `admin@nourish.com` | `admin` | Admin |
+| `user1@nourish.com` | `user1` | User |
+| `user2@nourish.com` | `user2` | User |
+| `user3@nourish.com` | `user3` | User (deactivated) |
 `user1` has a nutrition goal, dietary preferences, meal plans for yesterday and today and food records for the past 6 days. `user2` has no goal, to demo the first-time goal setup. Seed dates are relative to the day the database is first created, so drop and recreate the database to get a fresh week of data.
 
 ## Frontend
