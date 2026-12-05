@@ -156,7 +156,11 @@ public class FoodRecordService {
         if (perServing != null) {
             applyNutrition(record, perServing, servings);
         }
-        record.setEdited(true);
+        // Checking a meal on Home only moves consumedAt to the current time; that is not
+        // an edit of the meal itself, so it must not hide the "PLANNED" label later.
+        if (changesMealContent(request)) {
+            record.setEdited(true);
+        }
         return recordMapper.toResponse(recordRepository.save(record));
     }
 
@@ -198,6 +202,11 @@ public class FoodRecordService {
         record.setProtein(total.protein());
         record.setCarb(total.carb());
         record.setFat(total.fat());
+    }
+
+    private static boolean changesMealContent(UpdateFoodRecordRequest request) {
+        return request.mealType() != null || request.foodId() != null || request.servings() != null
+                || request.manualNutrition() != null || request.customFoodName() != null;
     }
 
     private void renameManualRecord(FoodRecord record, String name) {

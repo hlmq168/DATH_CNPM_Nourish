@@ -95,7 +95,7 @@ class MealPlanServiceTest {
                 null, DATE, CreationType.MANUAL, List.of(input(MealType.BREAKFAST, 1L), input(MealType.LUNCH, 2L))));
 
         assertThat(response.id()).isEqualTo(35L);
-        assertThat(response.name()).isEqualTo("My meal plan");
+        assertThat(response.name()).isEqualTo("Manual Plan");
         assertThat(response.status()).isEqualTo("ACTIVE");
         verify(plannedMealRepository).saveAll(anyList());
     }
