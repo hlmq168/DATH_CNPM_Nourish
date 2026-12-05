@@ -10,6 +10,7 @@ import com.dath.nourish.dto.request.foodrecord.UpdateFoodRecordRequest;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.mapper.FoodRecordMapper;
 import com.dath.nourish.repository.EndUserRepository;
@@ -157,7 +158,10 @@ public class FoodRecordService {
                 renameManualRecord(record, request.customFoodName());
             }
         }
-        record.setServings(servings);
+
+        if (perServing != null) {
+            applyNutrition(record, perServing, servings);
+        }
         record.setEdited(true);
         return recordMapper.toResponse(recordRepository.save(record));
     }
@@ -193,6 +197,20 @@ public class FoodRecordService {
                 date.plusDays(1).atStartOfDay());
     }
 
+    private void applyNutrition(FoodRecord record, NutritionValues perServing, BigDecimal servings) {
+
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(BigDecimal.ONE);
+        profile.setServingUnit("serving");
+
+        profile.setEnergy(perServing.calories());
+        profile.setProtein(perServing.protein());
+        profile.setCarb(perServing.carb());
+        profile.setFat(perServing.fat());
+
+        record.setNutritionProfile(profile);
+        record.setServings(servings);
+    }
     private void renameManualRecord(FoodRecord record, String name) {
         if (record.getFood() != null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(

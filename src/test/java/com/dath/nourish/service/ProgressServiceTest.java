@@ -50,8 +50,6 @@ class ProgressServiceTest {
     void progressHasOneEntryPerDayAndAveragesOverLoggedDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.of(goal()));
-        FoodRecord uneaten = record(DAY1.plusDays(1).atTime(12, 0), "999", "99", "99", "99");
-        uneaten.setEaten(false);
         when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 USER_ID, DAY1.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(
@@ -89,6 +87,7 @@ class ProgressServiceTest {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
         when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of(record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
 
@@ -105,6 +104,7 @@ class ProgressServiceTest {
     void defaultPeriodIsTheLastSevenDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
         when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of());
@@ -141,6 +141,23 @@ class ProgressServiceTest {
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_DATE_RANGE);
+    }
+
+    @Test
+    void deletedRecordsDoNotCountTowardIntake() {
+        when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
+                .thenReturn(Optional.of(goal()));
+        FoodRecord deleted = record(DAY3.atTime(8, 0), "700", "30", "80", "20");
+        deleted.setDeleted(true);
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                eq(USER_ID), any(), any()))
+                .thenReturn(List.of(deleted, record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
+
+        ProgressResponse progress = service.getProgress(USER_ID, DAY3, DAY3);
+
+        assertThat(progress.dailyProgress().get(0).recordCount()).isEqualTo(1);
+        assertThat(progress.dailyProgress().get(0).calories()).isEqualByComparingTo("500");
+        assertThat(progress.summary().averageCalories()).isEqualByComparingTo("500");
     }
 
     @Test
