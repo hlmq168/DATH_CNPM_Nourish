@@ -247,13 +247,15 @@ public class MealPlanService {
                     .filter(active -> !active.getPlanId().equals(plan.getPlanId()))
                     .findFirst()
                     .orElse(null);
-            if (otherActivePlan != null) {
-                replaceActivePlanRecords(userId, otherActivePlan, confirmReplace);
-            }
+            List<FoodRecord> keptRecords = otherActivePlan != null
+                    ? replaceActivePlanRecords(userId, otherActivePlan, confirmReplace)
+                    : List.of();
             if (!Status.ACTIVE.name().equals(plan.getStatus()) || otherActivePlan != null) {
                 activateForDate(userId, plan, date);
                 planRepository.save(plan);
             }
+            relinkEatenRecords(userId, keptRecords, plan.getPlanId(),
+                    plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(plan.getPlanId()));
             return toDetail(userId, plan);
         }
 
@@ -271,14 +273,16 @@ public class MealPlanService {
                 .findFirst()
                 .orElse(null);
 
-        if (activePlan != null) {
-            replaceActivePlanRecords(userId, activePlan, confirmReplace);
-        }
+        List<FoodRecord> keptRecords = activePlan != null
+                ? replaceActivePlanRecords(userId, activePlan, confirmReplace)
+                : List.of();
 
         if (existing.isPresent()) {
             MealPlan applied = existing.get();
             activateForDate(userId, applied, date);
             planRepository.save(applied);
+            relinkEatenRecords(userId, keptRecords, applied.getPlanId(),
+                    plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(applied.getPlanId()));
             return toDetail(userId, applied);
         }
 
@@ -307,10 +311,16 @@ public class MealPlanService {
             items.add(item);
         }
         plannedMealRepository.saveAll(items);
+        relinkEatenRecords(userId, keptRecords, null, items);
         return toDetail(userId, savedCopy);
     }
 
-    private void replaceActivePlanRecords(Long userId, MealPlan activePlan, boolean confirmReplace) {
+    /**
+     * Removes the unchecked records of the plan being replaced and returns the checked
+     * (eaten) records, which are always kept: they are what the user really ate.
+     */
+    private List<FoodRecord> replaceActivePlanRecords(
+            Long userId, MealPlan activePlan, boolean confirmReplace) {
         List<PlannedMeal> meals = plannedMealRepository
                 .findByMealPlan_PlanIdOrderByPlanItemIdAsc(activePlan.getPlanId());
         List<FoodRecord> records = recordRepository
@@ -337,6 +347,59 @@ public class MealPlanService {
         if (!uncheckedRecords.isEmpty()) {
             recordRepository.saveAll(uncheckedRecords);
         }
+        return records.stream().filter(FoodRecord::isEaten).toList();
+    }
+
+    /**
+     * Moves meals already eaten from the replaced plan onto the identical meal (same meal
+     * slot and same food) of the newly applied plan, so that meal shows as logged instead
+     * of pending and ticking it does not record the same food twice. Eaten records without
+     * an identical meal in the new plan stay as they are.
+     *
+     * @param newPlanId the applied plan if it may already have records, or null for a fresh copy
+     */
+    private void relinkEatenRecords(
+            Long userId, List<FoodRecord> eatenRecords, Long newPlanId, List<PlannedMeal> newMeals) {
+        if (eatenRecords.isEmpty() || newMeals.isEmpty()) {
+            return;
+        }
+        Set<Long> takenMealIds = new HashSet<>();
+        if (newPlanId != null) {
+            recordRepository
+                    .findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(newPlanId, userId)
+                    .forEach(record -> takenMealIds.add(record.getPlannedMeal().getPlanItemId()));
+        }
+        Set<PlannedMeal> usedMeals = new HashSet<>();
+        List<FoodRecord> relinked = new ArrayList<>();
+        for (FoodRecord record : eatenRecords) {
+            newMeals.stream()
+                    .filter(meal -> !usedMeals.contains(meal)
+                            && (meal.getPlanItemId() == null || !takenMealIds.contains(meal.getPlanItemId())))
+                    .filter(meal -> sameMeal(record, meal))
+                    .findFirst()
+                    .ifPresent(meal -> {
+                        usedMeals.add(meal);
+                        record.setPlannedMeal(meal);
+                        relinked.add(record);
+                    });
+        }
+        if (!relinked.isEmpty()) {
+            recordRepository.saveAll(relinked);
+        }
+    }
+
+    private static boolean sameMeal(FoodRecord record, PlannedMeal meal) {
+        String recordSlot = record.getMealType() != null ? record.getMealType()
+                : record.getPlannedMeal() != null ? record.getPlannedMeal().getMealType() : null;
+        if (recordSlot == null || !recordSlot.equalsIgnoreCase(meal.getMealType())) {
+            return false;
+        }
+        if (record.getFood() != null || meal.getFood() != null) {
+            return record.getFood() != null && meal.getFood() != null
+                    && Objects.equals(record.getFood().getFoodId(), meal.getFood().getFoodId());
+        }
+        return record.getFoodName() != null && meal.getCustomFoodName() != null
+                && record.getFoodName().trim().equalsIgnoreCase(meal.getCustomFoodName().trim());
     }
 
     @Transactional

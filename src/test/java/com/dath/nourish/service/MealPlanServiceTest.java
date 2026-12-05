@@ -261,6 +261,77 @@ class MealPlanServiceTest {
     }
 
     @Test
+    void confirmedPlanSwitchMovesEatenMealsOntoTheSameMealOfTheNewPlan() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal checkedMeal = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal uncheckedMeal = plannedMeal(102L, oldPlan, rice);
+        FoodRecord eatenPho = foodRecord(checkedMeal, true);
+        eatenPho.setFood(pho);
+        FoodRecord uncheckedRecord = foodRecord(uncheckedMeal, false);
+        stubPlanSwitch(template, oldPlan, List.of(checkedMeal, uncheckedMeal),
+                List.of(eatenPho, uncheckedRecord));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(40L)).thenReturn(List.of(
+                plannedMeal(201L, template, rice), plannedMeal(202L, template, pho)));
+
+        service.applyPlan(USER_ID, 40L, DATE, true);
+
+        // The new plan's breakfast pho is already eaten, so it must show as logged, not pending.
+        assertThat(eatenPho.getPlannedMeal().getMealPlan().getPlanId()).isEqualTo(60L);
+        assertThat(eatenPho.getPlannedMeal().getFood()).isSameAs(pho);
+        assertThat(eatenPho.isDeleted()).isFalse();
+        verify(recordRepository).saveAll(List.of(eatenPho));
+    }
+
+    @Test
+    void eatenMealWithoutAMatchInTheNewPlanIsKeptAsItWas() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        PlannedMeal checkedMeal = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal uncheckedMeal = plannedMeal(102L, oldPlan, rice);
+        FoodRecord eatenPho = foodRecord(checkedMeal, true);
+        eatenPho.setFood(pho);
+        PlannedMeal lunchPho = plannedMeal(202L, template, pho);
+        lunchPho.setMealType("LUNCH");
+        stubPlanSwitch(template, oldPlan, List.of(checkedMeal, uncheckedMeal),
+                List.of(eatenPho, foodRecord(uncheckedMeal, false)));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(40L)).thenReturn(List.of(
+                plannedMeal(201L, template, rice), lunchPho));
+
+        service.applyPlan(USER_ID, 40L, DATE, true);
+
+        // Same food in another meal slot is a different meal: the record is not moved or deleted.
+        assertThat(eatenPho.getPlannedMeal()).isSameAs(checkedMeal);
+        assertThat(eatenPho.isDeleted()).isFalse();
+        verify(recordRepository, never()).saveAll(List.of(eatenPho));
+    }
+
+    @Test
+    void reapplyingAnExistingCopyDoesNotLinkTwoRecordsToOneMeal() {
+        MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
+        MealPlan template = plan(40L, null, "INACTIVE");
+        MealPlan copy = plan(45L, DATE, "INACTIVE");
+        copy.setTemplatePlan(template);
+        PlannedMeal checkedMeal = plannedMeal(101L, oldPlan, pho);
+        PlannedMeal uncheckedMeal = plannedMeal(102L, oldPlan, rice);
+        FoodRecord eatenPho = foodRecord(checkedMeal, true);
+        eatenPho.setFood(pho);
+        PlannedMeal copyPho = plannedMeal(301L, copy, pho);
+        stubPlanSwitch(template, oldPlan, List.of(checkedMeal, uncheckedMeal),
+                List.of(eatenPho, foodRecord(uncheckedMeal, false)));
+        when(planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
+                USER_ID, 40L, DATE)).thenReturn(Optional.of(copy));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(45L)).thenReturn(List.of(copyPho));
+        when(recordRepository.findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(45L, USER_ID))
+                .thenReturn(List.of(foodRecord(copyPho, true)));
+
+        service.applyPlan(USER_ID, 40L, DATE, true);
+
+        // The copy's pho already has its own record, so the old one is left where it was.
+        assertThat(eatenPho.getPlannedMeal()).isSameAs(checkedMeal);
+    }
+
+    @Test
     void applyingAnotherPlanIsBlockedWhenEveryOldMealIsChecked() {
         MealPlan oldPlan = plan(50L, DATE, "ACTIVE");
         MealPlan template = plan(40L, null, "INACTIVE");
