@@ -687,11 +687,23 @@ public class MealPlanService {
         return new Preferences(allergies, disliked, preferred);
     }
 
-    /** "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct. */
+    /**
+     * "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct.
+     * Uses the highest number in use (not the count), so deleting a plan never gives a duplicate name.
+     */
     private String defaultName(Long userId, CreationType type) {
         String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "Manual Plan";
-        long existing = planRepository.countByEndUser_EndUserIdAndNameStartingWith(userId, base);
-        return existing == 0 ? base : base + " " + (existing + 1);
+        java.util.regex.Pattern numbered = java.util.regex.Pattern.compile(
+                java.util.regex.Pattern.quote(base) + "(?: (\\d{1,9}))?",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
+        int highest = 0;
+        for (String name : planRepository.findNamesStartingWith(userId, base)) {
+            java.util.regex.Matcher m = numbered.matcher(name == null ? "" : name.trim());
+            if (m.matches()) {
+                highest = Math.max(highest, m.group(1) == null ? 1 : Integer.parseInt(m.group(1)));
+            }
+        }
+        return highest == 0 ? base : base + " " + (highest + 1);
     }
 
     /**

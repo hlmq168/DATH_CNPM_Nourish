@@ -109,7 +109,8 @@ class MealPlanServiceTest {
     @Test
     void planWithoutDateIsOnlySavedAndGetsANumberedDefaultName() {
         when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
-        when(planRepository.countByEndUser_EndUserIdAndNameStartingWith(USER_ID, "Recommended plan")).thenReturn(2L);
+        when(planRepository.findNamesStartingWith(USER_ID, "Recommended plan"))
+                .thenReturn(List.of("Recommended plan", "Recommended plan 2"));
         when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> inv.getArgument(0));
 
         MealPlanDetailResponse response = service.createPlan(USER_ID, new CreateMealPlanRequest(
@@ -119,6 +120,20 @@ class MealPlanServiceTest {
         assertThat(response.status()).isEqualTo("INACTIVE");
         assertThat(response.name()).isEqualTo("Recommended plan 3");
         verify(planRepository, never()).findByEndUser_EndUserIdAndPlanDateAndStatus(any(), any(), any());
+    }
+
+    @Test
+    void defaultNameUsesTheHighestNumberSoDeletedPlansDoNotCauseDuplicates() {
+        when(endUserRepository.getReferenceById(USER_ID)).thenReturn(new EndUser());
+        // "Recommended plan 2" was deleted; a renamed plan sharing the prefix is ignored.
+        when(planRepository.findNamesStartingWith(USER_ID, "Recommended plan"))
+                .thenReturn(List.of("Recommended plan", "Recommended plan 3", "Recommended plan for gym"));
+        when(planRepository.save(any(MealPlan.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        MealPlanDetailResponse response = service.createPlan(USER_ID, new CreateMealPlanRequest(
+                null, null, CreationType.RECOMMENDED, List.of(input(MealType.LUNCH, 1L))));
+
+        assertThat(response.name()).isEqualTo("Recommended plan 4");
     }
 
     @Test
