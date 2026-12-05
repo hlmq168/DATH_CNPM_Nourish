@@ -58,7 +58,7 @@ public class ProgressService {
         BigDecimal targetCalories = goal != null ? goal.getEnergyTarget() : null;
 
         Map<LocalDate, List<FoodRecord>> recordsByDay = recordRepository
-                .findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                .findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                         userId, start.atStartOfDay(), end.plusDays(1).atStartOfDay())
                 .stream()
                 .filter(FoodRecord::isEaten)

@@ -89,12 +89,8 @@ function createContext(records, search = "") {
     return { context, elements };
 }
 
-test("using a planned food creates a separate record instead of reusing an unchecked link", async () => {
-    const { context, elements } = createContext([{
-        id: 902,
-        eaten: false,
-        comparison: { plannedMealId: 501 }
-    }]);
+test("using a planned food links the new record to its planned meal", async () => {
+    const { context, elements } = createContext([]);
 
     await vm.runInContext("loadMealPlanForDate()", context);
 
@@ -112,8 +108,20 @@ test("using a planned food creates a separate record instead of reusing an unche
     ));
 
     assert.equal(request.foodId, 8);
-    assert.equal(request.plannedMealId, null);
+    assert.equal(request.plannedMealId, 501);
     assert.equal(request.servings, 1);
+});
+
+test("does not offer an already-linked unchecked planned meal again", async () => {
+    const { context, elements } = createContext([{
+        id: 902,
+        eaten: false,
+        comparison: { plannedMealId: 501 }
+    }]);
+
+    await vm.runInContext("loadMealPlanForDate()", context);
+
+    assert.equal(elements.get("plannedMealCard").hidden, true);
 });
 
 test("checking the planned meal hides its suggestion", async () => {
@@ -128,7 +136,7 @@ test("checking the planned meal hides its suggestion", async () => {
     assert.equal(elements.get("plannedMealCard").hidden, true);
 });
 
-test("the plus-action record stays separate even if its URL includes a planned meal ID", async () => {
+test("an additional food stays unlinked even when its URL includes a planned meal ID", async () => {
     const { context, elements } = createContext(
         [],
         "?additional=1&foodId=8&plannedMealId=501"

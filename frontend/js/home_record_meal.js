@@ -51,6 +51,8 @@ let selectedFood = null;
 
 let selectedPortion = 1;
 
+let selectedPlannedMealId = null;
+
 let currentMealPlan = null;
 
 let plannedMeal = null;
@@ -144,6 +146,10 @@ function initializeDateTime() {
 // ==========================================
 
 function updateMealType(mealType) {
+    if (selectedMealType !== mealType) {
+        selectedPlannedMealId = null;
+    }
+
     selectedMealType = mealType;
 
     mealTypeButtons.forEach(button => {
@@ -181,7 +187,7 @@ const isAdditionalRecord =
     new URLSearchParams(window.location.search).get("additional") === "1";
 
 // Planned meals of the date that already have a food record.
-let loggedPlannedMealIds = new Set();
+let linkedPlannedMealIds = new Set();
 
 let planRequestCounter = 0;
 
@@ -194,7 +200,7 @@ async function loadMealPlanForDate() {
     const date = consumedDateInput.value;
 
     currentMealPlan = null;
-    loggedPlannedMealIds = new Set();
+    linkedPlannedMealIds = new Set();
 
     if (!date) {
         if (isAdditionalRecord) {
@@ -218,9 +224,9 @@ async function loadMealPlanForDate() {
         currentMealPlan = detail;
 
         (records || []).forEach(record => {
-            const plannedId = record.comparison?.plannedMealId;
-            if (plannedId != null && record.eaten) {
-                loggedPlannedMealIds.add(String(plannedId));
+            const plannedId = record.comparison?.plannedMealId ?? record.plannedMealId;
+            if (plannedId != null) {
+                linkedPlannedMealIds.add(String(plannedId));
             }
         });
 
@@ -250,8 +256,11 @@ function loadPlannedMeal() {
     // The planned meal opened from Home, else the first planned food of
     // this slot that has not been logged yet.
     plannedMeal =
-        meals.find(meal => String(meal.id) === String(requestedPlannedMealId)) ||
-        meals.find(meal => !loggedPlannedMealIds.has(String(meal.id))) ||
+        meals.find(meal =>
+            String(meal.id) === String(requestedPlannedMealId) &&
+            !linkedPlannedMealIds.has(String(meal.id))
+        ) ||
+        meals.find(meal => !linkedPlannedMealIds.has(String(meal.id))) ||
         null;
 
     if (!plannedMeal) {
@@ -276,7 +285,10 @@ function loadPlannedMeal() {
 }
 
 
-consumedDateInput.addEventListener("change", loadMealPlanForDate);
+consumedDateInput.addEventListener("change", () => {
+    selectedPlannedMealId = null;
+    loadMealPlanForDate();
+});
 
 
 // ==========================================
@@ -509,8 +521,9 @@ clearSearchButton.addEventListener("click", () => {
 // SELECT FOOD
 // ==========================================
 
-function selectFood(food) {
+function selectFood(food, plannedMealId = null) {
     selectedFood = food;
+    selectedPlannedMealId = plannedMealId;
 
     selectedPortion = 1;
 
@@ -588,9 +601,9 @@ usePlannedButton.addEventListener("click", async () => {
     try {
         const foodDetails = await foodApi.getFood(plannedMeal.foodId);
 
-        selectFood(foodDetails);
+        // Keep the plan association so its checkbox controls this record.
+        selectFood(foodDetails, plannedMeal.id);
 
-        // Use the planned food as a template for an independent record.
         selectedPortion = Number(plannedMeal.servings) || 1;
 
         renderCalculatedNutrition();
@@ -773,7 +786,7 @@ function createRecordRequest() {
 
         foodId: selectedFood.id,
 
-        plannedMealId: null,
+        plannedMealId: selectedPlannedMealId,
 
         servings: Number(servings.toFixed(4)),
 

@@ -27,6 +27,19 @@ const retryLoadButton =
     document.getElementById("retryLoadButton");
 
 const planListTabs = document.querySelectorAll("[data-plan-list]");
+const scheduleCalendar = document.getElementById("scheduleCalendar");
+const calendarMonthTitle = document.getElementById("calendarMonthTitle");
+const calendarDays = document.getElementById("calendarDays");
+const previousCalendarMonthButton =
+    document.getElementById("previousCalendarMonth");
+const nextCalendarMonthButton =
+    document.getElementById("nextCalendarMonth");
+const calendarSelectedDate =
+    document.getElementById("calendarSelectedDate");
+const calendarSelectedPlanCount =
+    document.getElementById("calendarSelectedPlanCount");
+const calendarPlanList = document.getElementById("calendarPlanList");
+const calendarNoPlans = document.getElementById("calendarNoPlans");
 
 // ==========================================
 // HELPER FUNCTIONS
@@ -90,16 +103,19 @@ function getStatusClass(status) {
 // RENDER MEAL PLAN CARD
 // ==========================================
 
-function createMealPlanCard(plan) {
+function createMealPlanCard(plan, detailsDate = chosenDay) {
 
     const isActive = plan.status === "Active";
 
     const cardClass = isActive ? "active-plan" : "";
 
     const statusClass = getStatusClass(plan.status);
+    const dateQuery = detailsDate
+        ? `&date=${encodeURIComponent(detailsDate)}`
+        : "";
 
     return `
-        <a href="manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}${chosenDay ? `&date=${chosenDay}` : ""}"
+        <a href="manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}${dateQuery}"
            class="meal-plan-card ${cardClass}">
 
             <div class="meal-plan-header">
@@ -140,6 +156,170 @@ function createMealPlanCard(plan) {
 
 let mealPlansByList = { saved: [], schedule: [] };
 let selectedPlanList = "saved";
+let calendarVisibleMonth = null;
+let calendarSelectedDateKey = null;
+
+function dateToKey(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function dateFromKey(dateKey) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey || "")) {
+        return null;
+    }
+
+    const [year, month, day] = dateKey.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+
+    return date.getFullYear() === year &&
+        date.getMonth() === month - 1 &&
+        date.getDate() === day
+        ? date
+        : null;
+}
+
+function formatCalendarDate(dateKey, options) {
+    const date = dateFromKey(dateKey);
+    if (!date) {
+        return "";
+    }
+
+    return date.toLocaleDateString("en-US", options);
+}
+
+function getSchedulePlansByDate() {
+    return mealPlansByList.schedule.reduce((plansByDate, plan) => {
+        if (!dateFromKey(plan.dateISO)) {
+            return plansByDate;
+        }
+
+        if (!plansByDate.has(plan.dateISO)) {
+            plansByDate.set(plan.dateISO, []);
+        }
+        plansByDate.get(plan.dateISO).push(plan);
+        return plansByDate;
+    }, new Map());
+}
+
+function renderCalendarSelection(plansByDate) {
+    const plansForDate = [...(plansByDate.get(calendarSelectedDateKey) || [])]
+        .sort((a, b) => Number(b.status === "Active") - Number(a.status === "Active"));
+    const formattedDate = formatCalendarDate(calendarSelectedDateKey, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+    });
+
+    calendarSelectedDate.textContent = `Plans for ${formattedDate}`;
+    calendarSelectedPlanCount.textContent =
+        `${plansForDate.length} ${plansForDate.length === 1 ? "plan" : "plans"}`;
+    calendarPlanList.innerHTML = plansForDate
+        .map(plan => createMealPlanCard(plan, calendarSelectedDateKey))
+        .join("");
+    calendarNoPlans.hidden = plansForDate.length > 0;
+}
+
+function renderScheduleCalendar() {
+    if (!calendarVisibleMonth || !calendarSelectedDateKey) {
+        return;
+    }
+
+    const year = calendarVisibleMonth.getFullYear();
+    const month = calendarVisibleMonth.getMonth();
+    const plansByDate = getSchedulePlansByDate();
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+
+    calendarMonthTitle.textContent = calendarVisibleMonth.toLocaleDateString(
+        "en-US",
+        { month: "long", year: "numeric" }
+    );
+
+    for (let index = 0; index < firstWeekday; index++) {
+        cells.push('<span class="calendar-day-placeholder" aria-hidden="true"></span>');
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = dateToKey(new Date(year, month, day));
+        const plansForDate = plansByDate.get(dateKey) || [];
+        const hasPlans = plansForDate.length > 0;
+        const isSelected = dateKey === calendarSelectedDateKey;
+        const classNames = [
+            "calendar-day",
+            hasPlans ? "has-plan" : "",
+            isSelected ? "selected" : ""
+        ].filter(Boolean).join(" ");
+        const planDescription = hasPlans
+            ? `, ${plansForDate.length} ${plansForDate.length === 1 ? "plan" : "plans"} scheduled`
+            : ", no plan scheduled";
+
+        cells.push(`
+            <button
+                type="button"
+                class="${classNames}"
+                data-calendar-date="${dateKey}"
+                aria-label="${formatCalendarDate(dateKey, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric"
+                })}${planDescription}"
+                aria-pressed="${isSelected}"
+                title="${hasPlans ? "View scheduled plan" : "No plan scheduled"}"
+            >${day}</button>
+        `);
+    }
+
+    while (cells.length % 7 !== 0) {
+        cells.push('<span class="calendar-day-placeholder" aria-hidden="true"></span>');
+    }
+
+    calendarDays.innerHTML = cells.join("");
+    renderCalendarSelection(plansByDate);
+}
+
+function initializeScheduleCalendar() {
+    const initialDate = dateFromKey(chosenDay) || new Date();
+    calendarSelectedDateKey = dateToKey(initialDate);
+    calendarVisibleMonth = new Date(
+        initialDate.getFullYear(),
+        initialDate.getMonth(),
+        1
+    );
+
+    previousCalendarMonthButton.addEventListener("click", () => {
+        calendarVisibleMonth = new Date(
+            calendarVisibleMonth.getFullYear(),
+            calendarVisibleMonth.getMonth() - 1,
+            1
+        );
+        calendarSelectedDateKey = dateToKey(calendarVisibleMonth);
+        renderScheduleCalendar();
+    });
+    nextCalendarMonthButton.addEventListener("click", () => {
+        calendarVisibleMonth = new Date(
+            calendarVisibleMonth.getFullYear(),
+            calendarVisibleMonth.getMonth() + 1,
+            1
+        );
+        calendarSelectedDateKey = dateToKey(calendarVisibleMonth);
+        renderScheduleCalendar();
+    });
+    calendarDays.addEventListener("click", event => {
+        const selectedDay = event.target.closest("[data-calendar-date]");
+        if (!selectedDay) {
+            return;
+        }
+
+        calendarSelectedDateKey = selectedDay.dataset.calendarDate;
+        renderScheduleCalendar();
+    });
+}
 
 function renderSelectedPlanList() {
     const mealPlans = mealPlansByList[selectedPlanList];
@@ -148,6 +328,17 @@ function renderSelectedPlanList() {
     plansCount.textContent = isSavedList
         ? `SAVED PLANS (${mealPlans.length})`
         : `SCHEDULE (${mealPlans.length})`;
+
+    if (!isSavedList) {
+        mealPlansContainer.hidden = true;
+        emptyPlansMessage.hidden = true;
+        scheduleCalendar.hidden = false;
+        renderScheduleCalendar();
+        return;
+    }
+
+    mealPlansContainer.hidden = false;
+    scheduleCalendar.hidden = true;
 
     if (mealPlans.length === 0) {
 
@@ -190,6 +381,7 @@ function showLoading() {
 
     emptyPlansMessage.hidden = true;
     errorPlansMessage.hidden = true;
+    scheduleCalendar.hidden = true;
 
     mealPlansContainer.innerHTML = "";
 }
@@ -201,6 +393,7 @@ function showError() {
 
     emptyPlansMessage.hidden = true;
     errorPlansMessage.hidden = false;
+    scheduleCalendar.hidden = true;
 
     mealPlansContainer.innerHTML = "";
 }
@@ -264,7 +457,7 @@ function initializeMealPlansPage() {
         return;
     }
 
-
+    initializeScheduleCalendar();
     loadMealPlans();
 
     planListTabs.forEach(tab => {

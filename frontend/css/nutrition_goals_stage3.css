@@ -215,45 +215,6 @@
 }
 
 /* ========================================
-   Customize Note
-======================================== */
-
-.customize-note {
-    display: flex;
-    flex-direction: column;
-
-    width: 100%;
-    min-height: 87px;
-
-    margin-top: 20px;
-    padding: 10px 15px;
-
-    background-color: #CCFBF8;
-    border: 1px solid #0F766E;
-    border-radius: 12px;
-
-    box-sizing: border-box;
-}
-
-.customize-note h2 {
-    margin: 0;
-
-    color: #0F766E;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 18px;
-}
-
-.customize-note p {
-    margin: 5px 0 0;
-
-    color: #1E293B;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 15px;
-}
-
-/* ========================================
    Footer
 ======================================== */
 

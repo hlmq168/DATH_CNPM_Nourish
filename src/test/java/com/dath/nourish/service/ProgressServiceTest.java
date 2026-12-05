@@ -52,7 +52,7 @@ class ProgressServiceTest {
                 .thenReturn(Optional.of(goal()));
         FoodRecord uneaten = record(DAY1.plusDays(1).atTime(12, 0), "999", "99", "99", "99");
         uneaten.setEaten(false);
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 USER_ID, DAY1.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(
                         record(DAY1.atTime(8, 0), "1000", "50", "120", "30"),
@@ -88,7 +88,7 @@ class ProgressServiceTest {
     void progressWithoutGoalHasNoTargetsOrPercentages() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of(record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
 
@@ -105,7 +105,7 @@ class ProgressServiceTest {
     void defaultPeriodIsTheLastSevenDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of());
 
@@ -116,6 +116,23 @@ class ProgressServiceTest {
         assertThat(progress.dailyProgress()).hasSize(7);
         assertThat(progress.summary().daysLogged()).isZero();
         assertThat(progress.summary().averageCalories()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void progressQueriesOnlyNonDeletedRecords() {
+        when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
+                .thenReturn(Optional.empty());
+
+        FoodRecord current = record(DAY3.atTime(13, 0), "620", "38", "80", "14");
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                USER_ID, DAY3.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(current));
+
+        ProgressResponse progress = service.getProgress(USER_ID, DAY3, DAY3);
+
+        assertThat(progress.dailyProgress().get(0).recordCount()).isEqualTo(1);
+        assertThat(progress.dailyProgress().get(0).calories()).isEqualByComparingTo("620");
+        assertThat(progress.summary().averageCalories()).isEqualByComparingTo("620");
     }
 
     @Test

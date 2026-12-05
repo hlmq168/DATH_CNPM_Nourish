@@ -27,16 +27,19 @@ function sandbox(path, search='') {
   assert.equal(total.proteinGrams,25);
   const draftCard = vm.runInContext(`createCompletedRecordCard({id:7, mealType:'LUNCH',
     eaten:false, food:{name:'Edited meal'}, nutrition:{calories:360}, consumedAt:'2026-11-23T12:00:00'})`,h);
-  assert.match(draftCard,/Not eaten/);
+  assert.match(draftCard,/NOT EATEN/);
   assert.match(draftCard,/data-action="toggle-record"/);
   assert.doesNotMatch(draftCard,/class="record-completion-checkbox checked"/);
   const checkedCard = vm.runInContext(`createCompletedRecordCard({id:7, mealType:'LUNCH',
     eaten:true, food:{name:'Edited meal'}, nutrition:{calories:360}, consumedAt:'2026-11-23T12:00:00'})`,h);
   assert.match(checkedCard,/record-completion-checkbox checked/);
   let toggled = null;
-  h.foodRecordApi = {async setEaten(id,value) {toggled={id,value};}};
+  h.foodRecordApi = {async setEaten(id,value) {
+    toggled={id,value};
+    return {eaten:value,consumedAt:'2026-11-23T12:00:00'};
+  }};
   vm.runInContext('currentRecords=[{id:7,eaten:true}]; loadHomeData=async()=>{};',h);
-  await vm.runInContext(`toggleRecord({dataset:{recordId:'7'},disabled:false})`,h);
+  await vm.runInContext(`toggleRecord({dataset:{recordId:'7'},disabled:false,closest(){return null}})`,h);
   assert.equal(toggled.id,'7');assert.equal(toggled.value,false);
   assert.equal(vm.runInContext('currentRecords[0].id',h),7);
 
