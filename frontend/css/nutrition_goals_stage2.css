@@ -188,6 +188,10 @@
     background-color: #115E59;
 }
 
+.use-recommended-button[hidden] {
+    display: none;
+}
+
 /* Customize Button */
 
 .customize-goals-button {
@@ -213,15 +217,44 @@
     background-color: #F0FDFA;
 }
 
-/* Helper Text */
+.customize-goals-button.primary {
+    border-color: #0F766E;
+    background-color: #0F766E;
+    color: #FFFFFF;
+}
 
-.continue-helper {
-    margin: 10px 0 0;
-    color: #64748B;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 18px;
-    text-align: center;
+.customize-goals-button.primary:hover {
+    background-color: #115E59;
+}
+
+/* Recalculate Button */
+
+.recalculate-goals-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border: 1px solid #0F766E;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #0F766E;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.recalculate-goals-button:hover {
+    border-color: #0F766E;
+    background-color: #F0FDFA;
+}
+
+.recalculate-goals-button[hidden] {
+    display: none;
 }
 
 /* -----------------------------

@@ -16,6 +16,7 @@ import com.dath.nourish.dto.request.admin.UpdateFoodRequest;
 import com.dath.nourish.dto.response.admin.AdminFoodResponse;
 import com.dath.nourish.dto.response.common.PageResponse;
 import com.dath.nourish.entity.Food;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.repository.AdminRepository;
 import com.dath.nourish.repository.FoodRepository;
 
@@ -31,6 +32,7 @@ public class AdminFoodService {
 
     private final FoodRepository foodRepository;
     private final AdminRepository adminRepository;
+    private final NutritionProfileService profileService;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminFoodResponse> listFoods(String query, int page, int size) {
@@ -51,12 +53,13 @@ public class AdminFoodService {
         Food food = new Food();
         food.setAdmin(adminRepository.getReferenceById(adminId));
         food.setFoodName(request.name().trim());
-        food.setServingSize(request.servingSize());
-        food.setServingUnit(request.servingUnit().trim());
-        food.setEnergy(scale(request.calories()));
-        food.setProtein(scale(request.proteinGrams()));
-        food.setCarb(scale(request.carbohydrateGrams()));
-        food.setFat(scale(request.fatGrams()));
+        food.setNutritionProfile(profileService.getOrCreate(
+                request.servingSize(),
+                request.servingUnit().trim(),
+                scale(request.calories()),
+                scale(request.proteinGrams()),
+                scale(request.carbohydrateGrams()),
+                scale(request.fatGrams())));
         food.setIsActive(true);
         return toResponse(foodRepository.save(food));
     }
@@ -67,23 +70,24 @@ public class AdminFoodService {
         if (request.name() != null) {
             food.setFoodName(request.name().trim());
         }
-        if (request.servingSize() != null) {
-            food.setServingSize(request.servingSize());
-        }
-        if (request.servingUnit() != null) {
-            food.setServingUnit(request.servingUnit().trim());
-        }
-        if (request.calories() != null) {
-            food.setEnergy(scale(request.calories()));
-        }
-        if (request.proteinGrams() != null) {
-            food.setProtein(scale(request.proteinGrams()));
-        }
-        if (request.carbohydrateGrams() != null) {
-            food.setCarb(scale(request.carbohydrateGrams()));
-        }
-        if (request.fatGrams() != null) {
-            food.setFat(scale(request.fatGrams()));
+        NutritionProfile current = food.getNutritionProfile();
+        BigDecimal servingSize = request.servingSize() != null
+                ? request.servingSize() : current.getServingSize();
+        String servingUnit = request.servingUnit() != null
+                ? request.servingUnit().trim() : current.getServingUnit();
+        BigDecimal energy = request.calories() != null
+                ? scale(request.calories()) : current.getEnergy();
+        BigDecimal protein = request.proteinGrams() != null
+                ? scale(request.proteinGrams()) : current.getProtein();
+        BigDecimal carb = request.carbohydrateGrams() != null
+                ? scale(request.carbohydrateGrams()) : current.getCarb();
+        BigDecimal fat = request.fatGrams() != null
+                ? scale(request.fatGrams()) : current.getFat();
+        if (request.servingSize() != null || request.servingUnit() != null
+                || request.calories() != null || request.proteinGrams() != null
+                || request.carbohydrateGrams() != null || request.fatGrams() != null) {
+            food.setNutritionProfile(profileService.getOrCreate(
+                    servingSize, servingUnit, energy, protein, carb, fat));
         }
         if (request.active() != null) {
             food.setIsActive(request.active());
@@ -109,15 +113,16 @@ public class AdminFoodService {
     }
 
     static AdminFoodResponse toResponse(Food food) {
+        NutritionProfile profile = food.getNutritionProfile();
         return new AdminFoodResponse(
                 food.getFoodId(),
                 food.getFoodName(),
-                food.getServingSize(),
-                food.getServingUnit(),
-                food.getEnergy(),
-                food.getProtein(),
-                food.getCarb(),
-                food.getFat(),
+                profile.getServingSize(),
+                profile.getServingUnit(),
+                profile.getEnergy(),
+                profile.getProtein(),
+                profile.getCarb(),
+                profile.getFat(),
                 Boolean.TRUE.equals(food.getIsActive()));
     }
 }

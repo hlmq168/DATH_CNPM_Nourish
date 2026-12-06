@@ -41,16 +41,22 @@ CREATE DATABASE nourish;
 
 This deletes all local data.
 
+### Existing databases and nutrition profiles
+
+The food catalog and food records now reference reusable nutrition profiles. A newly created database needs no manual migration. This repository does not include a data-preserving migration for databases created with the previous schema. To reset a local/test database, drop and recreate the `nourish` database, then restart the app; this deletes all existing data. Do not use this reset procedure if you need to preserve existing records.
+
+The `is_eaten` record status is added automatically when Hibernate updates the current schema. Existing records default to eaten so their history and nutrition totals are preserved. For a manually managed database, select the Nourish schema and run `db/migrate_add_food_record_eaten.sql`. This small migration does not replace the missing migration from the older, pre-profile schema.
+
 ## Development accounts
 
-`src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123`:
+`src/main/resources/data.sql` creates these test accounts on startup, all with the password `Password123` (log in with the email or the username):
 
-| Email | Role |
-|---|---|
-| `admin@nourish.com` | Admin |
-| `user1@nourish.com` | User |
-| `user2@nourish.com` | User |
-| `user3@nourish.com` | User (deactivated) |
+| Email | Username | Role |
+|---|---|---|
+| `admin@nourish.com` | `admin` | Admin |
+| `user1@nourish.com` | `user1` | User |
+| `user2@nourish.com` | `user2` | User |
+| `user3@nourish.com` | `user3` | User (deactivated) |
 `user1` has a nutrition goal, dietary preferences, meal plans for yesterday and today and food records for the past 6 days. `user2` has no goal, to demo the first-time goal setup. Seed dates are relative to the day the database is first created, so drop and recreate the database to get a fresh week of data.
 
 ## Frontend
@@ -80,3 +86,27 @@ If the project folder path contains non-ASCII characters (e.g. Vietnamese), `mvn
 - **Saved plans and days**: a plan created without a date is only saved to the list ("Not scheduled"); `POST /api/meal-plans/{planId}/apply` uses it on a day. Applying a plan that is already used on another day copies it, so each day keeps its own plan and records. Without a name, plans get numbered default names ("Recommended plan 2").
 - **One active plan per day**: the plan applied to (or created for) a date becomes its active plan (shown on Home); deleting it re-activates the newest remaining plan of that date. Food records linked to a deleted plan are kept.
 - **Admin**: accounts are deactivated rather than deleted (inactive users cannot log in, and admins cannot deactivate themselves); deleting a food deactivates it so existing records keep their values.
+
+## November 2026 behaviour update
+
+A Food Record can be **unchecked (not yet eaten)** or **checked (eaten)**. New
+records default to unchecked. Checking only changes the `eaten` flag using
+`PATCH /api/food-records/{recordId}/eaten` with `{ "eaten": true/false }`.
+Only checked records affect daily nutrition and progress; deleting a record
+is independent of its check state.
+
+Both manual and recommended plans are now previewed locally and persisted only
+after **Save plan**. A plan can contain catalog foods and user-defined foods
+with nutrition values scoped to the plan. Draft records can be made for future
+dates, but may not be checked until that day.
+
+For an existing MySQL schema, **back up your data** and review
+`db/migrate_existing_mysql.sql`; custom planned meals need a nullable
+`planned_meal.food_id`. See `AUDIT_FIXES_DEMO_VI.md` for the detailed QA
+checklist, demo script and known incomplete features. Run the lightweight
+frontend regression check with `node tests/frontend_smoke.cjs`.
+
+
+## Responsive UI and regression tests
+
+See [UI_BACKEND_TEST_IMPROVEMENTS.md](UI_BACKEND_TEST_IMPROVEMENTS.md) for responsive layout improvements, the additional backend regression cases, WSL test commands, test results, and known limitations.

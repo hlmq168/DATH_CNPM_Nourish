@@ -112,42 +112,106 @@
 .week-selector {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 12px;
 
-    height: 44px;
-    padding: 0 12px;
+    min-height: 64px;
+    padding: 8px 12px;
     margin-bottom: 14px;
 
     background-color: #FFFFFF;
-    border: 1px solid #CBD5E1;
-    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+}
+
+.week-selector-current {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    flex: 1;
+    min-width: 0;
 }
 
 .week-selector-icon {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 
-.week-selector select {
-    flex: 1;
+.week-selector-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
 
-    height: 100%;
+    min-width: 0;
+    text-align: center;
+}
 
-    background: transparent;
-    border: none;
-
+#selectedWeekLabel {
     color: #1E293B;
-    font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+#selectedWeekDescription {
+    color: #64748B;
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.week-nav-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
 
     cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
 }
 
-.week-selector select:focus {
-    outline: none;
+.week-nav-button:hover:not(:disabled) {
+    background-color: #F1F5F9;
+    border-color: #CBD5E1;
 }
 
+.week-nav-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.week-nav-button:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 2px;
+}
+
+.week-chevron {
+    width: 8px;
+    height: 8px;
+
+    border-top: 2px solid #475569;
+    border-right: 2px solid #475569;
+}
+
+.week-chevron-left {
+    transform: rotate(-135deg);
+    margin-left: 3px;
+}
+
+.week-chevron-right {
+    transform: rotate(45deg);
+    margin-right: 3px;
+}
 
 /* ---------- Score ---------- */
 
@@ -231,9 +295,26 @@
     font-size: 14px;
 }
 
-.average-item-header span:last-child {
+.average-item-value {
     color: #64748B;
     font-size: 12px;
+}
+
+.average-item-excess {
+    display: block;
+    color: #D97706;
+    font-weight: 600;
+}
+
+.average-item-intake {
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+}
+
+.average-item-intake.over-goal {
+    color: #D97706;
+    font-weight: 700;
 }
 
 .progress-track {
@@ -256,6 +337,9 @@
 .progress-fill.carbs { background-color: #06B6D4; }
 .progress-fill.fat { background-color: #A855F7; }
 
+.progress-fill.over-goal {
+    background-color: #EAB308;
+}
 
 /* ---------- Daily list ---------- */
 
@@ -439,12 +523,16 @@
 
 .chart-goal-line {
     position: absolute;
-    top: -3px;
-    bottom: -3px;
+    top: -4px;
+    bottom: -4px;
 
-    width: 2px;
+    width: 4px;
+    transform: translateX(-50%);
 
     background-color: #F97316;
+    border-radius: 2px;
+
+    z-index: 2;
 }
 
 .chart-legend {
@@ -459,12 +547,31 @@
 }
 
 .legend-line {
-    width: 2px;
-    height: 12px;
+    width: 4px;
+    height: 14px;
+    flex-shrink: 0;
 
     background-color: #F97316;
+    border-radius: 2px;
 }
 
+.chart-intake-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-intake-value small {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.chart-intake-value strong {
+    color: #0F766E;
+    font-size: 13px;
+    font-weight: 700;
+}
 
 /* ---------- Day detail ---------- */
 

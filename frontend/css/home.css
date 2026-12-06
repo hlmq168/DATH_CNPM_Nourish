@@ -287,10 +287,8 @@
     border-radius: 50%;
 
     background:
-        conic-gradient(
-            #0F766E var(--calorie-progress),
-            #E2E8F0 var(--calorie-progress)
-        );
+        conic-gradient(#0F766E var(--calorie-progress),
+            #E2E8F0 var(--calorie-progress));
 
     position: relative;
 }
@@ -469,13 +467,10 @@
 .meals-section-header h2 {
     margin: 0;
 
-    font-size: 11px;
-    line-height: 14px;
-    font-weight: 600;
-
-    letter-spacing: 0.66px;
-
-    color: #64748B;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 700;
+    color: #1E293B;
 }
 
 
@@ -490,17 +485,39 @@
 
     text-decoration: none;
 
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 500;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
 
     color: #0F766E;
+}
+
+.active-plan-link.choose-plan-action {
+    max-width: 190px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #99F6E4;
+    border-radius: 10px;
+    background-color: #F0FDFA;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.active-plan-link.choose-plan-action:hover {
+    background-color: #CCFBF1;
 }
 
 .active-plan-link span:first-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.active-plan-notice {
+    margin: -4px 0 12px;
+    color: #A16207;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .small-chevron {
@@ -520,9 +537,59 @@
 
     display: flex;
     flex-direction: column;
+    gap: 20px;
+}
+
+.home-meal-list-section {
+    display: grid;
+    gap: 10px;
+}
+
+.home-meal-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
 }
 
+.home-meal-list-header h3 {
+    margin: 0;
+    color: #1E293B;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+.home-meal-list-header > span {
+    flex-shrink: 0;
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.home-meal-list {
+    display: grid;
+    gap: 8px;
+}
+
+.meal-category-divider {
+    width: 100%;
+    height: 0;
+    margin: 4px 0;
+    border-top: 1px solid #CBD5E1;
+}
+
+.food-diary-empty {
+    margin: 0;
+    padding: 14px 12px;
+    border: 1px dashed #CBD5E1;
+    border-radius: 12px;
+    color: #64748B;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+}
 
 /* ==========================================
    MEAL RECORD CARD
@@ -542,6 +609,61 @@
     border-radius: 12px;
 
     background-color: #FFFFFF;
+}
+
+.meal-record-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.planned-meal-card {
+    border-color: #86EFAC;
+    border-left: 4px solid #22C55E;
+    background-color: #F0FDF4;
+}
+
+.planned-meal-card .record-meal-type {
+    color: #15803D;
+}
+
+.meal-record-row > .meal-record-card {
+    flex: 1;
+    min-width: 0;
+}
+
+.planned-meal-status {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.planned-meal-status.logged {
+    background-color: #DCFCE7;
+    color: #15803D;
+}
+
+.planned-meal-status.pending {
+    background-color: #F1F5F9;
+    color: #64748B;
+}
+
+.planned-meal-status:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.planned-meal-status:focus-visible {
+    outline: 2px solid #0F766E;
+    outline-offset: 2px;
 }
 
 /* ==========================================
@@ -626,9 +748,10 @@
 .record-meal-type {
     margin: 0;
 
-    font-size: 10px;
-    line-height: 14px;
-    font-weight: 600;
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
 
     color: #64748B;
 }
@@ -989,6 +1112,7 @@
     outline: 2px solid #0F766E;
     outline-offset: 2px;
 }
+
 /* Meals can only be recorded up to today; upcoming days are for planning. */
 .record-meal-fab[hidden] {
     display: none;

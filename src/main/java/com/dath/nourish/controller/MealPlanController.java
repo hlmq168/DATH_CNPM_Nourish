@@ -89,7 +89,8 @@ public class MealPlanController {
     public MealPlanDetailResponse applyPlan(@AuthenticationPrincipal CustomUserDetails user,
                                             @PathVariable Long planId,
                                             @Valid @RequestBody ApplyMealPlanRequest request) {
-        return mealPlanService.applyPlan(user.getId(), planId, request.date());
+        return mealPlanService.applyPlan(
+                user.getId(), planId, request.date(), request.confirmReplace());
     }
 
     @Operation(summary = "Delete a meal plan (food records linked to it are kept)")

@@ -53,6 +53,12 @@ const originalFoodName =
 const selectedMealType =
     params.get("mealType") || "DINNER";
 
+const requestedPlannedMealId =
+    params.get("plannedMealId");
+
+const requestedServings =
+    Number(params.get("servings")) || 1;
+
 const consumedDate =
     params.get("date") || getLocalDateString();
 
@@ -135,6 +141,10 @@ function getConsumedAt() {
 
 function initializePage() {
     foodNameInput.value = originalFoodName;
+    caloriesInput.value = params.get("calories") || "";
+    proteinInput.value = params.get("proteinGrams") || "";
+    carbsInput.value = params.get("carbohydrateGrams") || "";
+    fatInput.value = params.get("fatGrams") || "";
 
     backButton.href =
         `home_record_meal.html?mealType=${encodeURIComponent(selectedMealType)}` +
@@ -341,7 +351,7 @@ similarFoodsContainer.addEventListener("click", async event => {
         const requestData = {
             mealType: selectedMealType,
             foodId: food.id,
-            servings: 1,
+            servings: requestedServings,
             consumedAt: getConsumedAt()
         };
 
@@ -429,7 +439,11 @@ function createManualRecordRequest() {
 
         customFoodName: foodName,
 
-        servings: 1,
+        plannedMealId: requestedPlannedMealId
+            ? Number(requestedPlannedMealId)
+            : null,
+
+        servings: requestedServings,
 
         manualNutrition: nutrition,
 

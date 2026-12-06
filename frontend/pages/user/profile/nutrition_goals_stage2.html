@@ -8,6 +8,7 @@
 
     <link rel="stylesheet" href="../../../css/global.css">
     <link rel="stylesheet" href="../../../css/nutrition_goals_stage2.css">
+    <link rel="stylesheet" href="../../../css/responsive.css">
 </head>
 <body>
     <main class="nutrition-goals-stage2-page">
@@ -27,7 +28,7 @@
         <header class="nutrition-goals-stage2-header">
             <h1>Your Current Nutrition Goals</h1>
             <p class="stage-description">
-                Based on the information you provided, here are your daily targets.
+                Review your current targets, edit them directly, or recalculate them using updated information.
             </p>
         </header>
 
@@ -90,20 +91,25 @@
             <button
                 type="button"
                 class="use-recommended-button"
-                id="useRecommendedGoalsButton">
+                id="useRecommendedGoalsButton"
+                hidden>
                 Use Current Goals
             </button>
 
             <button
                 type="button"
-                class="customize-goals-button"
+                class="customize-goals-button primary"
                 id="customizeGoalsButton">
-                Adjust My Goals
+                Edit Current Goals
             </button>
 
-            <p class="continue-helper">
-                Accepting uses these values directly. Adjust opens editable targets.
-            </p>
+            <button
+                type="button"
+                class="recalculate-goals-button"
+                id="recalculateGoalsButton"
+                hidden>
+                Recalculate Goals
+            </button>
 
         </section>
 

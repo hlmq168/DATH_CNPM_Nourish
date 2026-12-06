@@ -15,7 +15,8 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-  </head>
+      <link rel="stylesheet" href="../../../css/responsive.css">
+</head>
 
   <body>
     <div class="manage-meal-plan-details-page">
@@ -37,12 +38,13 @@
           <h1 id="planName">Recommended plan</h1>
 
           <p id="planDateStatus">Thu, 15 Oct 2026 · Active</p>
+          <p id="planSnapshotNotice" class="plan-snapshot-notice" hidden></p>
         </header>
 
         <!-- Plan Actions -->
         <section class="plan-actions">
           <a
-            href="manage_meal_plan_update.html?id=1"
+            href="manage_meal_plan_update.html"
             class="action-button edit-button"
             id="editPlanButton"
           >

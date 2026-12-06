@@ -27,5 +27,13 @@ public record CreateFoodRecordRequest(
         @DecimalMax(value = "20", message = "Servings must not exceed 20.")
         BigDecimal servings,
 
-        LocalDateTime consumedAt) {
+        LocalDateTime consumedAt,
+
+        // Explicit checkbox on a planned meal can create it as eaten.
+        // Otherwise new records begin unchecked.
+        Boolean eaten) {
+    public CreateFoodRecordRequest(MealType mealType, Long foodId, Long plannedMealId,
+                                   BigDecimal servings, LocalDateTime consumedAt) {
+        this(mealType, foodId, plannedMealId, servings, consumedAt, null);
+    }
 }

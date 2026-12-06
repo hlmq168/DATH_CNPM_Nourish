@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,6 +30,7 @@ import com.dath.nourish.dto.response.mealplan.MealPlanResponse;
 import com.dath.nourish.dto.response.mealplan.RecommendationResponse;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodPreference;
+import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.MealPlan;
 import com.dath.nourish.entity.NutritionGoal;
 import com.dath.nourish.entity.PlannedMeal;
@@ -55,8 +57,8 @@ import lombok.RequiredArgsConstructor;
  * <p>
  * Each date has at most one ACTIVE plan (the one the Home screen follows); creating a plan for a
  * date makes it the active one and older plans of that date become INACTIVE. Saving a plan checks it
- * against the user's dietary constraints: foods marked as allergies or disliked are rejected, and so
- * is a plan whose calories exceed the daily target by more than {@value #CALORIE_TOLERANCE_PERCENT}%.
+ * against the user's dietary constraints: allergies are rejected (disliked foods only warn),
+ * and so is a plan whose calories exceed the daily target by more than {@value #CALORIE_TOLERANCE_PERCENT}%.
  * Every lookup is scoped to the authenticated user, so other users' plans are reported as 404.
  */
 @Service
@@ -222,24 +224,74 @@ public class MealPlanService {
     }
 
     /**
-     * Uses a saved plan on {@code date}: it becomes the active plan of that day. A plan that is
-     * not scheduled yet (or already on that day) is applied as it is; a plan already used on
-     * another day is copied, so each day keeps its own plan and the records linked to it.
+     * Applies a plan without mutating its reusable template. Every applied date
+     * owns separate PlannedMeal ids; applying the same template/date again reuses the copy.
      */
     @Transactional
     public MealPlanDetailResponse applyPlan(Long userId, Long planId, LocalDate date) {
+        return applyPlan(userId, planId, date, false);
+    }
+
+    @Transactional
+    public MealPlanDetailResponse applyPlan(
+            Long userId, Long planId, LocalDate date, boolean confirmReplace) {
         MealPlan plan = findOwnedPlan(userId, planId);
-        if (plan.getPlanDate() == null || plan.getPlanDate().equals(date)) {
-            plan.setPlanDate(date);
-            activateForDate(userId, plan, date);
-            planRepository.save(plan);
+        if (date == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(
+                    new ValidationErrorDetail("date", "An application date is required.")));
+        }
+        if (date.equals(plan.getPlanDate()) && plan.getPlanDate() != null) {
+            List<MealPlan> activePlans = planRepository
+                    .findByEndUser_EndUserIdAndPlanDateAndStatus(userId, date, Status.ACTIVE.name());
+            MealPlan otherActivePlan = activePlans.stream()
+                    .filter(active -> !active.getPlanId().equals(plan.getPlanId()))
+                    .findFirst()
+                    .orElse(null);
+            List<FoodRecord> keptRecords = otherActivePlan != null
+                    ? replaceActivePlanRecords(userId, otherActivePlan, confirmReplace)
+                    : List.of();
+            if (!Status.ACTIVE.name().equals(plan.getStatus()) || otherActivePlan != null) {
+                activateForDate(userId, plan, date);
+                planRepository.save(plan);
+            }
+            relinkEatenRecords(userId, keptRecords, plan.getPlanId(),
+                    plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(plan.getPlanId()));
             return toDetail(userId, plan);
+        }
+
+        // A dated plan may itself be a copy; link subsequent applications
+        // back to its template while retaining the selected plan's contents.
+        MealPlan template = plan.getTemplatePlan() != null ? plan.getTemplatePlan() : plan;
+        var existing = planRepository.findFirstByEndUser_EndUserIdAndTemplatePlan_PlanIdAndPlanDateOrderByPlanIdDesc(
+                userId, template.getPlanId(), date);
+
+        MealPlan activePlan = planRepository
+                .findByEndUser_EndUserIdAndPlanDateAndStatus(userId, date, Status.ACTIVE.name())
+                .stream()
+                .filter(active -> existing.isEmpty()
+                        || !active.getPlanId().equals(existing.get().getPlanId()))
+                .findFirst()
+                .orElse(null);
+
+        List<FoodRecord> keptRecords = activePlan != null
+                ? replaceActivePlanRecords(userId, activePlan, confirmReplace)
+                : List.of();
+
+        if (existing.isPresent()) {
+            MealPlan applied = existing.get();
+            activateForDate(userId, applied, date);
+            planRepository.save(applied);
+            relinkEatenRecords(userId, keptRecords, applied.getPlanId(),
+                    plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(applied.getPlanId()));
+            return toDetail(userId, applied);
         }
 
         MealPlan copy = new MealPlan();
         copy.setEndUser(plan.getEndUser());
         copy.setName(plan.getName());
         copy.setCreationType(plan.getCreationType());
+        copy.setTemplatePlan(template);
+        copy.setTemplateSourceId(template.getPlanId());
         copy.setPlanDate(date);
         activateForDate(userId, copy, date);
         MealPlan savedCopy = planRepository.save(copy);
@@ -249,17 +301,117 @@ public class MealPlanService {
             PlannedMeal item = new PlannedMeal();
             item.setMealPlan(savedCopy);
             item.setFood(source.getFood());
+            item.setCustomFoodName(source.getCustomFoodName());
+            item.setManualEnergy(source.getManualEnergy());
+            item.setManualProtein(source.getManualProtein());
+            item.setManualCarb(source.getManualCarb());
+            item.setManualFat(source.getManualFat());
             item.setMealType(source.getMealType());
             item.setServings(source.getServings());
             items.add(item);
         }
         plannedMealRepository.saveAll(items);
+        relinkEatenRecords(userId, keptRecords, null, items);
         return toDetail(userId, savedCopy);
+    }
+
+    /**
+     * Removes the unchecked records of the plan being replaced and returns the checked
+     * (eaten) records, which are always kept: they are what the user really ate.
+     */
+    private List<FoodRecord> replaceActivePlanRecords(
+            Long userId, MealPlan activePlan, boolean confirmReplace) {
+        List<PlannedMeal> meals = plannedMealRepository
+                .findByMealPlan_PlanIdOrderByPlanItemIdAsc(activePlan.getPlanId());
+        List<FoodRecord> records = recordRepository
+                .findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(
+                        activePlan.getPlanId(), userId);
+
+        Set<Long> checkedMealIds = records.stream()
+                .filter(FoodRecord::isEaten)
+                .map(record -> record.getPlannedMeal().getPlanItemId())
+                .collect(Collectors.toSet());
+
+        if (!meals.isEmpty() && checkedMealIds.size() >= meals.size()) {
+            throw new ApiException(ErrorCode.PLAN_ALREADY_RECORDED);
+        }
+
+        if (!checkedMealIds.isEmpty() && !confirmReplace) {
+            throw new ApiException(ErrorCode.PLAN_REPLACEMENT_CONFIRMATION_REQUIRED);
+        }
+
+        List<FoodRecord> uncheckedRecords = records.stream()
+                .filter(record -> !record.isEaten())
+                .toList();
+        uncheckedRecords.forEach(record -> record.setDeleted(true));
+        if (!uncheckedRecords.isEmpty()) {
+            recordRepository.saveAll(uncheckedRecords);
+        }
+        return records.stream().filter(FoodRecord::isEaten).toList();
+    }
+
+    /**
+     * Moves meals already eaten from the replaced plan onto the identical meal (same meal
+     * slot and same food) of the newly applied plan, so that meal shows as logged instead
+     * of pending and ticking it does not record the same food twice. Eaten records without
+     * an identical meal in the new plan stay as they are.
+     *
+     * @param newPlanId the applied plan if it may already have records, or null for a fresh copy
+     */
+    private void relinkEatenRecords(
+            Long userId, List<FoodRecord> eatenRecords, Long newPlanId, List<PlannedMeal> newMeals) {
+        if (eatenRecords.isEmpty() || newMeals.isEmpty()) {
+            return;
+        }
+        Set<Long> takenMealIds = new HashSet<>();
+        if (newPlanId != null) {
+            recordRepository
+                    .findByPlannedMeal_MealPlan_PlanIdAndEndUser_EndUserIdAndIsDeletedFalse(newPlanId, userId)
+                    .forEach(record -> takenMealIds.add(record.getPlannedMeal().getPlanItemId()));
+        }
+        Set<PlannedMeal> usedMeals = new HashSet<>();
+        List<FoodRecord> relinked = new ArrayList<>();
+        for (FoodRecord record : eatenRecords) {
+            newMeals.stream()
+                    .filter(meal -> !usedMeals.contains(meal)
+                            && (meal.getPlanItemId() == null || !takenMealIds.contains(meal.getPlanItemId())))
+                    .filter(meal -> sameMeal(record, meal))
+                    .findFirst()
+                    .ifPresent(meal -> {
+                        usedMeals.add(meal);
+                        record.setPlannedMeal(meal);
+                        relinked.add(record);
+                    });
+        }
+        if (!relinked.isEmpty()) {
+            recordRepository.saveAll(relinked);
+        }
+    }
+
+    private static boolean sameMeal(FoodRecord record, PlannedMeal meal) {
+        String recordSlot = record.getMealType() != null ? record.getMealType()
+                : record.getPlannedMeal() != null ? record.getPlannedMeal().getMealType() : null;
+        if (recordSlot == null || !recordSlot.equalsIgnoreCase(meal.getMealType())) {
+            return false;
+        }
+        if (record.getFood() != null || meal.getFood() != null) {
+            return record.getFood() != null && meal.getFood() != null
+                    && Objects.equals(record.getFood().getFoodId(), meal.getFood().getFoodId());
+        }
+        return record.getFoodName() != null && meal.getCustomFoodName() != null
+                && record.getFoodName().trim().equalsIgnoreCase(meal.getCustomFoodName().trim());
     }
 
     @Transactional
     public void deletePlan(Long userId, Long planId) {
         MealPlan plan = findOwnedPlan(userId, planId);
+        for (MealPlan applied : planRepository.findByTemplatePlan_PlanIdAndEndUser_EndUserId(planId, userId)) {
+            if (applied.getTemplateSourceId() == null) {
+                applied.setTemplateSourceId(planId);
+            }
+            applied.setTemplatePlan(null);
+            planRepository.save(applied);
+        }
         boolean wasActive = Status.ACTIVE.name().equals(plan.getStatus());
         LocalDate date = plan.getPlanDate();
         deletePlannedMeals(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId));
@@ -280,6 +432,7 @@ public class MealPlanService {
 
         Set<Long> excluded = new HashSet<>(prefs.excluded());
         plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(planId)
+                .stream().filter(m -> m.getFood() != null)
                 .forEach(m -> excluded.add(m.getFood().getFoodId()));
 
         NutritionValues current = mapper.nutritionOf(meal);
@@ -299,6 +452,7 @@ public class MealPlanService {
         PlannedMeal meal = findMealOfPlan(userId, planId, mealId);
         if (request.foodId() != null) {
             meal.setFood(findActiveFood(request.foodId(), "foodId"));
+            clearManualFood(meal);
         }
         if (request.servings() != null) {
             meal.setServings(request.servings());
@@ -318,19 +472,77 @@ public class MealPlanService {
 
     private MealPlanDetailResponse toDetail(Long userId, MealPlan plan) {
         List<PlannedMeal> meals = plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(plan.getPlanId());
-        return mapper.toDetail(plan, meals, findGoal(userId));
+        MealPlan sourceTemplate = plan.getTemplatePlan();
+        Long sourceTemplateId = sourceTemplate != null
+                ? sourceTemplate.getPlanId()
+                : plan.getTemplateSourceId();
+        boolean templateDeleted = sourceTemplateId != null && sourceTemplate == null;
+        boolean templateModified = sourceTemplate != null && (
+                !Objects.equals(plan.getName(), sourceTemplate.getName())
+                        || !snapshotOf(meals).equals(snapshotOf(
+                                plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(
+                                        sourceTemplate.getPlanId()))));
+
+        return mapper.toDetail(
+                plan, meals, findGoal(userId), sourceTemplateId, templateModified, templateDeleted);
     }
 
-    /** Turns inputs into (new or updated) planned meals; foods must exist and be active. */
+    private static Map<PlannedMealSnapshot, Long> snapshotOf(List<PlannedMeal> meals) {
+        return meals.stream().map(meal -> new PlannedMealSnapshot(
+                        meal.getMealType(),
+                        meal.getFood() == null ? null : meal.getFood().getFoodId(),
+                        meal.getCustomFoodName(),
+                        normalized(meal.getServings()),
+                        normalized(meal.getManualEnergy()),
+                        normalized(meal.getManualProtein()),
+                        normalized(meal.getManualCarb()),
+                        normalized(meal.getManualFat())))
+                .collect(Collectors.groupingBy(snapshot -> snapshot, Collectors.counting()));
+    }
+
+    private static BigDecimal normalized(BigDecimal value) {
+        return value == null ? null : value.stripTrailingZeros();
+    }
+
+    private record PlannedMealSnapshot(
+            String mealType,
+            Long foodId,
+            String customFoodName,
+            BigDecimal servings,
+            BigDecimal manualEnergy,
+            BigDecimal manualProtein,
+            BigDecimal manualCarb,
+            BigDecimal manualFat) {
+    }
+
+    /** Plan foods can be catalog foods or local manual entries (not global Food rows). */
     private List<PlannedMeal> buildItems(List<PlannedMealInput> inputs, Map<Long, PlannedMeal> existingById) {
         List<PlannedMeal> items = new ArrayList<>();
         for (int i = 0; i < inputs.size(); i++) {
             PlannedMealInput input = inputs.get(i);
             PlannedMeal item = input.id() != null ? existingById.get(input.id()) : new PlannedMeal();
-            Food food = item.getFood() != null && item.getFood().getFoodId().equals(input.foodId())
-                    ? item.getFood()
-                    : findActiveFood(input.foodId(), "meals[" + i + "].foodId");
-            item.setFood(food);
+            if (input.foodId() != null) {
+                if (input.manualNutrition() != null || input.customFoodName() != null) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
+                            "meals[" + i + "]", "Choose either catalog food or manual food.")));
+                }
+                Food food = item.getFood() != null && item.getFood().getFoodId().equals(input.foodId())
+                        ? item.getFood() : findActiveFood(input.foodId(), "meals[" + i + "].foodId");
+                item.setFood(food);
+                clearManualFood(item);
+            } else {
+                if (input.customFoodName() == null || input.customFoodName().isBlank()
+                        || input.manualNutrition() == null) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(
+                            "meals[" + i + "]", "Manual food name and nutrition are required.")));
+                }
+                item.setFood(null);
+                item.setCustomFoodName(input.customFoodName().trim());
+                item.setManualEnergy(input.manualNutrition().calories());
+                item.setManualProtein(zero(input.manualNutrition().proteinGrams()));
+                item.setManualCarb(zero(input.manualNutrition().carbohydrateGrams()));
+                item.setManualFat(zero(input.manualNutrition().fatGrams()));
+            }
             item.setMealType(input.slot().name());
             item.setServings(input.servings());
             items.add(item);
@@ -338,12 +550,39 @@ public class MealPlanService {
         return items;
     }
 
-    /** Rejects allergy foods, disliked foods and plans far above the calorie target (422). */
+    private static BigDecimal zero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private static void clearManualFood(PlannedMeal item) {
+        item.setCustomFoodName(null);
+        item.setManualEnergy(null);
+        item.setManualProtein(null);
+        item.setManualCarb(null);
+        item.setManualFat(null);
+    }
+
+    /** Rejects allergies and plans far above the calorie target (422); disliked foods only warn. */
     private void validateConstraints(Long userId, List<PlannedMeal> items) {
         Preferences prefs = loadPreferences(userId);
         List<MealPlanConstraintDetail> violations = new ArrayList<>();
         Set<Long> reported = new HashSet<>();
+        // Database ID matching is reliable. For manually typed foods, use a
+        // conservative name match to prevent obvious allergy bypasses.
+        List<FoodPreference> knownAllergies = preferenceRepository.findByEndUser_EndUserId(userId)
+                .stream().filter(p -> PreferenceType.ALLERGY.name().equals(p.getType())).toList();
         for (PlannedMeal item : items) {
+            if (item.getFood() == null) {
+                String typed = item.getCustomFoodName().trim().toLowerCase(java.util.Locale.ROOT);
+                for (FoodPreference allergy : knownAllergies) {
+                    String excludedName = allergy.getFood().getFoodName().trim().toLowerCase(java.util.Locale.ROOT);
+                    if (typed.equals(excludedName) || typed.contains(excludedName)) {
+                        violations.add(new MealPlanConstraintDetail("ALLERGY", allergy.getFood().getFoodId(),
+                                item.getCustomFoodName() + " matches a food listed as an allergy."));
+                    }
+                }
+                continue;
+            }
             Long foodId = item.getFood().getFoodId();
             if (!reported.add(foodId)) {
                 continue;
@@ -351,9 +590,6 @@ public class MealPlanService {
             if (prefs.allergies().contains(foodId)) {
                 violations.add(new MealPlanConstraintDetail(PreferenceType.ALLERGY.name(), foodId,
                         item.getFood().getFoodName() + " is listed as one of your allergies."));
-            } else if (prefs.disliked().contains(foodId)) {
-                violations.add(new MealPlanConstraintDetail(PreferenceType.DISLIKED_FOOD.name(), foodId,
-                        item.getFood().getFoodName() + " is listed as a food you dislike."));
             }
         }
         NutritionGoal goal = findGoal(userId);
@@ -398,11 +634,15 @@ public class MealPlanService {
                 });
     }
 
-    /** Food records that pointed to these planned meals are kept but unlinked. */
+    /**
+     * Unchecked records of these planned meals are deleted with them, so they do not stay
+     * behind in the food diary. Checked (eaten) records are kept but unlinked.
+     */
     private void deletePlannedMeals(List<PlannedMeal> meals) {
         if (meals.isEmpty()) {
             return;
         }
+        recordRepository.deleteUncheckedRecordsOfPlannedMeals(meals);
         recordRepository.unlinkPlannedMeals(meals);
         plannedMealRepository.deleteAll(meals);
         plannedMealRepository.flush();
@@ -447,11 +687,23 @@ public class MealPlanService {
         return new Preferences(allergies, disliked, preferred);
     }
 
-    /** "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct. */
+    /**
+     * "Recommended plan", then "Recommended plan 2", "Recommended plan 3"... so names stay distinct.
+     * Uses the highest number in use (not the count), so deleting a plan never gives a duplicate name.
+     */
     private String defaultName(Long userId, CreationType type) {
-        String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "My meal plan";
-        long existing = planRepository.countByEndUser_EndUserIdAndNameStartingWith(userId, base);
-        return existing == 0 ? base : base + " " + (existing + 1);
+        String base = type == CreationType.RECOMMENDED ? "Recommended plan" : "Manual Plan";
+        java.util.regex.Pattern numbered = java.util.regex.Pattern.compile(
+                java.util.regex.Pattern.quote(base) + "(?: (\\d{1,9}))?",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
+        int highest = 0;
+        for (String name : planRepository.findNamesStartingWith(userId, base)) {
+            java.util.regex.Matcher m = numbered.matcher(name == null ? "" : name.trim());
+            if (m.matches()) {
+                highest = Math.max(highest, m.group(1) == null ? 1 : Integer.parseInt(m.group(1)));
+            }
+        }
+        return highest == 0 ? base : base + " " + (highest + 1);
     }
 
     /**

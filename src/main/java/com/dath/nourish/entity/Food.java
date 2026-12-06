@@ -1,7 +1,6 @@
 package com.dath.nourish.entity;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,24 +21,10 @@ public class Food {
     @Column(name = "food_name", nullable = false)
     private String foodName;
 
-    @Column(name = "serving_size")
-    private BigDecimal servingSize;
-
-    @Column(name = "serving_unit")
-    private String servingUnit;
-
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;
 
-    @Column(name = "energy")
-    private BigDecimal energy;
-
-    @Column(name = "protein")
-    private BigDecimal protein;
-
-    @Column(name = "carb")
-    private BigDecimal carb;
-
-    @Column(name = "fat")
-    private BigDecimal fat;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "nutrition_profile_id", nullable = false)
+    private NutritionProfile nutritionProfile;
 }

@@ -13,7 +13,10 @@ const summaryView = document.getElementById("summaryView");
 const chartView = document.getElementById("chartView");
 const detailView = document.getElementById("detailView");
 
-const weekSelect = document.getElementById("weekSelect");
+const previousWeekButton = document.getElementById("previousWeekButton");
+const nextWeekButton = document.getElementById("nextWeekButton");
+const selectedWeekLabel = document.getElementById("selectedWeekLabel");
+const selectedWeekDescription = document.getElementById("selectedWeekDescription");
 const progressLoading = document.getElementById("progressLoading");
 const progressError = document.getElementById("progressError");
 const progressErrorText = document.getElementById("progressErrorText");
@@ -47,7 +50,8 @@ const WEEKS_TO_SHOW = 8;
 const MEAL_ORDER = ["BREAKFAST", "LUNCH", "SNACK", "DINNER"];
 
 let currentProgress = null;
-
+let selectedWeekStart = null;
+let currentWeekStart = null;
 
 // ==========================================
 // HELPERS
@@ -131,27 +135,71 @@ function showView(view) {
 // WEEK SELECTOR
 // ==========================================
 
-function renderWeekOptions() {
-    const thisWeek = startOfWeek(new Date());
+// ==========================================
+// WEEK SELECTOR
+// ==========================================
 
-    const options = [];
+function renderWeekNavigator() {
+    currentWeekStart = startOfWeek(new Date());
 
-    for (let i = 0; i < WEEKS_TO_SHOW; i++) {
-        const from = addDays(thisWeek, -7 * i);
-        const to = addDays(from, 6);
-        const label = i === 0 ? `This week · ${formatRange(from, to)}` : formatRange(from, to);
+    // Initially select the current week.
+    selectedWeekStart = new Date(currentWeekStart);
 
-        options.push(`<option value="${toDateKey(from)}">${escapeHTML(label)}</option>`);
+    updateWeekNavigator();
+}
+
+function updateWeekNavigator() {
+    const selectedWeekEnd = addDays(selectedWeekStart, 6);
+
+    const isCurrentWeek =
+        toDateKey(selectedWeekStart) === toDateKey(currentWeekStart);
+
+    const earliestWeek = addDays(
+        currentWeekStart,
+        -7 * (WEEKS_TO_SHOW - 1)
+    );
+
+    selectedWeekLabel.textContent = isCurrentWeek
+        ? `This week · ${formatRange(selectedWeekStart, selectedWeekEnd)}`
+        : formatRange(selectedWeekStart, selectedWeekEnd);
+
+    selectedWeekDescription.textContent = isCurrentWeek
+        ? "Current week"
+        : "Weekly nutrition summary";
+
+    // Previous means moving to an older week.
+    previousWeekButton.disabled =
+        selectedWeekStart <= earliestWeek;
+
+    // Next means moving toward the current week.
+    nextWeekButton.disabled = isCurrentWeek;
+}
+
+function changeSelectedWeek(weekOffset) {
+    const nextWeek = addDays(selectedWeekStart, weekOffset * 7);
+
+    const earliestWeek = addDays(
+        currentWeekStart,
+        -7 * (WEEKS_TO_SHOW - 1)
+    );
+
+    // Prevent navigation outside the available 8-week range.
+    if (nextWeek < earliestWeek || nextWeek > currentWeekStart) {
+        return;
     }
 
-    weekSelect.innerHTML = options.join("");
+    selectedWeekStart = nextWeek;
+
+    updateWeekNavigator();
+    loadProgress();
 }
 
 function getSelectedWeek() {
-    const from = parseDateKey(weekSelect.value);
-    return { from, to: addDays(from, 6) };
-}
+    const from = new Date(selectedWeekStart);
+    const to = addDays(from, 6);
 
+    return { from, to };
+}
 
 // ==========================================
 // GOAL SCORE
@@ -168,17 +216,18 @@ function calculateGoalScore(summary) {
         summary.proteinPercentage,
         summary.carbohydratePercentage,
         summary.fatPercentage
-    ].filter(value => value !== null && value !== undefined);
+    ]
+        .filter(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+        .map(Number);
 
     if (percentages.length === 0) {
         return null;
     }
 
-    const closeness = percentages.map(value =>
-        Math.max(0, 100 - Math.abs(100 - Number(value)))
-    );
-
-    return closeness.reduce((sum, value) => sum + value, 0) / closeness.length;
+    // Average the actual intake percentages.
+    // This allows the overall score to exceed 100%.
+    return percentages.reduce((sum, value) => sum + value, 0)
+        / percentages.length;
 }
 
 
@@ -187,17 +236,43 @@ function calculateGoalScore(summary) {
 // ==========================================
 
 function createAverageItem(label, value, goal, unit, className) {
-    const percentage = goal > 0 ? Math.min(100, (value / goal) * 100) : 0;
-    const goalText = goal > 0 ? ` / ${formatNumber(goal)} ${unit}` : ` ${unit}`;
+    const average = Number(value) || 0;
+    const target = Number(goal) || 0;
+
+    const isOverGoal = target > 0 && average > target;
+
+    const percentage = target > 0
+        ? Math.min(100, (average / target) * 100)
+        : 0;
+    const excessPercentage = isOverGoal
+        ? ((average - target) / target) * 100
+        : 0;
+
+    const goalText = target > 0
+        ? ` / ${formatNumber(target)} ${unit}`
+        : ` ${unit}`;
+    const excessText = isOverGoal
+        ? `<span class="average-item-excess">Exceeds goal by ${formatNumber(excessPercentage, 1)}%</span>`
+        : "";
 
     return `
         <div class="average-item">
             <div class="average-item-header">
                 <span>${label}</span>
-                <span>${formatNumber(value, 1)}${goalText}</span>
+
+                <span class="average-item-value">
+                    <strong class="average-item-intake ${isOverGoal ? "over-goal" : ""}">
+                        ${formatNumber(average, 1)}
+                    </strong>${goalText}
+                    ${excessText}
+                </span>
             </div>
+
             <div class="progress-track">
-                <div class="progress-fill ${className}" style="width: ${percentage}%"></div>
+                <div
+                    class="progress-fill ${className}"
+                    style="width: ${percentage}%"
+                ></div>
             </div>
         </div>
     `;
@@ -209,6 +284,15 @@ function renderSummary(progress) {
 
     const score = calculateGoalScore(summary);
 
+    const exceededGoal = [
+        [summary.averageCalories, goal.dailyCalories],
+        [summary.averageProteinGrams, goal.proteinGrams],
+        [summary.averageCarbohydrateGrams, goal.carbohydrateGrams],
+        [summary.averageFatGrams, goal.fatGrams]
+    ].some(([average, target]) =>
+        Number(target) > 0 && Number(average) > Number(target)
+    );
+
     if (score === null) {
         goalScoreCard.classList.add("muted");
         goalScore.textContent = "–";
@@ -218,8 +302,13 @@ function renderSummary(progress) {
         goalScoreNote.textContent = "";
     } else {
         goalScoreCard.classList.remove("muted");
+
         goalScore.textContent = `${formatNumber(score, 2)}%`;
-        goalScoreLabel.textContent = "of your goals reached";
+
+        goalScoreLabel.textContent = score > 100
+            ? `Overall goal exceeded by ${formatNumber(score - 100, 2)}%`
+            : "of your goals reached";
+
         goalScoreNote.textContent =
             `Based on ${summary.daysLogged} logged day${summary.daysLogged === 1 ? "" : "s"}; ` +
             "days without records are not counted.";
@@ -291,7 +380,10 @@ function renderChart(progress) {
     chartRangeFull.textContent = formatRange(from, to);
     document.getElementById("chartTitle").textContent = metric.title;
     document.getElementById("chartSubtitle").textContent = metric.subtitle;
-    document.getElementById("chartLegendText").textContent = metric.legend;
+    document.getElementById("chartLegendText").textContent =
+        goal > 0
+            ? `Daily goal: ${formatNumber(goal, metric.unit === "g" ? 1 : 0)} ${metric.unit}`
+            : "Daily goal not set";
 
     document.querySelectorAll(".chart-tab").forEach(tab => {
         const active = tab.dataset.metric === chartMetric;
@@ -325,9 +417,16 @@ function renderChart(progress) {
         return `
             <div class="chart-row">
                 <div class="chart-row-header">
-                    <span>${escapeHTML(weekdayShort(date))}<small>${escapeHTML(formatShort(date))}</small></span>
-                    <strong>${formatNumber(value, metric.unit === "g" ? 1 : 0)} ${metric.unit}</strong>
-                </div>
+    <span>
+        ${escapeHTML(weekdayShort(date))}
+        <small>${escapeHTML(formatShort(date))}</small>
+    </span>
+
+    <span class="chart-intake-value">
+        <small>Intake</small>
+        <strong>${formatNumber(value, metric.unit === "g" ? 1 : 0)} ${metric.unit}</strong>
+    </span>
+</div>
                 <div class="chart-track">
                     <div class="chart-bar metric-${chartMetric} ${isOver ? "over" : ""}" style="width: ${width}%"></div>
                     ${goalLine}
@@ -418,7 +517,7 @@ async function openDayDetail(dateKey) {
     showView(detailView);
 
     try {
-        const records = await foodRecordApi.getRecords(dateKey) || [];
+        const records = (await foodRecordApi.getRecords(dateKey) || []).filter(record => record.eaten);
 
         detailLoading.hidden = true;
 
@@ -470,7 +569,13 @@ async function openDayDetail(dateKey) {
 // EVENTS
 // ==========================================
 
-weekSelect.addEventListener("change", loadProgress);
+previousWeekButton.addEventListener("click", () => {
+    changeSelectedWeek(-1);
+});
+
+nextWeekButton.addEventListener("click", () => {
+    changeSelectedWeek(1);
+});
 
 retryButton.addEventListener("click", loadProgress);
 
@@ -504,6 +609,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    renderWeekOptions();
+    renderWeekNavigator();
     loadProgress();
 });

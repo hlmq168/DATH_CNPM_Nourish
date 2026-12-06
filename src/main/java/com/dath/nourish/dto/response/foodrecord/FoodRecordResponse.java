@@ -12,8 +12,11 @@ public record FoodRecordResponse(
         FoodSummaryResponse food,
         boolean manualEntry,
         BigDecimal servings,
+        NutritionPerServingResponse nutritionPerServing,
         NutritionResponse nutrition,
         LocalDateTime consumedAt,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        FoodRecordComparisonResponse comparison) {
+        FoodRecordComparisonResponse comparison,
+        boolean eaten,
+        boolean isEdited) {
 }

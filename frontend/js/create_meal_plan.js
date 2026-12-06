@@ -190,27 +190,34 @@ function selectCreationMethod(method) {
 async function createRecommendedMealPlan() {
     const recommendation = await mealPlanApi.recommend(planDate);
 
-    return mealPlanApi.createPlan({
-        name: getPlanName(),
-        date: planDate,
-        creationType: "RECOMMENDED",
-        meals: (recommendation.meals || []).map(meal => ({
-            slot: meal.slot,
-            foodId: meal.foodId,
-            servings: meal.servings
-        }))
+    // Deviations are evaluated on the returned totals; the algorithm
+    // minimizes them but a restricted food catalog cannot guarantee a match.
+    const actual = recommendation.dailyTotal || {};
+    const goal = recommendation.target || {};
+    const limits = [
+        ["calories", "Calories", 5],
+        ["proteinGrams", "Protein", 15],
+        ["carbohydrateGrams", "Carbs", 15],
+        ["fatGrams", "Fat", 15]
+    ];
+    const outside = limits.flatMap(([key, label, tolerance]) => {
+        const targetValue = Number(goal[key]);
+        if (!Number.isFinite(targetValue) || targetValue <= 0) return [];
+        const percent = Math.abs(Number(actual[key] || 0) - targetValue) / targetValue * 100;
+        return percent > tolerance + 0.01
+            ? [`${label}: ${percent.toFixed(1)}% difference (target ≤ ${tolerance}%)`]
+            : [];
     });
-}
+    if (outside.length) {
+        const proceed = confirm("The available foods could not meet every nutrition target:\n" +
+            outside.join("\n") + "\n\nSave the closest plan anyway?");
+        if (!proceed) return null;
+    }
 
-async function createManualMealPlan() {
-    return mealPlanApi.createPlan({
-        name: getPlanName(),
-        date: planDate,
-        creationType: "MANUAL",
-        meals: []
-    });
+    // Recommendations are only a PREVIEW at this stage; don't persist
+    // until the user explicitly presses Save plan in the editor.
+    return recommendation;
 }
-
 
 // ==========================================
 // CONTINUE TO PLAN DETAILS
@@ -231,14 +238,28 @@ async function continueToNextScreen() {
 
     try {
         if (selectedMethod === "recommended") {
-            const plan = await createRecommendedMealPlan();
-            window.location.href =
-                `manage_meal_plan_details.html?id=${encodeURIComponent(plan.id)}`;
+            const recommendation = await createRecommendedMealPlan();
+            if (!recommendation) {
+                continueButton.disabled = false;
+                setContinueLabel("Continue");
+                return;
+            }
+            sessionStorage.setItem("nourish_recommendation_draft", JSON.stringify({
+                date: planDate,
+                name: getPlanName(),
+                target: recommendation.target,
+                meals: recommendation.meals || []
+            }));
+            const params = new URLSearchParams({ new: "1", kind: "recommended" });
+            if (planDate) params.set("date", planDate);
+            window.location.href = `manage_meal_plan_update.html?${params}`;
         } else {
-            // A manual plan starts empty: open the edit screen to add foods.
-            const plan = await createManualMealPlan();
-            window.location.href =
-                `manage_meal_plan_update.html?id=${encodeURIComponent(plan.id)}`;
+            // An unsaved manual draft lives entirely in the edit page.
+            // Pressing Back/Cancel does not leave an empty plan in MySQL.
+            const params = new URLSearchParams({ new: "1" });
+            if (planDate) params.set("date", planDate);
+            if (getPlanName()) params.set("name", getPlanName());
+            window.location.href = `manage_meal_plan_update.html?${params}`;
         }
     } catch (error) {
         console.error("Failed to create meal plan:", error);

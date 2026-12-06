@@ -14,5 +14,8 @@ public record MealPlanDetailResponse(
         String status,
         NutritionResponse dailyTotal,
         NutritionResponse target,
-        List<PlannedMealResponse> meals) {
+        List<PlannedMealResponse> meals,
+        Long sourceTemplateId,
+        boolean templateModified,
+        boolean templateDeleted) {
 }

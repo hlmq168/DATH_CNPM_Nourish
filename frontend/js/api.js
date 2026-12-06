@@ -286,6 +286,14 @@ const foodRecordApi = {
         return request(`/food-records${query}`, { method: "GET" });
     },
 
+    async getDeletedPlannedMealIds(date) {
+        const query = `?date=${encodeURIComponent(date)}`;
+        return request(
+            `/food-records/deleted-planned-meal-ids${query}`,
+            { method: "GET" }
+        );
+    },
+
     async getRecord(recordId) {
         return request(`/food-records/${recordId}`, { method: "GET" });
     },
@@ -308,6 +316,13 @@ const foodRecordApi = {
         return request(`/food-records/${recordId}`, {
             method: "PATCH",
             body: JSON.stringify(updateData)
+        });
+    },
+
+    async setEaten(recordId, eaten) {
+        return request(`/food-records/${encodeURIComponent(recordId)}/eaten`, {
+            method: "PATCH",
+            body: JSON.stringify({ eaten })
         });
     },
 
@@ -451,10 +466,10 @@ const mealPlanApi = {
     },
 
     /** Uses a saved plan on a day (yyyy-MM-dd); a plan already used on another day is copied. */
-    async applyPlan(planId, date) {
+    async applyPlan(planId, date, confirmReplace = false) {
         return request(`/meal-plans/${encodeURIComponent(planId)}/apply`, {
             method: "POST",
-            body: JSON.stringify({ date })
+            body: JSON.stringify({ date, confirmReplace })
         });
     },
 
@@ -572,6 +587,9 @@ const mealPlanView = {
             status: this.statusLabel(detail),
             apiStatus: detail.status,
             creationMethod: String(detail.creationType || "").toLowerCase(),
+            sourceTemplateId: detail.sourceTemplateId,
+            templateModified: detail.templateModified === true,
+            templateDeleted: detail.templateDeleted === true,
             nutrition: {
                 calories: this.round(total.calories),
                 calorieGoal: Number(target.calories) || 0,

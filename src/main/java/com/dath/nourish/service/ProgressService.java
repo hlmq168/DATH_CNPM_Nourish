@@ -58,9 +58,11 @@ public class ProgressService {
         BigDecimal targetCalories = goal != null ? goal.getEnergyTarget() : null;
 
         Map<LocalDate, List<FoodRecord>> recordsByDay = recordRepository
-                .findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                .findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                         userId, start.atStartOfDay(), end.plusDays(1).atStartOfDay())
                 .stream()
+                // Deleted records are kept in the table (soft delete) but are no longer intake.
+                .filter(r -> r.isEaten() && !r.isDeleted())
                 .collect(Collectors.groupingBy(r -> r.getConsumedAt().toLocalDate()));
 
         // One entry per day, including days without records, so the client can chart the period.

@@ -52,6 +52,9 @@ const fatProgress =
 const activePlanName =
     document.getElementById("activePlanName");
 
+const activePlanNotice =
+    document.getElementById("activePlanNotice");
+
 const mealRecordsContainer =
     document.getElementById("mealRecordsContainer");
 
@@ -295,6 +298,13 @@ function renderDateSelector() {
     renderWeekStrip();
 
     const today = new Date();
+    const mealsHeading = document.getElementById("mealsHeading");
+
+    if (mealsHeading) {
+        mealsHeading.textContent = isSameDate(selectedDate, today)
+            ? "TODAY'S MEALS"
+            : "MEALS";
+    }
 
     today.setHours(0, 0, 0, 0);
 
@@ -310,7 +320,8 @@ function renderDateSelector() {
         document.getElementById("recordMealFab");
 
     if (recordMealFab) {
-        recordMealFab.hidden = selected > today;
+        // Drafts can be prepared for future days without a meal plan.
+        recordMealFab.hidden = false;
         recordMealFab.href =
             `home_record_meal.html?date=${formatDateKey(selectedDate)}`;
     }
@@ -420,6 +431,9 @@ async function loadMealPlanForDate() {
         currentMealPlan = {
             id: plan.id,
             name: plan.name,
+            sourceTemplateId: plan.sourceTemplateId,
+            templateModified: plan.templateModified,
+            templateDeleted: plan.templateDeleted,
             meals: plan.meals.flatMap(slot =>
                 slot.foods.map(food => ({
                     id: food.plannedMealId,
@@ -458,7 +472,6 @@ async function loadFoodRecords() {
         normalizeRecordsResponse(response);
 }
 
-
 // ==========================================
 // CALCULATE DAILY NUTRITION
 // ==========================================
@@ -472,10 +485,9 @@ function calculateDailyNutrition(records) {
         fatGrams: 0
     };
 
-    // Every food record is something the user ate (unticking a meal
-    // deletes its record), so the totals match the Progress tab.
-    // Planned meals only count once they are recorded.
-    records.forEach(record => {
+    // A saved record is NOT necessarily an eaten record. Progress uses
+    // the same condition, so Home and Progress totals stay consistent.
+    records.filter(record => record.eaten).forEach(record => {
         addNutritionToTotals(
             totals,
             record.nutrition || {}
@@ -483,6 +495,11 @@ function calculateDailyNutrition(records) {
     });
 
     return totals;
+}
+
+
+function isRecordEaten(record) {
+    return record.eaten !== false;
 }
 
 
@@ -676,7 +693,6 @@ function getPlannedFood(meal) {
     return meal;
 }
 
-
 // ==========================================
 // MATCH ACTUAL RECORD WITH PLANNED MEAL
 // ==========================================
@@ -709,29 +725,8 @@ function findMatchingRecord(
     }
 
 
-    // Fallback:
-    // A record of the same food and meal type that
-    // was logged without a link to the plan.
-
-    const mealType =
-        getMealType(plannedMeal);
-
-    const plannedFoodId =
-        getPlannedFood(plannedMeal).foodId;
-
-    match = records.find(record => {
-
-        return (
-            !usedRecordIds.has(String(record.id)) &&
-            getRecordPlannedMealId(record) == null &&
-            getMealType(record) === mealType &&
-            plannedFoodId != null &&
-            String(record.food?.id) === String(plannedFoodId)
-        );
-
-    });
-
-    return match || null;
+    // Only explicit plannedMealId links mark a planned meal as eaten.
+    return null;
 }
 
 
@@ -741,7 +736,6 @@ function getRecordPlannedMealId(record) {
         record.plannedMealId ??
         null;
 }
-
 
 // ==========================================
 // FORMAT RECORD INFORMATION
@@ -769,6 +763,15 @@ function getRecordCalories(record) {
 function getRecordTime(record) {
 
     return formatTime(record.consumedAt);
+}
+
+function getPlannedMealTime(meal) {
+    const time = meal?.time || meal?.scheduledTime || "";
+    const match = String(time).match(/(\d{1,2}):(\d{2})/);
+
+    if (!match) return "";
+
+    return `${match[1].padStart(2, "0")}:${match[2]}`;
 }
 
 function getMealOrderIndex(meal) {
@@ -837,28 +840,42 @@ function createCompletedRecordCard(record) {
 
     const mealType = getMealType(record);
     const time = getRecordTime(record);
+
     const foodName = getRecordFoodName(record);
+    const eaten = isRecordEaten(record);
     const calories = getRecordCalories(record);
+    const servings = Number(record.servings) || 0;
+    const plannedLabel =
+        getRecordPlannedMealId(record) != null ? " · PLANNED" : "";
+    const servingLabel = servings > 0
+        ? `${formatNumber(servings)} ${servings === 1 ? "serving" : "servings"}`
+        : "";
+    const nutritionSummary = [
+        servingLabel,
+        `${formatNumber(calories)} kcal`
+    ].filter(Boolean).join(" · ");
     const comparisonText = getRecordComparisonText(record);
 
     // "As planned" is shown as a tag on the right, so only a difference
     // from the plan is mentioned under the food name.
     const statusContent = comparisonText === "Differs from plan"
         ? `
-            <p class="record-description">
-                ${formatNumber(calories)} kcal
-                · ${escapeHTML(comparisonText)}
-            </p>
-        `
+        <p class="record-description">
+            ${formatNumber(calories)} kcal
+            · ${escapeHTML(comparisonText)}
+        </p>
+    `
         : `
-            <p class="record-description">
-                ${formatNumber(calories)} kcal
-            </p>
-        `;
+        <p class="record-description">
+            ${formatNumber(calories)} kcal
+        </p>
+    `;
 
     // The compare icon only appears when the meal differs from the plan.
-    const actionContent = record.comparison && !isRecordAsPlanned(record)
-        ? `
+
+    const actionContent =
+        record.comparison && !isRecordAsPlanned(record)
+            ? `
             <a
                 href="home_compare_meal.html?recordId=${encodeURIComponent(record.id)}&mode=plan"
                 class="record-action-button record-compare-button"
@@ -870,13 +887,13 @@ function createCompletedRecordCard(record) {
                 >
             </a>
         `
-        : comparisonText === "As planned"
-            ? `
+            : eaten && comparisonText === "As planned"
+                ? `
                 <span class="record-tag">
                     As planned
                 </span>
             `
-            : "";
+                : "";
 
     return `
         <article
@@ -889,12 +906,13 @@ function createCompletedRecordCard(record) {
 
             <button
                 type="button"
-                class="record-completion-checkbox checked"
-                data-action="unlog-record"
+                class="record-completion-checkbox${eaten ? ' checked' : ''}"
+                data-action="toggle-record"
                 data-record-id="${escapeHTML(record.id)}"
-                aria-label="Mark as not eaten: ${escapeHTML(foodName)}"
-                aria-pressed="true"
-                title="Eaten - untick to remove this record"
+                aria-label="${eaten ? 'Mark as not eaten' : 'Mark as eaten'}: ${escapeHTML(foodName)}"
+                aria-pressed="${eaten}"
+                title="${eaten ? 'Mark as not eaten' : 'Mark as eaten'}"
+                ${!eaten && isFutureDay() ? 'disabled aria-disabled="true"' : ''}
             >
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path
@@ -911,7 +929,9 @@ function createCompletedRecordCard(record) {
 
                 <p class="record-meal-type">
                     ${escapeHTML(mealType)}
+                    ${plannedLabel}
                     ${time ? ` · ${escapeHTML(time)}` : ""}
+                    ${eaten ? "" : " · NOT EATEN"}
                 </p>
 
                 <p class="record-food-name">
@@ -933,8 +953,8 @@ function createCompletedRecordCard(record) {
 // RENDER PLANNED MEAL CARD
 // ==========================================
 
-function createPlannedMealCard(meal) {
 
+function createPlannedMealCard(meal, isEaten = false) {
     const mealType = getMealType(meal);
     const food = getPlannedFood(meal);
 
@@ -942,47 +962,29 @@ function createPlannedMealCard(meal) {
     const calories = Number(food.calories) || 0;
     const time = meal.time || meal.scheduledTime || "";
 
-    // Ticking a planned meal records it as eaten (POST /food-records
-    // linked to the planned meal), so it becomes a real record card.
-    // Opening the card shows it on the Edit Record screen, where it can
-    // be changed (food, portion, time) before it is recorded.
-    // Upcoming days are for planning: the card opens the meal plan.
     const plannedMealId = meal.plannedMealId ?? meal.id;
     const futureDay = isFutureDay();
 
-    const recordLink = futureDay
-        ? `../meal_plan/manage_meal_plan_details.html?id=${encodeURIComponent(currentMealPlan?.id ?? "")}`
-        : `home_edit_record.html?plannedMealId=${encodeURIComponent(plannedMealId)}` +
-          `&date=${formatDateKey(selectedDate)}`;
-
-    const checkbox = futureDay
-        ? ""
-        : `
+    const statusButton = `
             <button
                 type="button"
-                class="record-completion-checkbox"
-                data-action="log-planned"
+                class="planned-meal-status${isEaten ? " logged" : " pending"}"
+                data-action="toggle-planned-meal"
                 data-planned-meal-id="${escapeHTML(plannedMealId)}"
-                aria-label="Mark as eaten: ${escapeHTML(foodName)}"
-                title="Mark as eaten"
-            ></button>
+                aria-label="${isEaten ? "Mark planned meal as pending" : "Mark planned meal as logged"}: ${escapeHTML(foodName)}"
+                aria-pressed="${isEaten}"
+                title="${futureDay
+            ? 'You can mark this meal as eaten on its date'
+            : isEaten ? 'Remove its food record' : 'Record as eaten'}"
+                ${futureDay ? 'disabled aria-disabled="true"' : ''}
+            >${isEaten ? "Logged ✓" : "Pending"}</button>
         `;
 
     return `
-        <article
-            class="meal-record-card"
-            data-record-link="${escapeHTML(recordLink)}"
-            role="link"
-            tabindex="0"
-            aria-label="${futureDay ? "Open the meal plan" : `Edit ${escapeHTML(foodName)} before recording it`}"
-        >
-
-            ${checkbox}
-
+        <article class="meal-record-card planned-meal-card">
             <div class="record-information">
-
                 <p class="record-meal-type">
-                    ${escapeHTML(mealType)} · PLANNED
+                    ${escapeHTML(mealType)}
                     ${time ? ` · ${escapeHTML(time)}` : ""}
                 </p>
 
@@ -993,118 +995,108 @@ function createPlannedMealCard(meal) {
                 <p class="record-description">
                     ${formatNumber(calories)} kcal
                 </p>
-
             </div>
 
+            ${statusButton}
         </article>
     `;
 }
-
-
-// ==========================================
-// RENDER EXTRA FOOD RECORDS
-// ==========================================
-
-function createExtraRecordCard(record) {
-
-    return createCompletedRecordCard(record);
-}
-
 
 // ==========================================
 // RENDER ALL MEALS
 // ==========================================
 
 function renderMealRecords() {
-
     const plannedMeals = getPlannedMeals();
-
-    const usedRecordIds = new Set();
-
-    const renderedCards = [];
-
-
-    // Match planned meals with actual food records.
-
-    plannedMeals.forEach(meal => {
-
-        const matchingRecord = findMatchingRecord(
-            meal,
-            currentRecords,
-            usedRecordIds
-        );
-
-
-        if (matchingRecord) {
-
-            usedRecordIds.add(
-                String(matchingRecord.id)
-            );
-
-            renderedCards.push({
-                mealType: getMealType(matchingRecord),
-                time: getMealTimeMinutes(matchingRecord),
-                html: createCompletedRecordCard(matchingRecord)
-            });
-
-        } else {
-
-            renderedCards.push({
-                mealType: getMealType(meal),
-                time: getMealTimeMinutes(meal),
-                html: createPlannedMealCard(meal)
-            });
-
-        }
-
-    });
-
-
-    // Add actual records that were not matched
-    // with any planned meal.
-
-    const extraRecords = currentRecords.filter(record => {
-
-        return !usedRecordIds.has(String(record.id));
-
-    });
-
-
-    extraRecords.forEach(record => {
-
-        renderedCards.push({
-            mealType: getMealType(record),
-            time: getMealTimeMinutes(record),
-            html: createExtraRecordCard(record)
-        });
-
-    });
-
-
-    // Sort by meal category first, then by time.
-
-    renderedCards.sort((a, b) => {
-
+    const orderedPlannedMeals = [...plannedMeals].sort((a, b) => {
         const mealOrderDifference =
-            getMealOrderIndex({ mealType: a.mealType }) -
-            getMealOrderIndex({ mealType: b.mealType });
+            getMealOrderIndex(a) - getMealOrderIndex(b);
+        return mealOrderDifference || getMealTimeMinutes(a) - getMealTimeMinutes(b);
+    });
+    const planCards = orderedPlannedMeals.map(meal => {
+        const plannedMealId = meal.plannedMealId ?? meal.id;
+        const linkedRecords = currentRecords.filter(record =>
+            String(getRecordPlannedMealId(record)) === String(plannedMealId)
+        );
+        return createPlannedMealCard(
+            meal,
+            linkedRecords.some(isRecordEaten)
+        );
+    });
+    const planCardMarkup = planCards.map((card, index) => {
+        const hasMealTypeChange =
+            index > 0 &&
+            getMealType(orderedPlannedMeals[index - 1]) !==
+                getMealType(orderedPlannedMeals[index]);
+        const divider = hasMealTypeChange
+            ? '<div class="meal-category-divider" aria-hidden="true"></div>'
+            : "";
+        return divider + card;
+    }).join("");
 
+    const orderedRecords = [...currentRecords].sort((a, b) => {
+        const mealOrderDifference =
+            getMealOrderIndex(a) - getMealOrderIndex(b);
         if (mealOrderDifference !== 0) {
             return mealOrderDifference;
         }
 
-        return a.time - b.time;
+        return getMealTimeMinutes(a) - getMealTimeMinutes(b);
     });
+    const diaryCards = orderedRecords.map(record => `
+        <div class="meal-record-row">
+            ${createCompletedRecordCard(record)}
+        </div>
+    `);
+    const diaryCardMarkup = diaryCards.map((card, index) => {
+        const hasMealTypeChange =
+            index > 0 &&
+            getMealType(orderedRecords[index - 1]) !==
+                getMealType(orderedRecords[index]);
+        const divider = hasMealTypeChange
+            ? '<div class="meal-category-divider" aria-hidden="true"></div>'
+            : "";
+        return divider + card;
+    }).join("");
+    const sections = [];
 
+    if (planCards.length > 0) {
+        sections.push(`
+            <section class="home-meal-list-section" aria-labelledby="mealPlanHeading">
+                <header class="home-meal-list-header">
+                    <h3 id="mealPlanHeading">Meal Plan</h3>
+                    <span>${planCards.length} planned</span>
+                </header>
+                <div class="home-meal-list">
+                    ${planCardMarkup}
+                </div>
+            </section>
+        `);
+    }
 
-    // Render all cards.
+    if (diaryCards.length > 0 || planCards.length > 0) {
+        sections.push(`
+            <section class="home-meal-list-section" aria-labelledby="foodDiaryHeading">
+                <header class="home-meal-list-header">
+                    <h3 id="foodDiaryHeading">Food Diary</h3>
+                    <span>${orderedRecords.length} ${orderedRecords.length === 1 ? "record" : "records"}</span>
+                </header>
+                ${diaryCards.length > 0
+                    ? `<div class="home-meal-list">${diaryCardMarkup}</div>`
+                    : '<p class="food-diary-empty">No food records yet.</p>'}
+            </section>
+        `);
+    }
 
-    mealRecordsContainer.innerHTML =
-        renderedCards.map(card => card.html).join("");
+    mealRecordsContainer.innerHTML = sections.join("");
 
-
-    homeEmptyState.hidden =
-        renderedCards.length > 0;
+    homeEmptyState.hidden = planCards.length > 0 || diaryCards.length > 0;
+    const emptyHint = homeEmptyState.querySelector?.("span");
+    if (emptyHint) {
+        emptyHint.textContent = isFutureDay()
+            ? "Use + to add a meal draft for this day, or choose a meal plan above."
+            : "Use the + button to record a meal, with its checkbox initially unchecked.";
+    }
 }
 
 
@@ -1123,17 +1115,27 @@ function renderActivePlan() {
             `Plan: ${currentMealPlan.name}`;
 
         if (activePlanLink) {
+            activePlanLink.classList.remove("choose-plan-action");
             activePlanLink.href =
                 `../meal_plan/manage_meal_plan_details.html?id=${encodeURIComponent(currentMealPlan.id)}`;
         }
+        activePlanNotice.textContent = currentMealPlan.templateDeleted
+            ? "The original saved plan was deleted; this day's snapshot is still available."
+            : currentMealPlan.templateModified
+                ? "The original saved plan has changed since this day's snapshot was created."
+                : "";
+        activePlanNotice.hidden = !activePlanNotice.textContent;
 
     } else {
 
         activePlanName.textContent =
             "Choose a meal plan for this day";
+        activePlanNotice.hidden = true;
+        activePlanNotice.textContent = "";
 
         // Pick one of the saved plans for this day, or create a new one.
         if (activePlanLink) {
+            activePlanLink.classList.add("choose-plan-action");
             activePlanLink.href =
                 `../meal_plan/manage_meal_plan.html?date=${formatDateKey(selectedDate)}`;
         }
@@ -1225,120 +1227,178 @@ async function loadHomeData() {
 // CHANGE SELECTED DATE
 // ==========================================
 
-function changeSelectedDate(amount) {
-
+function changeSelectedDate(weekAmount) {
     selectedDate = addDays(
         selectedDate,
-        amount
+        weekAmount * 7
     );
+
     renderDateSelector();
     loadHomeData();
 }
 
 
 // ==========================================
-// MARK PLANNED MEAL AS EATEN
-// Creates a food record linked to the planned meal, so the
-// planned vs. actual comparison is available afterwards.
+// RECORD OR REMOVE THE FOOD LOG FOR A PLANNED MEAL
 // ==========================================
 
-async function logPlannedMeal(button) {
-
+async function togglePlannedMeal(button) {
     const plannedMealId = button.dataset.plannedMealId;
-
     const meal = getPlannedMeals().find(item =>
         String(item.plannedMealId ?? item.id) === String(plannedMealId)
     );
-
-    if (!meal) {
+    if (!meal || isFutureDay()) {
         return;
     }
 
     const food = getPlannedFood(meal);
-
-    // Eaten on the selected date, at the slot's usual time
-    // (or now, when logging today's meal).
-    const isToday = isSameDate(selectedDate, new Date());
-    const now = new Date();
-    const time = isToday
-        ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
-        : String(meal.time || "12:00").padStart(5, "0");
+    const linkedRecords = currentRecords.filter(record =>
+        String(getRecordPlannedMealId(record)) === String(plannedMealId)
+    );
 
     button.disabled = true;
-
     try {
+        if (linkedRecords.some(isRecordEaten)) {
+            await Promise.all(linkedRecords.map(record =>
+                foodRecordApi.deleteRecord(record.id)
+            ));
+        } else if (linkedRecords.length > 0) {
+            const record = linkedRecords[0];
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
+            await foodRecordApi.setEaten(record.id, true);
+            await foodRecordApi.updateRecord(record.id, {
+                consumedAt: `${formatDateKey(selectedDate)}T${time}`
+            });
+        } else {
+            const isToday = isSameDate(selectedDate, new Date());
+            const now = new Date();
+            const time = isToday
+                ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+                : String(meal.time || "12:00").padStart(5, "0");
+            const servings = Number(food.servings) || 1;
+            const common = {
+                eaten: true,
+                mealType: getMealType(meal),
+                plannedMealId: Number(plannedMealId),
+                servings,
+                consumedAt: `${formatDateKey(selectedDate)}T${time}:00`
+            };
 
-        await foodRecordApi.createRecord({
-            mealType: getMealType(meal),
-            foodId: food.foodId,
-            plannedMealId: Number(plannedMealId),
-            servings: Number(food.servings) || 1,
-            consumedAt: `${formatDateKey(selectedDate)}T${time}:00`
-        });
+            if (food.foodId != null) {
+                await foodRecordApi.createRecord({
+                    ...common,
+                    foodId: food.foodId
+                });
+            } else {
+                await foodRecordApi.createManualRecord({
+                    ...common,
+                    customFoodName: food.name,
+                    manualNutrition: {
+                        calories: (Number(food.calories) || 0) / servings,
+                        proteinGrams: (Number(food.protein) || 0) / servings,
+                        carbohydrateGrams: (Number(food.carbs) || 0) / servings,
+                        fatGrams: (Number(food.fat) || 0) / servings
+                    }
+                });
+            }
+        }
 
-        await loadHomeData();
-
+        await loadFoodRecords();
+        renderMealRecords();
+        renderNutritionSummary();
     } catch (error) {
-
-        console.error("Failed to record planned meal:", error);
-
+        console.error("Failed to update planned meal record:", error);
         button.disabled = false;
-
-        alert(error.message || "Unable to record this meal.");
+        alert(error.message || "Unable to update this planned meal.");
     }
 }
 
 
 // ==========================================
-// MARK AS NOT EATEN (DELETE THE RECORD)
+// CHECK/UNCHECK A RECORD WITHOUT DELETING IT
 // ==========================================
 
-async function unlogRecord(button) {
 
+async function toggleRecord(button) {
     const recordId = button.dataset.recordId;
 
-    const record = currentRecords.find(item =>
-        String(item.id) === String(recordId)
+    const record = currentRecords.find(
+        item => String(item.id) === String(recordId)
     );
 
-    const name = record ? getRecordFoodName(record) : "this meal";
+    if (!record) return;
 
-    // Unticking means "I did not eat this". A meal that was changed from
-    // the plan loses those changes; to go back to the planned food while
-    // keeping it as eaten, use "Use planned" on the Edit Record screen.
-    let message;
-
-    if (getRecordPlannedMealId(record || {}) == null) {
-        message = `Mark ${name} as not eaten? This record will be removed.`;
-    } else if (record && !isRecordAsPlanned(record)) {
-        message =
-            `Mark ${name} as not eaten? Your changes to this planned meal will be lost ` +
-            "and it goes back to your plan.\n\n" +
-            "Tip: to switch back to the planned food but keep it as eaten, open the meal " +
-            "and tap \"Use planned\" instead.";
-    } else {
-        message = `Mark ${name} as not eaten? It goes back to your plan.`;
-    }
-
-    if (!confirm(message)) {
-        return;
-    }
+    const nextEaten = !record.eaten;
+    const card = button.closest(".meal-record-card");
+    const homeContent = document.querySelector(".home-content");
+    const savedScrollTop = homeContent?.scrollTop ?? 0;
 
     button.disabled = true;
 
     try {
+        let updatedRecord = await foodRecordApi.setEaten(
+            recordId,
+            nextEaten
+        );
 
-        await foodRecordApi.deleteRecord(recordId);
+        // Whenever the meal is checked, update its time to the
+        // current time while preserving the selected date.
+        if (nextEaten) {
+            const now = new Date();
 
-        await loadHomeData();
+            const pad = value => String(value).padStart(2, "0");
+
+            const currentTime =
+                `${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+
+            updatedRecord = await foodRecordApi.updateRecord(
+                recordId,
+                {
+                    consumedAt: `${formatDateKey(selectedDate)}T${currentTime}`
+                }
+            );
+        }
+
+        record.eaten = updatedRecord.eaten;
+        record.consumedAt = updatedRecord.consumedAt;
+
+        if (card) {
+            const currentScrollY = window.scrollY;
+            renderMealRecords();
+
+            requestAnimationFrame(() => {
+                if (homeContent) {
+                    homeContent.scrollTop = savedScrollTop;
+                }
+            });
+
+            const updatedCard = mealRecordsContainer.querySelector(
+                `[data-record-id="${CSS.escape(String(recordId))}"]`
+            );
+
+            const updatedButton = updatedCard?.querySelector(
+                '[data-action="toggle-record"]'
+            );
+
+            updatedButton?.focus({ preventScroll: true });
+
+            window.scrollTo({
+                top: currentScrollY,
+                behavior: "instant"
+            });
+        }
+
+        // Update calorie and macronutrient totals.
+        renderNutritionSummary();
 
     } catch (error) {
-
-        console.error("Failed to remove food record:", error);
-
         button.disabled = false;
 
-        alert(error.message || "Unable to remove this record.");
+        alert(
+            error.message ||
+            "Unable to change meal status."
+        );
     }
 }
 
@@ -1346,6 +1406,8 @@ async function unlogRecord(button) {
 // ==========================================
 // EVENT LISTENERS
 // ==========================================
+
+retryHomeButton.addEventListener("click", loadHomeData);
 
 previousDateButton.addEventListener(
     "click",
@@ -1376,32 +1438,24 @@ weekStrip.addEventListener("click", event => {
 
 mealRecordsContainer.addEventListener("click", event => {
 
-    // 1. Unticking an eaten meal removes its record, so the daily
-    //    totals and the Progress tab update straight away.
-    const unlogButton = event.target.closest(
-        '[data-action="unlog-record"]'
-    );
-
-    if (unlogButton) {
+    // 1. Toggle eaten state. Do not delete any saved food or edits.
+    const toggleButton = event.target.closest('[data-action="toggle-record"]');
+    if (toggleButton) {
         event.stopPropagation();
-        unlogRecord(unlogButton);
+        toggleRecord(toggleButton);
         return;
     }
 
-
-    // 2. Record a planned meal as eaten.
-    const logButton = event.target.closest(
-        '[data-action="log-planned"]'
+    const plannedMealButton = event.target.closest(
+        '[data-action="toggle-planned-meal"]'
     );
 
-    if (logButton) {
+    if (plannedMealButton) {
         event.stopPropagation();
-        logPlannedMeal(logButton);
+        togglePlannedMeal(plannedMealButton);
         return;
     }
 
-
-    // 3. Do not navigate when clicking an inner action button or link.
     const interactiveElement = event.target.closest("a, button");
 
     if (interactiveElement) {
@@ -1409,7 +1463,6 @@ mealRecordsContainer.addEventListener("click", event => {
     }
 
 
-    // 4. Navigate when clicking a card.
     openCard(event.target);
 
 });
@@ -1433,8 +1486,7 @@ mealRecordsContainer.addEventListener("keydown", event => {
 
 
 /**
- * A food record opens the edit screen; a planned meal opens the record
- * screen with the planned food selected, so it can be changed first.
+ * Food records open the edit screen; planned meal rows remain non-editable.
  */
 function openCard(target) {
 
@@ -1445,15 +1497,6 @@ function openCard(target) {
     if (recordCard) {
         window.location.href =
             `home_edit_record.html?recordId=${encodeURIComponent(recordCard.dataset.recordId)}`;
-        return true;
-    }
-
-    const plannedCard = target.closest(
-        ".meal-record-card[data-record-link]"
-    );
-
-    if (plannedCard) {
-        window.location.href = plannedCard.dataset.recordLink;
         return true;
     }
 

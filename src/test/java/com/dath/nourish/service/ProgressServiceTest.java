@@ -6,6 +6,7 @@ import com.dath.nourish.dto.response.progress.DailyProgressResponse;
 import com.dath.nourish.dto.response.progress.ProgressResponse;
 import com.dath.nourish.entity.FoodRecord;
 import com.dath.nourish.entity.NutritionGoal;
+import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.mapper.ProgressMapper;
 import com.dath.nourish.repository.FoodRecordRepository;
 import com.dath.nourish.repository.NutritionGoalRepository;
@@ -49,12 +50,13 @@ class ProgressServiceTest {
     void progressHasOneEntryPerDayAndAveragesOverLoggedDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.of(goal()));
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 USER_ID, DAY1.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
                 .thenReturn(List.of(
                         record(DAY1.atTime(8, 0), "1000", "50", "120", "30"),
                         record(DAY1.atTime(19, 0), "1150", "70", "130", "40"),
-                        // DAY2 has no records
+                        // DAY2 has a draft, but it must NOT count toward intake.
+                        uncheckedRecord(DAY1.plusDays(1).atTime(12, 0)),
                         record(DAY3.atTime(12, 0), "1935", "110", "225", "63")));
 
         ProgressResponse progress = service.getProgress(USER_ID, DAY1, DAY3);
@@ -84,7 +86,7 @@ class ProgressServiceTest {
     void progressWithoutGoalHasNoTargetsOrPercentages() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of(record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
 
@@ -101,7 +103,7 @@ class ProgressServiceTest {
     void defaultPeriodIsTheLastSevenDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
-        when(recordRepository.findByEndUser_EndUserIdAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of());
 
@@ -115,6 +117,23 @@ class ProgressServiceTest {
     }
 
     @Test
+    void progressQueriesOnlyNonDeletedRecords() {
+        when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
+                .thenReturn(Optional.empty());
+
+        FoodRecord current = record(DAY3.atTime(13, 0), "620", "38", "80", "14");
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                USER_ID, DAY3.atStartOfDay(), DAY3.plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(current));
+
+        ProgressResponse progress = service.getProgress(USER_ID, DAY3, DAY3);
+
+        assertThat(progress.dailyProgress().get(0).recordCount()).isEqualTo(1);
+        assertThat(progress.dailyProgress().get(0).calories()).isEqualByComparingTo("620");
+        assertThat(progress.summary().averageCalories()).isEqualByComparingTo("620");
+    }
+
+    @Test
     void fromAfterToIsRejected() {
         assertThatThrownBy(() -> service.getProgress(USER_ID, DAY3, DAY1))
                 .isInstanceOf(ApiException.class)
@@ -123,11 +142,34 @@ class ProgressServiceTest {
     }
 
     @Test
+    void deletedRecordsDoNotCountTowardIntake() {
+        when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
+                .thenReturn(Optional.of(goal()));
+        FoodRecord deleted = record(DAY3.atTime(8, 0), "700", "30", "80", "20");
+        deleted.setDeleted(true);
+        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
+                eq(USER_ID), any(), any()))
+                .thenReturn(List.of(deleted, record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
+
+        ProgressResponse progress = service.getProgress(USER_ID, DAY3, DAY3);
+
+        assertThat(progress.dailyProgress().get(0).recordCount()).isEqualTo(1);
+        assertThat(progress.dailyProgress().get(0).calories()).isEqualByComparingTo("500");
+        assertThat(progress.summary().averageCalories()).isEqualByComparingTo("500");
+    }
+
+    @Test
     void periodLongerThanOneYearIsRejected() {
         assertThatThrownBy(() -> service.getProgress(USER_ID, DAY1.minusYears(2), DAY1))
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_DATE_RANGE);
+    }
+
+    private static FoodRecord uncheckedRecord(LocalDateTime at) {
+        FoodRecord record = record(at, "900", "30", "100", "20");
+        record.setEaten(false);
+        return record;
     }
 
     private static NutritionGoal goal() {
@@ -142,11 +184,16 @@ class ProgressServiceTest {
     private static FoodRecord record(LocalDateTime at, String kcal, String p, String c, String f) {
         FoodRecord record = new FoodRecord();
         record.setConsumedAt(at);
+        record.setEaten(true);
         record.setServings(BigDecimal.ONE);
-        record.setEnergy(new BigDecimal(kcal));
-        record.setProtein(new BigDecimal(p));
-        record.setCarb(new BigDecimal(c));
-        record.setFat(new BigDecimal(f));
+        NutritionProfile profile = new NutritionProfile();
+        profile.setServingSize(BigDecimal.ONE);
+        profile.setServingUnit("serving");
+        profile.setEnergy(new BigDecimal(kcal));
+        profile.setProtein(new BigDecimal(p));
+        profile.setCarb(new BigDecimal(c));
+        profile.setFat(new BigDecimal(f));
+        record.setNutritionProfile(profile);
         return record;
     }
 }

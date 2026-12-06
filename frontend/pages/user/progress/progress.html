@@ -12,6 +12,7 @@
 
     <link rel="stylesheet" href="../../../css/global.css">
     <link rel="stylesheet" href="../../../css/progress.css">
+    <link rel="stylesheet" href="../../../css/responsive.css">
 </head>
 
 <body>
@@ -29,17 +30,33 @@
                     <p>Your weekly nutrition summary</p>
                 </header>
 
-                <label class="week-selector">
-                    <img src="../../../assets/icon/icon_calendar_green.svg" alt="" class="week-selector-icon">
-                    <select id="weekSelect" aria-label="Select a week"></select>
-                </label>
+                <div class="week-selector">
+                    <button type="button" class="week-nav-button" id="previousWeekButton"
+                        aria-label="Go to previous week" title="Previous week">
+                        <span class="week-chevron week-chevron-left"></span>
+                    </button>
 
-                <div class="progress-state" id="progressLoading" hidden>
+                    <div class="week-selector-current">
+                        <img src="../../../assets/icon/icon_calendar_green.svg" alt="" class="week-selector-icon">
+
+                        <div class="week-selector-text">
+                            <span id="selectedWeekLabel">Loading week...</span>
+                            <small id="selectedWeekDescription"></small>
+                        </div>
+                    </div>
+
+                    <button type="button" class="week-nav-button" id="nextWeekButton" aria-label="Go to next week"
+                        title="Next week">
+                        <span class="week-chevron week-chevron-right"></span>
+                    </button>
+                </div>
+
+                <div class="progress-state" id="progressLoading" role="status" hidden>
                     <div class="loading-spinner"></div>
                     <p>Loading your progress...</p>
                 </div>
 
-                <div class="progress-state error" id="progressError" hidden>
+                <div class="progress-state error" id="progressError" role="alert" hidden>
                     <p id="progressErrorText">Unable to load your progress.</p>
                     <button type="button" id="retryButton">Try again</button>
                 </div>
@@ -88,10 +105,14 @@
 
                 <section class="progress-card">
                     <div class="chart-tabs" role="tablist" aria-label="Nutrient">
-                        <button type="button" class="chart-tab active" data-metric="calories" role="tab" aria-selected="true">Calories</button>
-                        <button type="button" class="chart-tab" data-metric="protein" role="tab" aria-selected="false">Protein</button>
-                        <button type="button" class="chart-tab" data-metric="carbs" role="tab" aria-selected="false">Carbs</button>
-                        <button type="button" class="chart-tab" data-metric="fat" role="tab" aria-selected="false">Fat</button>
+                        <button type="button" class="chart-tab active" data-metric="calories" role="tab"
+                            aria-selected="true">Calories</button>
+                        <button type="button" class="chart-tab" data-metric="protein" role="tab"
+                            aria-selected="false">Protein</button>
+                        <button type="button" class="chart-tab" data-metric="carbs" role="tab"
+                            aria-selected="false">Carbs</button>
+                        <button type="button" class="chart-tab" data-metric="fat" role="tab"
+                            aria-selected="false">Fat</button>
                     </div>
 
                     <h2 id="chartTitle">Energy Consumed (kcal)</h2>
@@ -144,7 +165,7 @@
                 <span>Meal Plans</span>
             </a>
 
-            <a href="progress.html" class="nav-item active">
+            <a href="progress.html" class="nav-item active" aria-current="page">
                 <img src="../../../assets/icon/progress_nav_icon_green.svg" alt="" class="nav-icon">
                 <span>Progress</span>
             </a>
