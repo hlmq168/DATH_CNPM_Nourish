@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -26,6 +28,7 @@ import com.dath.nourish.common.exception.ApiException;
 import com.dath.nourish.dto.request.mealplan.CreateMealPlanRequest;
 import com.dath.nourish.dto.request.mealplan.GenerateRecommendationRequest;
 import com.dath.nourish.dto.request.mealplan.PlannedMealInput;
+import com.dath.nourish.dto.request.mealplan.UpdateMealPlanRequest;
 import com.dath.nourish.dto.response.mealplan.MealPlanConstraintDetail;
 import com.dath.nourish.dto.response.mealplan.MealPlanDetailResponse;
 import com.dath.nourish.dto.response.mealplan.RecommendationResponse;
@@ -329,6 +332,38 @@ class MealPlanServiceTest {
 
         // The copy's pho already has its own record, so the old one is left where it was.
         assertThat(eatenPho.getPlannedMeal()).isSameAs(checkedMeal);
+    }
+
+    @Test
+    void deletingAPlanDeletesItsUncheckedRecordsBeforeUnlinkingTheEatenOnes() {
+        MealPlan applied = plan(45L, DATE, "ACTIVE");
+        List<PlannedMeal> meals = List.of(plannedMeal(70L, applied, pho), plannedMeal(71L, applied, rice));
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(45L, USER_ID)).thenReturn(Optional.of(applied));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(45L)).thenReturn(meals);
+
+        service.deletePlan(USER_ID, 45L);
+
+        InOrder order = inOrder(recordRepository, plannedMealRepository);
+        order.verify(recordRepository).deleteUncheckedRecordsOfPlannedMeals(meals);
+        order.verify(recordRepository).unlinkPlannedMeals(meals);
+        order.verify(plannedMealRepository).deleteAll(meals);
+    }
+
+    @Test
+    void removingAMealFromAPlanDeletesOnlyThatMealsUncheckedRecords() {
+        MealPlan applied = plan(45L, DATE, "ACTIVE");
+        PlannedMeal kept = plannedMeal(70L, applied, pho);
+        PlannedMeal removed = plannedMeal(71L, applied, rice);
+        when(planRepository.findByPlanIdAndEndUser_EndUserId(45L, USER_ID)).thenReturn(Optional.of(applied));
+        when(plannedMealRepository.findByMealPlan_PlanIdOrderByPlanItemIdAsc(45L))
+                .thenReturn(List.of(kept, removed));
+
+        service.updatePlan(USER_ID, 45L, new UpdateMealPlanRequest(null, null,
+                List.of(new PlannedMealInput(70L, MealType.BREAKFAST, 1L, BigDecimal.ONE))));
+
+        verify(recordRepository).deleteUncheckedRecordsOfPlannedMeals(List.of(removed));
+        verify(recordRepository).unlinkPlannedMeals(List.of(removed));
+        verify(plannedMealRepository).deleteAll(List.of(removed));
     }
 
     @Test

@@ -634,11 +634,15 @@ public class MealPlanService {
                 });
     }
 
-    /** Food records that pointed to these planned meals are kept but unlinked. */
+    /**
+     * Unchecked records of these planned meals are deleted with them, so they do not stay
+     * behind in the food diary. Checked (eaten) records are kept but unlinked.
+     */
     private void deletePlannedMeals(List<PlannedMeal> meals) {
         if (meals.isEmpty()) {
             return;
         }
+        recordRepository.deleteUncheckedRecordsOfPlannedMeals(meals);
         recordRepository.unlinkPlannedMeals(meals);
         plannedMealRepository.deleteAll(meals);
         plannedMealRepository.flush();

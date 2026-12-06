@@ -48,6 +48,17 @@ public interface FoodRecordRepository extends JpaRepository<FoodRecord, Long> {
             Long plannedMealId, Long endUserId);
 
     /**
+     * Soft-deletes the unchecked records of planned meals that are about to be
+     * deleted: they were only placeholders for meals that no longer exist.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update FoodRecord r set r.isDeleted = true
+            where r.plannedMeal in :meals and r.eaten = false and r.isDeleted = false
+            """)
+    int deleteUncheckedRecordsOfPlannedMeals(@Param("meals") Collection<PlannedMeal> meals);
+
+    /**
      * Keeps records but unlinks them from planned meals that are about to be
      * deleted.
      */
