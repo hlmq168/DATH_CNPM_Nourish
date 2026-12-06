@@ -10,7 +10,6 @@ import com.dath.nourish.dto.request.foodrecord.UpdateFoodRecordRequest;
 import com.dath.nourish.dto.response.foodrecord.FoodRecordResponse;
 import com.dath.nourish.entity.Food;
 import com.dath.nourish.entity.FoodRecord;
-import com.dath.nourish.entity.NutritionProfile;
 import com.dath.nourish.entity.PlannedMeal;
 import com.dath.nourish.mapper.FoodRecordMapper;
 import com.dath.nourish.repository.EndUserRepository;
@@ -118,6 +117,11 @@ public class FoodRecordService {
                     "foodId", "Send either foodId or manualNutrition, not both.")));
         }
         FoodRecord record = findOwnedRecord(userId, recordId);
+        boolean recordContentChanged = request.mealType() != null
+                || request.foodId() != null
+                || request.customFoodName() != null
+                || request.manualNutrition() != null
+                || request.servings() != null;
 
         if (request.mealType() != null) {
             record.setMealType(request.mealType().name());
@@ -159,10 +163,8 @@ public class FoodRecordService {
             }
         }
 
-        if (perServing != null) {
-            applyNutrition(record, perServing, servings);
-        }
-        record.setEdited(true);
+        record.setServings(servings);
+        record.setEdited(record.isEdited() || recordContentChanged);
         return recordMapper.toResponse(recordRepository.save(record));
     }
 
@@ -197,20 +199,6 @@ public class FoodRecordService {
                 date.plusDays(1).atStartOfDay());
     }
 
-    private void applyNutrition(FoodRecord record, NutritionValues perServing, BigDecimal servings) {
-
-        NutritionProfile profile = new NutritionProfile();
-        profile.setServingSize(BigDecimal.ONE);
-        profile.setServingUnit("serving");
-
-        profile.setEnergy(perServing.calories());
-        profile.setProtein(perServing.protein());
-        profile.setCarb(perServing.carb());
-        profile.setFat(perServing.fat());
-
-        record.setNutritionProfile(profile);
-        record.setServings(servings);
-    }
     private void renameManualRecord(FoodRecord record, String name) {
         if (record.getFood() != null) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, List.of(new ValidationErrorDetail(

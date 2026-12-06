@@ -28,19 +28,23 @@ function sandbox(path, search='') {
   const draftCard = vm.runInContext(`createCompletedRecordCard({id:7, mealType:'LUNCH',
     eaten:false, food:{name:'Edited meal'}, nutrition:{calories:360}, consumedAt:'2026-11-23T12:00:00'})`,h);
   assert.match(draftCard,/aria-pressed="false"/);
-  assert.match(draftCard,/PLANNED/);
+  assert.doesNotMatch(draftCard,/PLANNED/);
   assert.match(draftCard,/data-action="toggle-record"/);
   assert.doesNotMatch(draftCard,/class="record-completion-checkbox checked"/);
   const checkedCard = vm.runInContext(`createCompletedRecordCard({id:7, mealType:'LUNCH',
     eaten:true, food:{name:'Edited meal'}, nutrition:{calories:360}, consumedAt:'2026-11-23T12:00:00'})`,h);
   assert.match(checkedCard,/record-completion-checkbox checked/);
-  let toggled = null;
-  h.foodRecordApi = {async setEaten(id,value) {toggled={id,value}; return {id:7,eaten:value,consumedAt:"2026-11-23T12:00:00"};}};
+  const toggled = [];
+  h.foodRecordApi = {
+    async setEaten(id,value) {toggled.push({id,value}); return {id:7,eaten:value,consumedAt:"2026-11-23T12:00:00"};},
+    async updateRecord(id,update) {return {id:7,eaten:true,consumedAt:update.consumedAt};}
+  };
   vm.runInContext('currentRecords=[{id:7,eaten:true}]; loadHomeData=async()=>{};',h);
   await vm.runInContext(`toggleRecord({dataset:{recordId:'7'},disabled:false,closest(){return null}})`,h);
   await vm.runInContext(`toggleRecord({dataset:{recordId:'7'},disabled:false,closest(){return null}})`,h);
-  assert.equal(toggled.id,'7');assert.equal(toggled.value,false);
+  assert.deepEqual(toggled,[{id:'7',value:false},{id:'7',value:true}]);
   assert.equal(vm.runInContext('currentRecords[0].id',h),7);
+  assert.equal(vm.runInContext('currentRecords[0].eaten',h),true);
 
   let plans=[];
   const {context:p,win:w} = sandbox('manage_meal_plan_update.js','?new=1&date=2026-11-24');

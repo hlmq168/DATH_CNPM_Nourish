@@ -87,7 +87,6 @@ class ProgressServiceTest {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
         when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
-        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of(record(DAY3.atTime(12, 0), "500", "20", "60", "10")));
 
@@ -104,7 +103,6 @@ class ProgressServiceTest {
     void defaultPeriodIsTheLastSevenDays() {
         when(goalRepository.findFirstByEndUser_EndUserIdAndIsActiveTrueOrderByGoalIdDesc(USER_ID))
                 .thenReturn(Optional.empty());
-        when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
         when(recordRepository.findByEndUser_EndUserIdAndIsDeletedFalseAndConsumedAtGreaterThanEqualAndConsumedAtLessThanOrderByConsumedAtAsc(
                 eq(USER_ID), any(), any()))
                 .thenReturn(List.of());
